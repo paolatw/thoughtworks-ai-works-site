@@ -20,4 +20,8 @@ export interface LayoutProps {
     maxRows?: number;
     /** Arbitrary metadata from extra DSL directives */
     meta?: Record<string, string>;
+    /** Optional title for the layout */
+    title?: string;
+    /** Optional subtitle for the layout */
+    subtitle?: string;
 }
