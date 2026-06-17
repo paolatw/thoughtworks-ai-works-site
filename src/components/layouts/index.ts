@@ -15,8 +15,6 @@
 
 import type { LayoutProps } from './types';
 import { HeroLayout } from './HeroLayout';
-import { ContentPageLayout } from './ContentPageLayout';
-import { ComponentGridLayout } from './ComponentGridLayout';
 
 // ── Layout Map ──────────────────────────────────────────────────────────────
 // Maps layout name → React component. Add new layouts here.
@@ -24,8 +22,9 @@ import { ComponentGridLayout } from './ComponentGridLayout';
 
 export const LAYOUT_MAP: Record<string, React.FC<LayoutProps>> = {
     'hero': HeroLayout,
-    'content-page': ContentPageLayout,
-    'component-grid': ComponentGridLayout,
+    // Add more custom layouts here:
+    // 'split-detail': SplitDetailLayout,
+    // 'landing':      LandingLayout,
 };
 
 export type { LayoutProps } from './types';

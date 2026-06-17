@@ -112,7 +112,7 @@ body {
 
 /* ── Glass Chat Width ── */
 :root {
-  --glass-chat-width: 24rem; /* matches chat panel w-96 */
+  --glass-chat-width: 22rem;
 }
 @media (max-width: 1279px) {
   :root { --glass-chat-width: 100vw; }
@@ -154,11 +154,21 @@ body {
   animation: chat-bubble-enter 0.4s ease-out forwards;
 }
 
+/* ── Sleep Mode (dim after mouse idle) ── */
+.telelabor-panel .chat-message-bubble,
+.telelabor-panel .chat-avatar,
+.telelabor-panel .chat-icon { transition: opacity 800ms ease; }
+.chat-sleeping .chat-message-bubble { opacity: 0.2 !important; }
+.chat-sleeping .chat-avatar,
+.chat-sleeping .chat-icon { opacity: 0.4 !important; }
+.chat-sleeping .telelabor-panel > :last-child { opacity: 0.2 !important; transition: opacity 800ms ease; }
+.telelabor-panel > :last-child { transition: opacity 800ms ease; }
 
 /* ── Chat Messages Scroll + Fade ── */
 .chat-messages-container {
   overflow-y: auto;
   scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, transparent 0%, transparent 70px, black 170px);
 }
 .chat-messages-container::-webkit-scrollbar { display: none; }
 

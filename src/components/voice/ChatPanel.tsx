@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { Send, ThumbsUp, ThumbsDown, User } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { assets } from '@/assets';
 import { ToolCallIndicator } from './ToolCallIndicator';
+
+const SLEEP_TIMEOUT = 5000;
 
 export function ChatPanel() {
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
@@ -13,10 +15,14 @@ export function ChatPanel() {
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const currentAgentName = useVoiceSessionStore((s) => s.currentAgentName);
+  const avatarThumbnailUrl = useVoiceSessionStore((s) => s.avatarThumbnailUrl);
 
   const [textInput, setTextInput] = useState('');
+  const [isSleeping, setIsSleeping] = useState(false);
   const showToolCalls = true;
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const sleepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const isConnected = sessionState === 'connected';
@@ -24,6 +30,42 @@ export function ChatPanel() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [transcripts, toolActivity]);
+
+  const resetSleep = useCallback(() => {
+    setIsSleeping(false);
+    if (sleepTimerRef.current) clearTimeout(sleepTimerRef.current);
+    sleepTimerRef.current = setTimeout(() => {
+      if (document.activeElement !== inputRef.current) {
+        setIsSleeping(true);
+      }
+    }, SLEEP_TIMEOUT);
+  }, []);
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || !isChatPanelOpen) return;
+
+    resetSleep();
+    panel.addEventListener('mousemove', resetSleep);
+    panel.addEventListener('mousedown', resetSleep);
+
+    return () => {
+      panel.removeEventListener('mousemove', resetSleep);
+      panel.removeEventListener('mousedown', resetSleep);
+      if (sleepTimerRef.current) clearTimeout(sleepTimerRef.current);
+    };
+  }, [isChatPanelOpen, resetSleep]);
+
+  useEffect(() => {
+    if (isSleeping) {
+      document.body.classList.add('chat-sleeping');
+    } else {
+      document.body.classList.remove('chat-sleeping');
+    }
+    return () => {
+      document.body.classList.remove('chat-sleeping');
+    };
+  }, [isSleeping]);
 
   const handleSend = async () => {
     const message = textInput.trim();
@@ -39,16 +81,14 @@ export function ChatPanel() {
     return t.isFinal || t.isAgent;
   });
 
-  // Local asset is 950×996 — use natural dimensions on <img> so the browser decodes the full bitmap and scales down crisply
-  const agentAvatarSrc = assets.avatarProfile;
-  const AVATAR_NATURAL = { w: 950, h: 996 } as const;
+  const agentAvatar = avatarThumbnailUrl || assets.avatarProfile;
 
   return (
     <div
+      ref={panelRef}
       className={`fixed telelabor-panel top-16 md:top-20 h-[calc(100dvh-4rem)] md:h-[calc(100dvh-5rem)] z-50 flex flex-col
         border-l border-cyan-800/50
-        bg-cyan-950
-        shadow-[0px_4px_15px_0px_rgba(0,14,18,0.80)]
+        bg-gray-950/85 backdrop-blur-md
         transition-[right,opacity] duration-500 ease-out
         max-xl:left-0 max-xl:right-0 max-xl:w-full
       `}
@@ -62,24 +102,8 @@ export function ChatPanel() {
     >
       {/* Chat messages area */}
       <div className="chat-messages-container flex-1 px-4 pt-4 pb-4 flex flex-col gap-5 overflow-y-auto">
-        {isConnected && (
-          <div className="flex justify-center shrink-0">
-            <div className="size-20 rounded-full overflow-hidden border-2 border-cyan-700/40 ring-1 ring-white/10">
-              <img
-                src={agentAvatarSrc}
-                alt={currentAgentName || 'Agent'}
-                width={AVATAR_NATURAL.w}
-                height={AVATAR_NATURAL.h}
-                decoding="async"
-                className="size-full object-cover object-top"
-                sizes="80px"
-              />
-            </div>
-          </div>
-        )}
-
         {transcripts.length === 0 && isConnected && (
-          <div className="flex-1 flex items-center justify-center min-h-[120px]">
+          <div className="flex-1 flex items-center justify-center">
             <p className="text-sm font-body text-white/30">
               Conversation will appear here...
             </p>
@@ -113,44 +137,45 @@ export function ChatPanel() {
             return (
               <div
                 key={t.id}
-                className="animate-chat-bubble-enter flex w-full gap-2.5 items-start"
+                className="animate-chat-bubble-enter flex flex-col items-start gap-2"
                 style={{ animationDelay: `${Math.min(i * 0.05, 0.3)}s` }}
               >
-                <img
-                  src="/chat/agent-reply-sparkle.png"
-                  alt=""
-                  width={16}
-                  height={16}
-                  className="mt-1 size-4 shrink-0 object-contain select-none"
-                  aria-hidden
-                />
-                <div className="flex min-w-0 flex-1 flex-col gap-2">
-                  <div
-                    className="w-full rounded-xl px-4 py-3 text-sm leading-relaxed font-body"
-                    style={{
-                      background: 'rgba(15, 60, 70, 0.9)',
-                      color: '#ffffff',
-                    }}
-                  >
-                    {t.text}
+                {/* Agent avatar centered above bubble */}
+                <div className="flex justify-center w-full mb-1">
+                  <div className="chat-avatar w-12 h-12 rounded-full overflow-hidden border-2 border-cyan-700/40">
+                    <img
+                      src={agentAvatar}
+                      alt={currentAgentName || 'Agent'}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
+                </div>
 
-                  <div className="flex items-center gap-3 pl-1">
-                    <button
-                      className="text-white/30 hover:text-white/70 transition-colors"
-                      title="Helpful"
-                      type="button"
-                    >
-                      <ThumbsUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      className="text-white/30 hover:text-white/70 transition-colors"
-                      title="Not helpful"
-                      type="button"
-                    >
-                      <ThumbsDown className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                {/* Agent bubble */}
+                <div
+                  className="chat-message-bubble w-full rounded-xl px-4 py-3 text-sm leading-relaxed font-body"
+                  style={{
+                    background: 'rgba(12, 33, 39, 0.85)',
+                    color: '#e0e0e0',
+                  }}
+                >
+                  {t.text}
+                </div>
+
+                {/* Thumbs feedback */}
+                <div className="flex items-center gap-3 pl-1">
+                  <button
+                    className="text-white/30 hover:text-white/70 transition-colors"
+                    title="Helpful"
+                  >
+                    <ThumbsUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    className="text-white/30 hover:text-white/70 transition-colors"
+                    title="Not helpful"
+                  >
+                    <ThumbsDown className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             );
@@ -164,10 +189,10 @@ export function ChatPanel() {
               style={{ animationDelay: `${Math.min(i * 0.05, 0.3)}s` }}
             >
               <div
-                className="max-w-[85%] rounded-xl px-4 py-3 text-sm leading-relaxed font-body text-right"
+                className="chat-message-bubble max-w-[85%] rounded-xl px-4 py-3 text-sm leading-relaxed font-body text-right"
                 style={{
-                  background: 'rgba(20, 50, 60, 0.9)',
-                  color: '#ffffff',
+                  background: 'rgba(12, 33, 39, 0.65)',
+                  color: '#e0e0e0',
                 }}
               >
                 {t.text}
@@ -195,6 +220,7 @@ export function ChatPanel() {
                 handleSend();
               }
             }}
+            onFocus={resetSleep}
             placeholder="Speak or Type your questions...."
             className="flex-1 min-w-0 bg-transparent text-white text-sm placeholder:text-white/40 focus:outline-none font-body"
             disabled={!isConnected}
