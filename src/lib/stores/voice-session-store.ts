@@ -997,25 +997,6 @@ function setupRoomEventListeners(
           updateAgentStateFromAttributes(participant, set, get);
         }
       });
-
-      // Trigger the agent's greeting (invisible prompt, agent reply will appear in transcript)
-      setTimeout(() => {
-        const { room: currentRoom } = get();
-        if (currentRoom?.localParticipant) {
-          currentRoom.localParticipant.performRpc({
-            destinationIdentity: participant.identity,
-            method: 'tellAgent',
-            payload: JSON.stringify({
-              message: 'Hello!',
-            }),
-          }).then((res) => {
-            logSiteToAgent('tellAgent (greeting trigger)', { triggered: true }, res);
-          }).catch((err) => {
-            logSiteToAgent('tellAgent (greeting trigger)', { triggered: true }, undefined, err);
-            console.warn('Greeting trigger failed:', err);
-          });
-        }
-      }, 2000);
     }
   });
 
@@ -1136,13 +1117,15 @@ function setupRoomEventListeners(
         let sceneData: SceneData;
 
         if (message.dsl && typeof message.dsl === 'string') {
-          // New DSL path — parse pipe-delimited format
           const parsed = parseDSL(message.dsl);
           sceneData = {
             id: message.id || `scene-${Date.now()}`,
             badge: parsed.badge,
+            title: parsed.title,
+            subtitle: parsed.subtitle,
             layout: parsed.layout,
             cards: parsed.cards,
+            followupQuestions: parsed.followupQuestions,
             footerLeft: message.footerLeft,
             footerRight: message.footerRight,
             timestamp: new Date(),
@@ -1337,4 +1320,8 @@ function registerRpcHandlers(
       return JSON.stringify({ success: false, error: String(error) });
     }
   });
+}
+
+if (typeof window !== 'undefined') {
+  (window as any).__VOICE_STORE__ = useVoiceSessionStore;
 }

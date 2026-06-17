@@ -24,14 +24,28 @@ export interface SessionDefaults {
 // Scene system types
 
 export interface SceneData {
-  id: string;             // Unique scene ID
-  badge?: string;         // Context label
-  title?: string;         // Main heading
-  subtitle?: string;      // Subheading
-  layout?: string;        // Layout code: "2x3", "1-2-3", etc.
-  cards?: CardDef[];      // Array of card definitions
-  maxRows?: number;       // Max rows (default 3)
-  footerLeft?: string;    // Footer left text
-  footerRight?: string;   // Footer right text
-  timestamp: Date;        // When this scene was set
+  id: string;
+  badge?: string;
+  title?: string;
+  subtitle?: string;
+  layout?: string;
+  cards?: CardDef[];
+  maxRows?: number;
+  footerLeft?: string;
+  footerRight?: string;
+  followupQuestions?: string[];
+  timestamp: Date;
+}
+
+// Content layout types
+
+export interface ContentSection {
+  heading: string;
+  summary: string;
+  body: string;
+}
+
+export interface ComponentCard {
+  title: string;
+  description: string;
 }

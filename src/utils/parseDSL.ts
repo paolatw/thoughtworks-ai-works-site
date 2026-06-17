@@ -29,12 +29,15 @@ import type { CardDef } from '@/types/cards';
 export interface ParsedDSL {
     layout?: string;
     badge?: string;
+    title?: string;
+    subtitle?: string;
+    followupQuestions?: string[];
     cards: CardDef[];
 }
 
 // ── Sentinels — fuzzy regex tolerates spaces, casing, and markdown fences ────
-// Handles: ===CARDS===, === CARDS ===, ===cards===, ```===CARDS===```, etc.
-const SENTINEL_START_RE = /={3}\s*CARDS\s*={3}/i;
+// Handles: ===CARDS===, ===CONTENT===, === CARDS ===, etc.
+const SENTINEL_START_RE = /={3}\s*(?:CARDS|CONTENT)\s*={3}/i;
 const SENTINEL_END_RE   = /={3}\s*END\s*={3}/i;
 
 // ── Placeholder normalizer ───────────────────────────────────────────────────
@@ -540,8 +543,43 @@ export function parseDSL(raw: string): ParsedDSL {
 
     for (const line of lines) {
         // Meta directives
-        if (line.startsWith('layout:')) { result.layout = line.slice('layout:'.length).trim(); continue; }
-        if (line.startsWith('badge:'))  { result.badge  = line.slice('badge:'.length).trim();  continue; }
+        if (line.startsWith('layout:'))   { result.layout   = line.slice('layout:'.length).trim();   continue; }
+        if (line.startsWith('badge:'))    { result.badge    = line.slice('badge:'.length).trim();    continue; }
+        if (line.startsWith('title:'))    { result.title    = line.slice('title:'.length).trim();    continue; }
+        if (line.startsWith('subtitle:')) { result.subtitle = line.slice('subtitle:'.length).trim(); continue; }
+
+        // Content card types: section, component, followup
+        if (line.startsWith('section|')) {
+            flush();
+            const parts = line.split('|');
+            const [, heading, summary, ...bodyParts] = parts;
+            result.cards.push({
+                type: 'section',
+                heading: n(heading) ?? '',
+                summary: n(summary) ?? '',
+                body: n(bodyParts.join('|')) ?? '',
+            } as any);
+            continue;
+        }
+        if (line.startsWith('component|')) {
+            flush();
+            const parts = line.split('|');
+            const [, title, description] = parts;
+            result.cards.push({
+                type: 'component',
+                title: n(title) ?? '',
+                description: n(description) ?? '',
+            } as any);
+            continue;
+        }
+        if (line.startsWith('followup|')) {
+            const question = line.slice('followup|'.length).trim();
+            if (question) {
+                if (!result.followupQuestions) result.followupQuestions = [];
+                result.followupQuestions.push(question);
+            }
+            continue;
+        }
 
         // Certified layout recipes → resolve to layout code
         if (line.startsWith('certified-layout:')) {

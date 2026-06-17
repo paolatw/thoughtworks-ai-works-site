@@ -1,0 +1,29 @@
+'use client';
+
+function AIWorksLogo() {
+  return (
+    <img
+      src="/aiworks_logo.png"
+      alt="AI/works — Agentic Development Platform"
+      className="w-20 h-8 sm:w-24 sm:h-10 object-contain"
+    />
+  );
+}
+
+export function PageFooter() {
+  return (
+    <footer className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[140px] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
+      <AIWorksLogo />
+      <p className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50 max-w-[628px]">
+        Our assistant helps you find content about AI/works. By asking a
+        question, you acknowledge that we will process your data in accordance
+        with our{' '}
+        <span className="underline">Privacy Policy</span>, and consent to
+        de-identified tracking of your conversation to help us improve the
+        experience. Please close this page if you don&apos;t agree to these
+        conditions. While we strive for accuracy, AI responses may be
+        inaccurate.
+      </p>
+    </footer>
+  );
+}

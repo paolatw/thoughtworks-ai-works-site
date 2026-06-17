@@ -3,62 +3,131 @@
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import GridView from '@/components/cards/GridView';
 import { LAYOUT_MAP } from '@/components/layouts';
-import { Suspense, useCallback, useMemo } from 'react';
+import { Suspense, useCallback, useMemo, useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
+import { PageFooter } from '@/components/shared/PageFooter';
+import { CollapsibleSidebar } from '@/components/shared/CollapsibleSidebar';
+import { FollowupCards } from '@/components/shared/FollowupCards';
 
-/**
- * SceneManager — Renders the current scene as the main page content.
- *
- * This is NOT an overlay. The scene IS the page content (minus the chat sidebar).
- * When no scene is active, this renders nothing and the static page content shows.
- * When a scene is set, it replaces the main content area.
- * When the session disconnects, the last scene remains visible.
- * There is no close button — scenes persist until replaced.
- *
- * Layout resolution:
- *   - LAYOUT|layout:<name>  → resolves to a custom layout from LAYOUT_MAP
- *   - LAYOUT|2x3, LAYOUT|1-2-3, etc. → standard GridView grid layouts
- *   - No LAYOUT directive → GridView with auto-layout
- */
 export function SceneManager() {
   const currentScene = useVoiceSessionStore((s) => s.currentScene);
   const sceneActive = useVoiceSessionStore((s) => s.sceneActive);
   const navigateSceneBack = useVoiceSessionStore((s) => s.navigateSceneBack);
   const sceneHistory = useVoiceSessionStore((s) => s.sceneHistory);
-  const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
   const avatarVideoTrack = useVoiceSessionStore((s) => s.avatarVideoTrack);
   const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const skeletonLayout = useVoiceSessionStore((s) => s.skeletonLayout);
 
-  const handleAction = useCallback(
-    (phrase: string) => {
-      tellAgent(phrase);
-    },
-    [tellAgent],
-  );
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Resolve custom layout: LAYOUT|layout:<name> → LAYOUT_MAP lookup
+  const isContentLayout = useMemo(() => {
+    const raw = currentScene?.layout;
+    if (!raw) return false;
+    const match = raw.match(/^layout:(.+)$/i);
+    if (!match) return false;
+    const name = match[1].toLowerCase().trim();
+    return name === 'content-page' || name === 'component-grid';
+  }, [currentScene?.layout]);
+
   const customLayout = useMemo(() => {
     const raw = currentScene?.layout;
     if (!raw) return null;
-    // Only match "layout:<name>" prefix (case-insensitive)
     const match = raw.match(/^layout:(.+)$/i);
     if (!match) return null;
     const name = match[1].toLowerCase().trim();
     return LAYOUT_MAP[name] || null;
   }, [currentScene?.layout]);
 
-  // Nothing to show — let static page content through
   if (!sceneActive && !currentScene) return null;
   if (!currentScene && !skeletonLayout) return null;
 
   const hasHistory = sceneHistory.length > 1;
 
+  if (isContentLayout && currentScene) {
+    return (
+      <div className="h-dvh relative flex flex-col overflow-hidden">
+        {/* Header spacer */}
+        <div className="h-16 md:h-20 shrink-0" />
+
+        {/* Avatar background */}
+        {avatarEnabled && avatarVisible && avatarVideoTrack && (
+          <div className="absolute left-0 right-0 bottom-0 top-16 md:top-20 z-0 opacity-30">
+            <video
+              ref={(el) => {
+                if (el && avatarVideoTrack) {
+                  avatarVideoTrack.attach(el);
+                }
+              }}
+              autoPlay
+              playsInline
+              muted
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 scene-gradient-overlay" />
+          </div>
+        )}
+
+        {/* Back link */}
+        <nav className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[43px] pt-3 shrink-0">
+          <button
+            onClick={hasHistory ? navigateSceneBack : () => window.history.back()}
+            className="inline-flex items-center gap-2 md:gap-3.5 text-white text-base md:text-lg font-bold font-body leading-7 hover:text-white/70 transition-colors"
+          >
+            <ChevronLeft className="w-3.5 h-3.5 stroke-[3]" />
+            Back
+          </button>
+        </nav>
+
+        <div className="flex-1 flex relative min-h-0 overflow-y-auto">
+          <CollapsibleSidebar open={sidebarOpen} onToggle={setSidebarOpen} />
+
+          {/* Content wrapper */}
+          <div
+            className={`relative z-10 px-4 sm:px-6 md:px-10 flex flex-col flex-1 min-w-0 transition-all duration-300 ease-in-out ${
+              sidebarOpen ? 'lg:pl-8 lg:pr-[36%]' : 'lg:pl-[140px] lg:pr-[36%]'
+            }`}
+          >
+            <main className="flex flex-col justify-start mt-6 sm:mt-8 lg:mt-[34px]">
+              <Suspense
+                fallback={
+                  <div className="animate-pulse h-64 bg-white/5 rounded-xl" />
+                }
+              >
+                {(() => {
+                  const LayoutComponent = customLayout!;
+                  return (
+                    <LayoutComponent
+                      cards={currentScene.cards || []}
+                      badge={currentScene.badge}
+                      layout={currentScene.layout}
+                      maxRows={currentScene.maxRows}
+                      title={currentScene.title}
+                      subtitle={currentScene.subtitle}
+                      followupQuestions={currentScene.followupQuestions}
+                    />
+                  );
+                })()}
+              </Suspense>
+
+              <FollowupCards questions={currentScene.followupQuestions} />
+            </main>
+          </div>
+        </div>
+
+        <PageFooter />
+      </div>
+    );
+  }
+
+  // Legacy grid / hero layout rendering
   return (
-    <div id="scene-root" className="relative flex flex-col w-full h-full min-h-0 text-white">
-      {/* Avatar background layer */}
+    <div
+      id="scene-root"
+      className="relative flex flex-col w-full h-full min-h-0 text-white pt-16 md:pt-20"
+    >
       {avatarEnabled && avatarVisible && avatarVideoTrack && (
-        <div className="absolute inset-0 z-0 opacity-30">
+        <div className="absolute left-0 right-0 bottom-0 top-16 md:top-20 z-0 opacity-30">
           <video
             ref={(el) => {
               if (el && avatarVideoTrack) {
@@ -74,7 +143,6 @@ export function SceneManager() {
         </div>
       )}
 
-      {/* Header — badge + optional back button */}
       <header className="relative z-10 flex items-center justify-between px-6 py-3 shrink-0">
         <div className="flex items-center gap-3">
           {hasHistory && (
@@ -106,7 +174,6 @@ export function SceneManager() {
         )}
       </header>
 
-      {/* Title area */}
       {(currentScene?.title || currentScene?.subtitle) && (
         <div className="relative z-10 px-6 pb-4 shrink-0">
           {currentScene?.title && (
@@ -122,12 +189,10 @@ export function SceneManager() {
         </div>
       )}
 
-      {/* Main content — Custom Layout, GridView, or Skeleton */}
       <main className="relative z-10 flex-1 px-6 pb-4 overflow-auto min-h-0">
         {skeletonLayout ? (
           <SceneSkeleton layout={skeletonLayout} />
         ) : customLayout && currentScene ? (
-          /* Custom layout: full control over rendering */
           <Suspense
             fallback={
               <div className="animate-pulse h-full bg-white/5 rounded-xl" />
@@ -141,12 +206,14 @@ export function SceneManager() {
                   badge={currentScene.badge}
                   layout={currentScene.layout}
                   maxRows={currentScene.maxRows}
+                  title={currentScene.title}
+                  subtitle={currentScene.subtitle}
+                  followupQuestions={currentScene.followupQuestions}
                 />
               );
             })()}
           </Suspense>
         ) : currentScene?.cards && currentScene.cards.length > 0 ? (
-          /* Standard GridView: grid/mosaic/vertical layouts */
           <Suspense
             fallback={
               <div className="animate-pulse h-full bg-white/5 rounded-xl" />
@@ -166,7 +233,6 @@ export function SceneManager() {
         )}
       </main>
 
-      {/* Footer */}
       {(currentScene?.footerLeft || currentScene?.footerRight) && (
         <footer className="relative z-10 flex items-center justify-between px-6 py-3 text-xs text-white/40 shrink-0 font-data">
           <span>{currentScene.footerLeft || ''}</span>
@@ -177,7 +243,6 @@ export function SceneManager() {
   );
 }
 
-/** Skeleton loading grid — shows shimmer cards matching the layout */
 function SceneSkeleton({ layout }: { layout: string }) {
   const rows = layout.includes('x')
     ? (() => {

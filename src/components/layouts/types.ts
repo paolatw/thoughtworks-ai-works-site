@@ -10,14 +10,12 @@ import type { CardDef } from '@/types/cards';
  * Layouts replace GridView — they are NOT cards inside a grid.
  */
 export interface LayoutProps {
-    /** Array of card definitions from the DSL */
     cards: CardDef[];
-    /** Scene badge text (e.g. "Q1 Report") */
     badge?: string;
-    /** The raw layout string (e.g. "layout:hero") */
     layout?: string;
-    /** Max rows hint (from GridView, may not apply to custom layouts) */
     maxRows?: number;
-    /** Arbitrary metadata from extra DSL directives */
+    title?: string;
+    subtitle?: string;
+    followupQuestions?: string[];
     meta?: Record<string, string>;
 }
