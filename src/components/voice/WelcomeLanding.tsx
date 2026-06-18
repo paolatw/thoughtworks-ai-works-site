@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import { ChevronLeft, ChevronRight, X, Mic } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Mic } from 'lucide-react';
 
 const agentName = process.env.NEXT_PUBLIC_AGENT_NAME || 'Catherine';
 
@@ -69,22 +69,8 @@ export function WelcomeLanding({
   const hasVideo = isConnected && !!avatarVideoTrack;
   const hasScene = sceneActive || !!currentScene;
 
-  const [showMicModal, setShowMicModal] = useState(false);
   const [page, setPage] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  const handleStartClick = useCallback(() => {
-    setShowMicModal(true);
-  }, []);
-
-  const handleAccept = useCallback(() => {
-    setShowMicModal(false);
-    connect();
-  }, [connect]);
-
-  const handleDecline = useCallback(() => {
-    setShowMicModal(false);
-  }, []);
 
   const connectedCards = defaultCards;
 
@@ -303,7 +289,7 @@ export function WelcomeLanding({
           style={{ animationDelay: '0.45s' }}
         >
           <button
-            onClick={handleStartClick}
+            onClick={connect}
             disabled={isConnecting || isConnected}
             className="tw-cta-button disabled:opacity-60"
           >
@@ -313,6 +299,19 @@ export function WelcomeLanding({
                 ? 'Connected'
                 : 'Start conversation'}
           </button>
+        </div>
+
+        {/* Microphone notice */}
+        <div
+          className="animate-slide-in-left mt-6 sm:mt-8 max-w-[628px] flex gap-4"
+          style={{ animationDelay: '0.6s' }}
+        >
+          <div className="flex-shrink-0">
+            <Mic className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+          </div>
+          <p className="font-body text-sm sm:text-base font-normal leading-relaxed text-white">
+            To enable the voice conversation, we need access to your microphone. Your audio data will be processed in real time to facilitate the interaction and will not be stored after the session ends.
+          </p>
         </div>
       </main>
 
@@ -362,72 +361,6 @@ export function WelcomeLanding({
           </div>
         </div>
       </footer>
-
-      {/* Microphone consent modal */}
-      {showMicModal && (
-        <MicrophoneConsentModal
-          onAccept={handleAccept}
-          onDecline={handleDecline}
-        />
-      )}
-    </div>
-  );
-}
-
-function MicrophoneConsentModal({
-  onAccept,
-  onDecline,
-}: {
-  onAccept: () => void;
-  onDecline: () => void;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onDecline}
-      />
-      <div className="relative w-full max-w-md bg-white rounded-lg border-2 border-cyan-800 shadow-2xl animate-fade-in">
-        <button
-          onClick={onDecline}
-          className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
-        <div className="flex flex-col items-center px-8 pt-8 pb-6">
-          <div className="w-14 h-14 rounded-full border-2 border-gray-800 flex items-center justify-center mb-5">
-            <Mic className="w-7 h-7 text-gray-800" />
-          </div>
-          <h2 className="font-body text-xl font-bold text-gray-900 mb-3">
-            Allow microphone access
-          </h2>
-          <p className="font-body text-sm text-gray-600 text-center leading-relaxed mb-6">
-            To enable the voice conversation, we need access to your
-            microphone. Your audio data will be processed in real time to
-            facilitate the interaction and will not be stored after the session
-            ends.
-          </p>
-          <div className="flex items-center gap-4 mb-5">
-            <button
-              onClick={onDecline}
-              className="font-body text-sm font-bold px-7 py-2.5 border-2 border-gray-800 text-gray-800 bg-white hover:bg-gray-50 transition-colors"
-            >
-              Decline
-            </button>
-            <button
-              onClick={onAccept}
-              className="font-body text-sm font-bold px-7 py-2.5 border-2 border-transparent bg-[#8B2131] text-white hover:bg-[#7a1c2b] transition-colors"
-            >
-              Accept
-            </button>
-          </div>
-          <p className="font-body text-[11px] text-gray-400 text-center leading-4 max-w-xs">
-            By accepting, you expressly consent to the use of your microphone
-            data for this purpose. You can revoke this consent at any time by
-            turning off the microphone.
-          </p>
-        </div>
-      </div>
     </div>
   );
 }

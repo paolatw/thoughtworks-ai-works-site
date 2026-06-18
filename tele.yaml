@@ -5,10 +5,11 @@
 #
 # Docs: https://docs.mobeus.ai/tele-yaml
 
-version: 1
+version: 1.1
 site:
   name: AI Works
   active: true
+  greeting: Welcome to mobeus
 widget:
   position: bottom-right
   primaryColor: '#00e5ff'
@@ -18,9 +19,12 @@ defaults:
   micMuted: false
   volumeMuted: false
 agent:
+  greeting: >-
+    Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
+    to know?
   llm:
     provider: openai
-    model: gpt-5.4
+    model: gpt-4o
     temperature: 0.7
   voice:
     provider: elevenlabs
@@ -36,9 +40,9 @@ agent:
   avatar:
     enabled: true
     provider: liveavatar
-    avatarId: 760aa3f0-6d00-475a-9000-ff3c72945a23
+    avatarId: 105a0366-0200-4ad7-97d5-6bdc68ca4e8c
 sceneGeneration:
-  brainMode: TWO_BRAIN
+  brainMode: ONE_BRAIN
   uiEngine:
     enabled: true
     model: gpt-5.4
@@ -52,14 +56,15 @@ prompts:
   speakLlm: public/prompts/speak-llm-system-prompt.md
   showLlm: public/prompts/show-llm-system-prompt.md
 knowledgeBases:
-  - name: AI Works
-    slug: ai-works
+  - name: AI Works Knowledge Base
+    slug: ai-works-knowledge-base
+    description: Knowledge base for the ai works agent
     searchTopK: 3
     searchScoreThreshold: 0.3
 paths:
   siteFunctions: src/site-functions/register.ts
   teleComponents: src/components/tele-components/component-registry.ts
 _info:
-  siteUrl: https://ptrxcxva.sites.mobeus.ai
-  subdomain: ptrxcxva
-  githubRepo: paolatw/thoughtworks-ai-works-site
+  siteUrl: https://4uffedvx.sites.mobeus.ai
+  subdomain: 4uffedvx
+  githubRepo: tw-cxpd-global-service-line/thoughtworks-ai-works-site

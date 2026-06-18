@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import '../globals.css';
+import './globals.css';
 import { VoiceSessionProvider } from '@/components/voice/VoiceSessionProvider';
 import { BackgroundLayer } from '@/components/voice/BackgroundLayer';
 import { SceneLayout } from '@/components/voice/SceneLayout';
 import { ControlBar } from '@/components/voice/ControlBar';
 import { ChatPanel } from '@/components/voice/ChatPanel';
+import { SessionTimeoutModal } from '@/components/voice/SessionTimeoutModal';
 
 const agentName = process.env.NEXT_PUBLIC_AGENT_NAME || 'AI Assistant';
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
   description: `Talk to ${agentName} - powered by Mobeus`,
 };
 
-export default function AppLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -36,6 +37,7 @@ export default function AppLayout({
           </div>
           <ControlBar />
           <ChatPanel />
+          <SessionTimeoutModal />
         </VoiceSessionProvider>
       </body>
     </html>
