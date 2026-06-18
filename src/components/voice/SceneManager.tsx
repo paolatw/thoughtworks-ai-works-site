@@ -3,7 +3,9 @@
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import GridView from '@/components/cards/GridView';
 import { LAYOUT_MAP } from '@/components/layouts';
-import { Suspense, useCallback, useMemo } from 'react';
+import { Suspense, useCallback, useMemo, useState } from 'react';
+import { platformNavItems } from '@/lib/platform-navigation';
+import { ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
 
 /**
  * SceneManager — Renders the current scene as the main page content.
@@ -30,6 +32,8 @@ export function SceneManager() {
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const skeletonLayout = useVoiceSessionStore((s) => s.skeletonLayout);
 
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const handleAction = useCallback(
     (phrase: string) => {
       tellAgent(phrase);
@@ -41,7 +45,6 @@ export function SceneManager() {
   const customLayout = useMemo(() => {
     const raw = currentScene?.layout;
     if (!raw) return null;
-    // Only match "layout:<name>" prefix (case-insensitive)
     const match = raw.match(/^layout:(.+)$/i);
     if (!match) return null;
     const name = match[1].toLowerCase().trim();
@@ -55,7 +58,7 @@ export function SceneManager() {
   const hasHistory = sceneHistory.length > 1;
 
   return (
-    <div id="scene-root" className="relative flex flex-col w-full h-full min-h-0 text-white">
+    <div className="scene-content relative flex flex-col w-full h-full min-h-0 text-white">
       {/* Avatar background layer */}
       {avatarEnabled && avatarVisible && avatarVideoTrack && (
         <div className="absolute inset-0 z-0 opacity-30">
@@ -74,9 +77,9 @@ export function SceneManager() {
         </div>
       )}
 
-      {/* Header — badge + optional back button */}
-      <header className="relative z-10 flex items-center justify-between px-6 py-3 shrink-0">
-        <div className="flex items-center gap-3">
+      {/* Header — back button + badge only */}
+      <header className="relative z-10 px-6 py-3 shrink-0">
+        <div className="flex items-center justify-between">
           {hasHistory && (
             <button
               onClick={navigateSceneBack}
@@ -98,81 +101,150 @@ export function SceneManager() {
               Back
             </button>
           )}
+          {currentScene?.badge && (
+            <span className="text-xs font-medium text-white/50 tracking-wider uppercase font-data ml-auto">
+              {currentScene.badge}
+            </span>
+          )}
         </div>
-        {currentScene?.badge && (
-          <span className="text-xs font-medium text-white/50 tracking-wider uppercase font-data">
-            {currentScene.badge}
-          </span>
-        )}
       </header>
 
-      {/* Title area */}
-      {(currentScene?.title || currentScene?.subtitle) && (
-        <div className="relative z-10 px-6 pb-4 shrink-0">
-          {currentScene?.title && (
-            <h1 className="text-2xl font-bold tracking-tight font-hero">
-              {currentScene.title}
-            </h1>
-          )}
-          {currentScene?.subtitle && (
-            <p className="text-sm text-white/60 mt-1 font-voice">
-              {currentScene.subtitle}
-            </p>
+      {/* Body: left explore-tab (desktop) + content column */}
+      <div className="relative z-10 flex flex-1 min-h-0">
+
+        {/* Desktop: vertical "Explore the platform" side tab */}
+        <div className="hidden md:flex flex-col shrink-0 relative">
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="flex flex-col items-center gap-2 px-2 pt-3 pb-4 bg-[#0c2d3d] hover:bg-[#0f3a4e] transition-colors h-full border-r border-cyan-800/40"
+            style={{ width: '2.5rem' }}
+          >
+            <ChevronRight
+              className={`w-4 h-4 shrink-0 transition-transform duration-200 ${menuOpen ? 'rotate-180' : ''}`}
+            />
+            <span className="text-xs font-semibold text-white/70 font-body [writing-mode:vertical-rl] [text-orientation:mixed] rotate-180 tracking-widest uppercase">
+              Explore the platform
+            </span>
+          </button>
+
+          {/* Desktop dropdown — slides out to the right of the tab */}
+          {menuOpen && (
+            <nav className="absolute left-full top-0 z-20 w-64 bg-gray-900/95 backdrop-blur-sm border border-cyan-700/30 rounded-r-md overflow-hidden shadow-xl">
+              {platformNavItems.map((item) => (
+                <button
+                  key={item.label}
+                  onClick={() => {
+                    tellAgent(item.teleQuery);
+                    setMenuOpen(false);
+                  }}
+                  className="w-full text-left font-body text-sm font-normal text-white/80 hover:text-white hover:bg-white/5 px-4 py-3 border-b border-white/5 last:border-b-0 transition-colors leading-snug"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
           )}
         </div>
-      )}
 
-      {/* Main content — Custom Layout, GridView, or Skeleton */}
-      <main className="relative z-10 flex-1 px-6 pb-4 overflow-auto min-h-0">
-        {skeletonLayout ? (
-          <SceneSkeleton layout={skeletonLayout} />
-        ) : customLayout && currentScene ? (
-          /* Custom layout: full control over rendering */
-          <Suspense
-            fallback={
-              <div className="animate-pulse h-full bg-white/5 rounded-xl" />
-            }
-          >
-            {(() => {
-              const LayoutComponent = customLayout;
-              return (
-                <LayoutComponent
-                  cards={currentScene.cards || []}
+        {/* Content column */}
+        <div className="flex flex-col flex-1 min-h-0 min-w-0">
+
+          {/* Mobile: "Explore the platform" button just below header */}
+          <div className="md:hidden shrink-0 px-6 pb-2">
+            <button
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="flex items-center gap-2 text-sm text-white/80 hover:text-white transition-colors font-body font-semibold"
+            >
+              Explore the platform
+              {menuOpen ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+
+            {menuOpen && (
+              <nav className="mt-2 bg-gray-900/90 backdrop-blur-sm border border-cyan-700/30 rounded-md overflow-hidden">
+                {platformNavItems.map((item) => (
+                  <button
+                    key={item.label}
+                    onClick={() => {
+                      tellAgent(item.teleQuery);
+                      setMenuOpen(false);
+                    }}
+                    className="w-full text-left font-body text-sm font-normal text-white/80 hover:text-white hover:bg-white/5 px-4 py-3 border-b border-white/5 last:border-b-0 transition-colors leading-snug"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+            )}
+          </div>
+
+          {/* Title area */}
+          {(currentScene?.title || currentScene?.subtitle) && (
+            <div className="px-6 pb-4 shrink-0">
+              {currentScene?.title && (
+                <h1 className="text-2xl font-bold tracking-tight font-hero">
+                  {currentScene.title}
+                </h1>
+              )}
+              {currentScene?.subtitle && (
+                <p className="text-sm text-white/60 mt-1 font-voice">
+                  {currentScene.subtitle}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Main content — Custom Layout, GridView, or Skeleton */}
+          <main className="flex-1 px-6 pb-4 overflow-auto min-h-0">
+            {skeletonLayout ? (
+              <SceneSkeleton layout={skeletonLayout} />
+            ) : customLayout && currentScene ? (
+              <Suspense fallback={<div className="animate-pulse h-full bg-white/5 rounded-xl" />}>
+                {(() => {
+                  const LayoutComponent = customLayout;
+                  return (
+                    <LayoutComponent
+                      cards={currentScene.cards || []}
+                      badge={currentScene.badge}
+                      layout={currentScene.layout}
+                      maxRows={currentScene.maxRows}
+                    />
+                  );
+                })()}
+              </Suspense>
+            ) : currentScene?.cards && currentScene.cards.length > 0 ? (
+              <Suspense fallback={<div className="animate-pulse h-full bg-white/5 rounded-xl" />}>
+                <GridView
                   badge={currentScene.badge}
                   layout={currentScene.layout}
+                  cards={currentScene.cards}
                   maxRows={currentScene.maxRows}
                 />
-              );
-            })()}
-          </Suspense>
-        ) : currentScene?.cards && currentScene.cards.length > 0 ? (
-          /* Standard GridView: grid/mosaic/vertical layouts */
-          <Suspense
-            fallback={
-              <div className="animate-pulse h-full bg-white/5 rounded-xl" />
-            }
-          >
-            <GridView
-              badge={currentScene.badge}
-              layout={currentScene.layout}
-              cards={currentScene.cards}
-              maxRows={currentScene.maxRows}
-            />
-          </Suspense>
-        ) : (
-          <div className="flex items-center justify-center h-full text-white/40 font-data">
-            Awaiting data...
-          </div>
-        )}
-      </main>
+              </Suspense>
+            ) : (
+              <div className="flex items-center justify-center h-full text-white/40 font-data">
+                Awaiting data...
+              </div>
+            )}
+          </main>
 
-      {/* Footer */}
-      {(currentScene?.footerLeft || currentScene?.footerRight) && (
-        <footer className="relative z-10 flex items-center justify-between px-6 py-3 text-xs text-white/40 shrink-0 font-data">
-          <span>{currentScene.footerLeft || ''}</span>
-          <span>{currentScene.footerRight || ''}</span>
-        </footer>
-      )}
+          {/* Footer */}
+          {(currentScene?.footerLeft || currentScene?.footerRight) && (
+            <footer className="flex items-center justify-between px-6 py-3 text-xs text-white/40 shrink-0 font-data">
+              <span>{currentScene.footerLeft || ''}</span>
+              <span>{currentScene.footerRight || ''}</span>
+            </footer>
+          )}
+
+        </div>
+        {/* end content column */}
+
+      </div>
+      {/* end body */}
+
     </div>
   );
 }

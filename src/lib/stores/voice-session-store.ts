@@ -88,8 +88,6 @@ interface VoiceSessionState {
 
   // Session timeout
   sessionStartTime: number | null;
-  lastActivityTime: number | null;
-  showTimeoutWarning: boolean;
   showTimeoutModal: boolean;
   _timeoutCheckInterval: NodeJS.Timeout | null;
 
@@ -168,8 +166,6 @@ interface VoiceSessionState {
   informAgent: (message: string) => Promise<{ success: boolean; error?: string } | null>;
 
   // Session timeout actions
-  resetActivity: () => void;
-  dismissTimeoutWarning: () => void;
   refreshSession: () => Promise<void>;
 }
 
@@ -191,8 +187,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   // Session timeout state
   sessionStartTime: null,
-  lastActivityTime: null,
-  showTimeoutWarning: false,
   showTimeoutModal: false,
   _timeoutCheckInterval: null,
 
@@ -385,6 +379,9 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
         const { room, roomName, sessionId, templates, defaults, agentName } = _preWarm;
 
+        // Remove all pre-warm event listeners to prevent interference with active session
+        room.removeAllListeners(RoomEvent.Disconnected);
+
         const avatarAvailable = defaults.avatarAvailable;
         const defaultAvatarEnabled = avatarAvailable ? defaults.avatarEnabled : false;
         const defaultAvatarVisible = avatarAvailable ? defaults.avatarVisible : defaultAvatarEnabled;
@@ -428,7 +425,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
           _preWarm: null,
           _preWarmState: 'idle',
           sessionStartTime: now,
-          lastActivityTime: now,
         });
         applyAudioRouting(get);
         logLifecycle('session connected', { sessionId, path: 'fast' });
@@ -530,7 +526,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         sessionId: sessionData.sessionId,
         sessionState: 'connected',
         sessionStartTime: now,
-        lastActivityTime: now,
       });
       applyAudioRouting(get);
       logLifecycle('session connected', { sessionId: sessionData.sessionId, path: 'slow' });
@@ -610,8 +605,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         _preWarmState: 'idle',
         // Reset timeout state
         sessionStartTime: null,
-        lastActivityTime: null,
-        showTimeoutWarning: false,
         showTimeoutModal: false,
         _timeoutCheckInterval: null,
       });
@@ -888,25 +881,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   // Session timeout actions
-  resetActivity: () => {
-    const now = Date.now();
-    set({ lastActivityTime: now });
-    logLifecycle('activity reset', { timestamp: now });
-  },
-
-  dismissTimeoutWarning: () => {
-    set({ showTimeoutWarning: false });
-  },
-
   refreshSession: async () => {
     const { disconnect, connect } = get();
     console.log('Refreshing session due to timeout');
     logLifecycle('session refresh triggered');
     
-    set({ 
-      showTimeoutModal: false,
-      showTimeoutWarning: false 
-    });
+    set({ showTimeoutModal: false });
     
     // Disconnect current session and create a new one
     await disconnect();
@@ -1409,12 +1389,11 @@ function registerRpcHandlers(
 }
 
 // Helper: Start timeout check interval
-// Monitors session activity and shows warnings/modal at appropriate times
+// Hard 10-minute timeout - session expires regardless of activity
 function startTimeoutCheck(
   set: (state: Partial<VoiceSessionState> | ((state: VoiceSessionState) => Partial<VoiceSessionState>)) => void,
   get: () => VoiceSessionState
 ) {
-  const WARNING_TIME = 9 * 60 * 1000; // 9 minutes
   const TIMEOUT_TIME = 10 * 60 * 1000; // 10 minutes
   const CHECK_INTERVAL = 10 * 1000; // Check every 10 seconds
 
@@ -1425,33 +1404,24 @@ function startTimeoutCheck(
   }
 
   const interval = setInterval(() => {
-    const { lastActivityTime, sessionState, refreshSession } = get();
+    const { sessionStartTime, sessionState, refreshSession } = get();
     
-    if (sessionState !== 'connected' || !lastActivityTime) {
+    if (sessionState !== 'connected' || !sessionStartTime) {
       return;
     }
 
     const now = Date.now();
-    const elapsed = now - lastActivityTime;
+    const elapsed = now - sessionStartTime;
 
     if (elapsed >= TIMEOUT_TIME) {
-      // 10 minutes reached - show modal and auto-refresh session
-      console.log('Session timeout reached, auto-refreshing session');
+      // 10 minutes reached - show modal (user must click to refresh)
+      console.log('Session timeout reached (10 minutes), showing modal');
       logLifecycle('session timeout reached', { elapsed });
       set({ showTimeoutModal: true });
       
-      // Auto-refresh after showing modal briefly
-      setTimeout(() => {
-        refreshSession();
-      }, 100);
-    } else if (elapsed >= WARNING_TIME) {
-      // 9 minutes reached - show warning
-      const { showTimeoutWarning } = get();
-      if (!showTimeoutWarning) {
-        console.log('Session timeout warning');
-        logLifecycle('session timeout warning', { elapsed });
-        set({ showTimeoutWarning: true });
-      }
+      // Stop the interval - no more checks needed until user refreshes
+      clearInterval(interval);
+      set({ _timeoutCheckInterval: null });
     }
   }, CHECK_INTERVAL);
 

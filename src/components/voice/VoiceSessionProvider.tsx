@@ -14,8 +14,6 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
   const pathname = usePathname();
   const disconnect = useVoiceSessionStore((state) => state.disconnect);
   const preWarm = useVoiceSessionStore((state) => state.preWarm);
-  const resetActivity = useVoiceSessionStore((state) => state.resetActivity);
-  const sessionState = useVoiceSessionStore((state) => state.sessionState);
   const pushToTalkRef = useRef(false);
 
   // Initialize dark theme on mount
@@ -146,27 +144,6 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
       window.removeEventListener('keyup', handleKeyUp);
     };
   }, [isTextInputFocused]);
-
-  // Track user activity to reset session timeout
-  useEffect(() => {
-    if (sessionState !== 'connected') return;
-
-    const handleActivity = () => {
-      resetActivity();
-    };
-
-    // Listen for various user interactions
-    const events = ['mousedown', 'keydown', 'touchstart', 'scroll'];
-    events.forEach(event => {
-      window.addEventListener(event, handleActivity, { passive: true });
-    });
-
-    return () => {
-      events.forEach(event => {
-        window.removeEventListener(event, handleActivity);
-      });
-    };
-  }, [sessionState, resetActivity]);
 
   // Cleanup on unmount (app close)
   useEffect(() => {

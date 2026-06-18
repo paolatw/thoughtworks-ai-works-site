@@ -32,7 +32,7 @@ export default function RootLayout({
       <body className="antialiased">
         <VoiceSessionProvider>
           <BackgroundLayer />
-          <div id="scene-root" className="relative z-[2] lg:h-dvh">
+          <div id="scene-root" className="relative z-[2] h-dvh">
             <SceneLayout>{children}</SceneLayout>
           </div>
           <ControlBar />
