@@ -31,8 +31,10 @@ export function SceneManager() {
   const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const skeletonLayout = useVoiceSessionStore((s) => s.skeletonLayout);
+  const sessionState = useVoiceSessionStore((s) => s.sessionState);
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const isConnected = sessionState === 'connected';
 
   const handleAction = useCallback(
     (phrase: string) => {
@@ -58,7 +60,7 @@ export function SceneManager() {
   const hasHistory = sceneHistory.length > 1;
 
   return (
-    <div className="scene-content relative flex flex-col w-full h-full min-h-0 text-white">
+    <div className={`scene-content relative flex flex-col w-full h-full min-h-0 text-white ${isConnected ? 'pt-16 md:pt-20' : ''}`}>
       {/* Avatar background layer */}
       {avatarEnabled && avatarVisible && avatarVideoTrack && (
         <div className="absolute inset-0 z-0 opacity-30">
