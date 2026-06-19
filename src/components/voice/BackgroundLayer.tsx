@@ -11,6 +11,7 @@ export function BackgroundLayer() {
   const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const avatarThumbnailUrl = useVoiceSessionStore((s) => s.avatarThumbnailUrl);
+  const setAvatarVideoReady = useVoiceSessionStore((s) => s.setAvatarVideoReady);
 
   const isConnected = sessionState === 'connected';
   const isConnecting = sessionState === 'connecting';
@@ -63,6 +64,8 @@ export function BackgroundLayer() {
             autoPlay
             playsInline
             muted
+            onPlaying={() => setAvatarVideoReady(true)}
+            onLoadedData={() => setAvatarVideoReady(true)}
             style={{
               width: '100%',
               height: '100%',

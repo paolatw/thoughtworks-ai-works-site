@@ -103,6 +103,7 @@ interface VoiceSessionState {
   avatarAvailable: boolean;
   avatarThumbnailUrl: string | null;
   avatarTogglePending: boolean;
+  avatarVideoReady: boolean;
   avatarVideoTrack: RemoteTrack | null;
   avatarAudioTrack: RemoteTrack | null;
   agentAudioTrack: RemoteTrack | null;
@@ -148,6 +149,7 @@ interface VoiceSessionState {
   toggleVolume: () => void;
   toggleAvatarVisible: () => void;
   toggleAvatarHard: () => Promise<void>;
+  setAvatarVideoReady: (ready: boolean) => void;
   sendTextMessage: (text: string) => Promise<void>;
   toggleChatPanel: () => void;
   setOverlayExpanded: (expanded: boolean) => void;
@@ -196,6 +198,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   avatarAvailable: false,
   avatarThumbnailUrl: null,
   avatarTogglePending: false,
+  avatarVideoReady: false,
   avatarVideoTrack: null,
   avatarAudioTrack: null,
   agentAudioTrack: null,
@@ -355,6 +358,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       avatarVisible: true,
       avatarAvailable: false,
       avatarTogglePending: false,
+      avatarVideoReady: false,
       avatarVideoTrack: null,
       avatarAudioTrack: null,
       agentAudioTrack: null,
@@ -634,6 +638,13 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   toggleAvatarVisible: () => {
     const { avatarVisible } = get();
     set({ avatarVisible: !avatarVisible });
+  },
+
+  // Mark whether the avatar video element has actually started playing.
+  // Gates the agent greeting so it doesn't speak over a blank background.
+  setAvatarVideoReady: (ready: boolean) => {
+    if (get().avatarVideoReady === ready) return;
+    set({ avatarVideoReady: ready });
   },
 
   // Toggle avatar connection (hard)
@@ -972,8 +983,10 @@ function setupRoomEventListeners(
       console.log('Avatar worker track received:', track.kind);
 
       if (track.kind === Track.Kind.Video) {
+        // New video track — not "ready" until the <video> element starts playing.
         set({
           avatarVideoTrack: track,
+          avatarVideoReady: false,
           avatarParticipant: participant,
         });
       } else if (track.kind === Track.Kind.Audio) {
@@ -1012,7 +1025,7 @@ function setupRoomEventListeners(
     const publishOnBehalf = participant.attributes?.['lk.publish_on_behalf'];
     if (publishOnBehalf) {
       if (track.kind === Track.Kind.Video) {
-        set({ avatarVideoTrack: null });
+        set({ avatarVideoTrack: null, avatarVideoReady: false });
       } else if (track.kind === Track.Kind.Audio) {
         set({ avatarAudioTrack: null, avatarAudioElement: null });
         applyAudioRouting(get);
@@ -1047,24 +1060,11 @@ function setupRoomEventListeners(
         }
       });
 
-      // Trigger the agent's greeting (invisible prompt, agent reply will appear in transcript)
-      setTimeout(() => {
-        const { room: currentRoom } = get();
-        if (currentRoom?.localParticipant) {
-          currentRoom.localParticipant.performRpc({
-            destinationIdentity: participant.identity,
-            method: 'tellAgent',
-            payload: JSON.stringify({
-              message: 'Hello!',
-            }),
-          }).then((res) => {
-            logSiteToAgent('tellAgent (greeting trigger)', { triggered: true }, res);
-          }).catch((err) => {
-            logSiteToAgent('tellAgent (greeting trigger)', { triggered: true }, undefined, err);
-            console.warn('Greeting trigger failed:', err);
-          });
-        }
-      }, 2000);
+      // Trigger the agent's greeting (invisible prompt, agent reply will appear in transcript).
+      // Wait until the avatar video is actually playing so the agent doesn't start
+      // talking over a blank/loading background. Falls back after a max wait if the
+      // avatar never loads (or no avatar is enabled).
+      void triggerGreetingWhenReady(participant.identity, get);
     }
   });
 
@@ -1078,6 +1078,7 @@ function setupRoomEventListeners(
       set({
         avatarParticipant: null,
         avatarVideoTrack: null,
+        avatarVideoReady: false,
         avatarAudioTrack: null,
         avatarAudioElement: null,
       });
@@ -1388,6 +1389,54 @@ function registerRpcHandlers(
   });
 }
 
+// Helper: Wait until the avatar video is ready (playing) before resolving.
+// Resolves immediately if no avatar is enabled, and always resolves after maxWaitMs
+// so a stalled avatar can never block the greeting forever.
+function waitForAvatarReady(get: () => VoiceSessionState, maxWaitMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const check = () => {
+      const { avatarEnabled, avatarVisible, avatarVideoReady, sessionState } = get();
+      // Nothing to wait for (no avatar / hidden), already playing, or session ended → proceed.
+      if (!avatarEnabled || !avatarVisible || avatarVideoReady || sessionState !== 'connected') {
+        resolve();
+        return;
+      }
+      if (Date.now() - start >= maxWaitMs) {
+        console.warn('Avatar video not ready after max wait; greeting anyway');
+        resolve();
+        return;
+      }
+      setTimeout(check, 100);
+    };
+    check();
+  });
+}
+
+// Helper: Trigger the agent greeting once the avatar (and background) are loaded.
+async function triggerGreetingWhenReady(
+  agentIdentity: string,
+  get: () => VoiceSessionState,
+) {
+  // Give the avatar up to 10s to start playing; otherwise greet regardless.
+  await waitForAvatarReady(get, 10000);
+
+  const { room: currentRoom, sessionState } = get();
+  if (sessionState !== 'connected' || !currentRoom?.localParticipant) return;
+
+  try {
+    const res = await currentRoom.localParticipant.performRpc({
+      destinationIdentity: agentIdentity,
+      method: 'tellAgent',
+      payload: JSON.stringify({ message: 'Hello!' }),
+    });
+    logSiteToAgent('tellAgent (greeting trigger)', { triggered: true }, res);
+  } catch (err) {
+    logSiteToAgent('tellAgent (greeting trigger)', { triggered: true }, undefined, err);
+    console.warn('Greeting trigger failed:', err);
+  }
+}
+
 // Helper: Start timeout check interval
 // Hard 10-minute timeout - session expires regardless of activity
 function startTimeoutCheck(
@@ -1426,4 +1475,23 @@ function startTimeoutCheck(
   }, CHECK_INTERVAL);
 
   set({ _timeoutCheckInterval: interval });
+}
+
+// ── E2E test utility ────────────────────────────────────────────────────────
+// Expose the store and helpers on window in non-production builds so that
+// Playwright tests can drive session state without a real LiveKit / HeyGen
+// connection and can call the real startTimeoutCheck() rather than replicating
+// its logic inside the test.
+if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') {
+  (window as any).__voiceSessionStore = useVoiceSessionStore;
+
+  // Wraps the real startTimeoutCheck() so tests can invoke it after manually
+  // putting the store into a connected state, ensuring the real implementation
+  // (not a test-side replica) is what triggers showTimeoutModal.
+  (window as any).__startSessionTimeoutCheck = () => {
+    startTimeoutCheck(
+      useVoiceSessionStore.setState,
+      useVoiceSessionStore.getState
+    );
+  };
 }
