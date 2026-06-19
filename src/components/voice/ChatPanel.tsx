@@ -88,7 +88,6 @@ export function ChatPanel() {
       ref={panelRef}
       className={`fixed telelabor-panel top-16 md:top-20 h-[calc(100dvh-4rem)] md:h-[calc(100dvh-5rem)] z-50 flex flex-col
         border-l border-cyan-800/50
-        bg-gray-950/85 backdrop-blur-md
         transition-[right,opacity] duration-500 ease-out
         max-xl:left-0 max-xl:right-0 max-xl:w-full
       `}
