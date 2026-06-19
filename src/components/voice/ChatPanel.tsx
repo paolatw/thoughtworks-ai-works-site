@@ -30,7 +30,7 @@ export function ChatPanel() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [transcripts, toolActivity]);
 
-  const resetSleep = seCallback(() => {
+  const resetSleep = useCallback(() => {
     setIsSleeping(false);
     if (sleepTimerRef.current) clearTimeout(sleepTimerRef.current);
     sleepTimerRef.current = setTimeout(() => {
