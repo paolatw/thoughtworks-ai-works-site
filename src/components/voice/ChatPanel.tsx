@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Send, ThumbsUp, ThumbsDown, User } from 'lucide-react';
+import { Send, ThumbsUp, ThumbsDown } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import { assets } from '@/assets';
 import { ToolCallIndicator } from './ToolCallIndicator';
+import avatarMessageIcon from '@/assets/avatar_message_icon.png';
+import userMessageIcon from '@/assets/user_message_icon.png';
 
 const SLEEP_TIMEOUT = 5000;
 
@@ -14,8 +15,6 @@ export function ChatPanel() {
   const toolActivity = useVoiceSessionStore((s) => s.toolActivity);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
-  const currentAgentName = useVoiceSessionStore((s) => s.currentAgentName);
-  const avatarThumbnailUrl = useVoiceSessionStore((s) => s.avatarThumbnailUrl);
 
   const [textInput, setTextInput] = useState('');
   const [isSleeping, setIsSleeping] = useState(false);
@@ -31,7 +30,7 @@ export function ChatPanel() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [transcripts, toolActivity]);
 
-  const resetSleep = useCallback(() => {
+  const resetSleep = seCallback(() => {
     setIsSleeping(false);
     if (sleepTimerRef.current) clearTimeout(sleepTimerRef.current);
     sleepTimerRef.current = setTimeout(() => {
@@ -80,8 +79,6 @@ export function ChatPanel() {
     if (t.participant === 'tool') return true;
     return t.isFinal || t.isAgent;
   });
-
-  const agentAvatar = avatarThumbnailUrl || assets.avatarProfile;
 
   return (
     <div
@@ -136,45 +133,40 @@ export function ChatPanel() {
             return (
               <div
                 key={t.id}
-                className="animate-chat-bubble-enter flex flex-col items-start gap-2"
+                className="animate-chat-bubble-enter self-stretch inline-flex justify-start items-start gap-3.5"
                 style={{ animationDelay: `${Math.min(i * 0.05, 0.3)}s` }}
               >
-                {/* Agent avatar centered above bubble */}
-                <div className="flex justify-center w-full mb-1">
-                  <div className="chat-avatar w-12 h-12 rounded-full overflow-hidden border-2 border-cyan-700/40">
-                    <img
-                      src={agentAvatar}
-                      alt={currentAgentName || 'Agent'}
-                      className="w-full h-full object-cover"
-                    />
+                {/* Avatar icon */}
+                <div className="w-6 h-6 shrink-0 overflow-hidden">
+                  <img
+                    src={typeof avatarMessageIcon === 'string' ? avatarMessageIcon : avatarMessageIcon.src}
+                    alt=""
+                    className="w-6 h-6 object-contain"
+                  />
+                </div>
+
+                {/* Message + feedback */}
+                <div className="flex-1 inline-flex flex-col justify-start items-start gap-3.5">
+                  {/* Agent bubble */}
+                  <div className="self-stretch justify-center text-white text-base font-normal leading-6">
+                    {t.text}
                   </div>
-                </div>
 
-                {/* Agent bubble */}
-                <div
-                  className="chat-message-bubble w-full rounded-xl px-4 py-3 text-sm leading-relaxed font-body"
-                  style={{
-                    background: 'rgba(12, 33, 39, 0.85)',
-                    color: '#e0e0e0',
-                  }}
-                >
-                  {t.text}
-                </div>
-
-                {/* Thumbs feedback */}
-                <div className="flex items-center gap-3 pl-1">
-                  <button
-                    className="text-white/30 hover:text-white/70 transition-colors"
-                    title="Helpful"
-                  >
-                    <ThumbsUp className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    className="text-white/30 hover:text-white/70 transition-colors"
-                    title="Not helpful"
-                  >
-                    <ThumbsDown className="w-3.5 h-3.5" />
-                  </button>
+                  {/* Thumbs feedback */}
+                  <div className="inline-flex justify-start items-center gap-4">
+                    <button
+                      className="text-white/30 hover:text-white/70 transition-colors"
+                      title="Helpful"
+                    >
+                      <ThumbsUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      className="text-white/30 hover:text-white/70 transition-colors"
+                      title="Not helpful"
+                    >
+                      <ThumbsDown className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -184,20 +176,23 @@ export function ChatPanel() {
           return (
             <div
               key={t.id}
-              className="animate-chat-bubble-enter flex items-start gap-2.5 justify-end"
+              className="animate-chat-bubble-enter self-stretch inline-flex justify-end items-start gap-3.5"
               style={{ animationDelay: `${Math.min(i * 0.05, 0.3)}s` }}
             >
-              <div
-                className="chat-message-bubble max-w-[85%] rounded-xl px-4 py-3 text-sm leading-relaxed font-body text-right"
-                style={{
-                  background: 'rgba(12, 33, 39, 0.65)',
-                  color: '#e0e0e0',
-                }}
-              >
-                {t.text}
+              {/* Message text */}
+              <div className="flex-1 inline-flex flex-col justify-start items-end">
+                <div className="text-right justify-center text-white text-base font-normal leading-6">
+                  {t.text}
+                </div>
               </div>
-              <div className="w-6 h-6 rounded-full bg-sky-900/80 flex items-center justify-center shrink-0 mt-1">
-                <User className="w-3.5 h-3.5 text-white/70" />
+
+              {/* User icon */}
+              <div className="w-6 h-6 shrink-0 overflow-hidden">
+                <img
+                  src={typeof userMessageIcon === 'string' ? userMessageIcon : userMessageIcon.src}
+                  alt=""
+                  className="w-6 h-6 object-contain"
+                />
               </div>
             </div>
           );

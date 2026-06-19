@@ -168,7 +168,7 @@ body {
 .chat-messages-container {
   overflow-y: auto;
   scrollbar-width: none;
-  mask-image: linear-gradient(to bottom, transparent 0%, transparent 70px, black 170px);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 24px);
 }
 .chat-messages-container::-webkit-scrollbar { display: none; }
 
