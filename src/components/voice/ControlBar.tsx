@@ -95,7 +95,7 @@ export function ControlBar() {
             {/* Volume / Sound toggle */}
             <button
               onClick={handleToggleVolume}
-              className={`w-8 h-8 bg-sky-900 outline outline-1 outline-white/0 backdrop-blur-sm flex items-center justify-center hover:bg-sky-800 transition-colors ${
+              className={`w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors ${
                 isVolumeMuted ? 'opacity-50' : ''
               }`}
               title={isVolumeMuted ? 'Unmute volume' : 'Mute volume'}
@@ -110,7 +110,7 @@ export function ControlBar() {
             {/* Mic toggle */}
             <button
               onClick={handleToggleMute}
-              className={`w-8 h-8 bg-sky-900 outline outline-1 outline-white/0 backdrop-blur-sm flex items-center justify-center hover:bg-sky-800 transition-colors ${
+              className={`w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors ${
                 isMuted ? 'opacity-50' : ''
               }`}
               title={isMuted ? 'Unmute mic' : 'Mute mic'}
@@ -125,9 +125,7 @@ export function ControlBar() {
             {/* Chat toggle */}
             <button
               onClick={handleToggleChat}
-              className={`w-8 h-8 bg-sky-900 outline outline-1 outline-white/0 backdrop-blur-sm flex items-center justify-center transition-colors ${
-                isChatPanelOpen ? 'bg-sky-700' : 'hover:bg-sky-800'
-              }`}
+              className="w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors"
               title={isChatPanelOpen ? 'Close chat' : 'Open chat'}
             >
               <ChatBubbleIcon className="w-5 h-5 text-white" />
@@ -136,7 +134,7 @@ export function ControlBar() {
             {/* End Conversation */}
             <button
               onClick={handleDisconnect}
-              className="h-8 px-4 sm:px-5 py-2.5 bg-sky-900 outline outline-1 outline-white/0 backdrop-blur-sm flex items-center gap-2 hover:bg-red-700 transition-colors"
+              className="h-8 px-4 sm:px-5 py-2.5 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center gap-2 transition-colors"
               title="End Conversation"
             >
               <X className="w-3.5 h-3.5 text-white" />
