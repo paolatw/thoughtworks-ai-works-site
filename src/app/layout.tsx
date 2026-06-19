@@ -7,7 +7,7 @@ import { ControlBar } from '@/components/voice/ControlBar';
 import { ChatPanel } from '@/components/voice/ChatPanel';
 import { SessionTimeoutModal } from '@/components/voice/SessionTimeoutModal';
 
-const agentName = process.env.NEXT_PUBLIC_AGENT_NAME || 'AI Assistant';
+const agentName = 'Catherine';
 
 export const metadata: Metadata = {
   title: agentName,

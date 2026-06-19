@@ -4,7 +4,7 @@ import { useState, useCallback } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ChevronLeft, ChevronRight, Mic } from 'lucide-react';
 
-const agentName = process.env.NEXT_PUBLIC_AGENT_NAME || 'Catherine';
+const agentName = 'Catherine';
 
 const platformNavItems = [
   { label: 'Developer experience', teleQuery: 'Show me about the developer experience' },
