@@ -43,13 +43,15 @@ export function SceneManager() {
     [tellAgent],
   );
 
-  // Resolve custom layout: LAYOUT|layout:<name> → LAYOUT_MAP lookup
+  // Resolve custom layout from LAYOUT_MAP.
+  // Accepts either "layout:<name>" (explicit/legacy injection) or a bare registered
+  // name — parseDSL strips the "layout:" prefix, so DSL-driven scenes arrive bare
+  // (e.g. "components-overview"). Grid codes (1-2-3, 3x3, m:…, v:…) aren't in
+  // LAYOUT_MAP, so they correctly fall through to GridView.
   const customLayout = useMemo(() => {
     const raw = currentScene?.layout;
     if (!raw) return null;
-    const match = raw.match(/^layout:(.+)$/i);
-    if (!match) return null;
-    const name = match[1].toLowerCase().trim();
+    const name = (raw.match(/^layout:(.+)$/i)?.[1] ?? raw).toLowerCase().trim();
     return LAYOUT_MAP[name] || null;
   }, [currentScene?.layout]);
 
