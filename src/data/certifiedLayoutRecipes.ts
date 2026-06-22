@@ -4,7 +4,7 @@
  * Maps human-readable recipe names to GridView layout codes.
  * parseDSL imports this map for runtime resolution.
  *
- * ⚠️  Keep in sync with glass-prompt.md "The 10 Certified Layout Recipes" section.
+ * ⚠️  Keep in sync with public/prompts/show-llm-system-prompt.md (Certified recipes table).
  *     If you add/remove/rename a recipe here, update the prompt too.
  *
  * Recipe name → layout code:

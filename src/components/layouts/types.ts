@@ -24,4 +24,8 @@ export interface LayoutProps {
     title?: string;
     /** Optional subtitle for the layout */
     subtitle?: string;
+    /** Optional hero/feature image URL (content layouts) */
+    image?: string;
+    /** Optional follow-up questions to surface beneath the layout */
+    followupQuestions?: string[];
 }

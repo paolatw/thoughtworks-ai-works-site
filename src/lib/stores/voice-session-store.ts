@@ -1191,8 +1191,12 @@ function setupRoomEventListeners(
           sceneData = {
             id: message.id || `scene-${Date.now()}`,
             badge: parsed.badge,
+            title: parsed.title,
+            subtitle: parsed.subtitle,
+            image: parsed.image,
             layout: parsed.layout,
             cards: parsed.cards,
+            followupQuestions: parsed.followupQuestions,
             footerLeft: message.footerLeft,
             footerRight: message.footerRight,
             timestamp: new Date(),

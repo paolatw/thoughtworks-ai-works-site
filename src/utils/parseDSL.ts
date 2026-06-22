@@ -29,12 +29,17 @@ import type { CardDef } from '@/types/cards';
 export interface ParsedDSL {
     layout?: string;
     badge?: string;
+    title?: string;
+    subtitle?: string;
+    image?: string;
+    followupQuestions?: string[];
     cards: CardDef[];
 }
 
 // ── Sentinels — fuzzy regex tolerates spaces, casing, and markdown fences ────
 // Handles: ===CARDS===, === CARDS ===, ===cards===, ```===CARDS===```, etc.
-const SENTINEL_START_RE = /={3}\s*CARDS\s*={3}/i;
+// Also accepts ===CONTENT=== — the article/component dialect (title + sections + component/feature cards).
+const SENTINEL_START_RE = /={3}\s*(?:CARDS|CONTENT)\s*={3}/i;
 const SENTINEL_END_RE   = /={3}\s*END\s*={3}/i;
 
 // ── Placeholder normalizer ───────────────────────────────────────────────────
@@ -499,7 +504,7 @@ function flushContainer(
 }
 
 // ── Certified Layout Recipes → layout code mapping ───────────────────────────
-// Imported from single source of truth. Also documented in glass-prompt.md.
+// Imported from single source of truth. Also documented in public/prompts/show-llm-system-prompt.md.
 import { CERTIFIED_LAYOUT_MAP } from '@/data/certifiedLayoutRecipes';
 
 // ── Main parser ───────────────────────────────────────────────────────────────
@@ -543,6 +548,11 @@ export function parseDSL(raw: string): ParsedDSL {
         if (line.startsWith('layout:')) { result.layout = line.slice('layout:'.length).trim(); continue; }
         if (line.startsWith('badge:'))  { result.badge  = line.slice('badge:'.length).trim();  continue; }
 
+        // Content-dialect meta (===CONTENT===): page title / subtitle / hero image
+        if (line.startsWith('title:'))    { result.title    = line.slice('title:'.length).trim();    continue; }
+        if (line.startsWith('subtitle:')) { result.subtitle = line.slice('subtitle:'.length).trim(); continue; }
+        if (line.startsWith('image:'))    { result.image    = n(line.slice('image:'.length));        continue; }
+
         // Certified layout recipes → resolve to layout code
         if (line.startsWith('certified-layout:')) {
             const recipeName = line.slice('certified-layout:'.length).trim();
@@ -582,6 +592,32 @@ export function parseDSL(raw: string): ParsedDSL {
             flush();
             const card = parseFlatCard(prefix, fields, hasSpan ? 'full' : undefined);
             if (card) result.cards.push(card);
+            continue;
+        }
+
+        // ── Content dialect cards (===CONTENT===) ──
+        // Top-level cards consumed by the components-overview / component-detail / content-page layouts.
+        if (prefix === 'component') {
+            flush();
+            const [name, desc, image, query] = fields;
+            result.cards.push({ type: 'component', name: n(name) ?? '', desc: n(desc), image: n(image), query: n(query) });
+            continue;
+        }
+        if (prefix === 'feature') {
+            flush();
+            const [text, query] = fields;
+            result.cards.push({ type: 'feature', text: n(text) ?? '', query: n(query) });
+            continue;
+        }
+        if (prefix === 'section') {
+            flush();
+            const [heading, summary, ...rest] = fields;
+            result.cards.push({ type: 'section', heading: n(heading) ?? '', summary: n(summary), body: n(rest.join('|')) });
+            continue;
+        }
+        if (prefix === 'followup') {
+            const q = n(fields[0]);
+            if (q) (result.followupQuestions ??= []).push(q);
             continue;
         }
 

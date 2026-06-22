@@ -28,9 +28,11 @@ export interface SceneData {
   badge?: string;         // Context label
   title?: string;         // Main heading
   subtitle?: string;      // Subheading
-  layout?: string;        // Layout code: "2x3", "1-2-3", etc.
+  image?: string;         // Hero/feature image URL (content layouts)
+  layout?: string;        // Layout code: "2x3", "1-2-3", "components-overview", etc.
   cards?: CardDef[];      // Array of card definitions
   maxRows?: number;       // Max rows (default 3)
+  followupQuestions?: string[]; // Suggested follow-up questions (content layouts)
   footerLeft?: string;    // Footer left text
   footerRight?: string;   // Footer right text
   timestamp: Date;        // When this scene was set

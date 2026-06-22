@@ -183,8 +183,8 @@ export function SceneManager() {
             )}
           </div>
 
-          {/* Title area */}
-          {(currentScene?.title || currentScene?.subtitle) && (
+          {/* Title area — skipped for custom layouts, which render their own title */}
+          {!customLayout && (currentScene?.title || currentScene?.subtitle) && (
             <div className="px-6 pb-4 shrink-0">
               {currentScene?.title && (
                 <h1 className="text-2xl font-bold tracking-tight font-hero">
@@ -211,8 +211,12 @@ export function SceneManager() {
                     <LayoutComponent
                       cards={currentScene.cards || []}
                       badge={currentScene.badge}
+                      title={currentScene.title}
+                      subtitle={currentScene.subtitle}
+                      image={currentScene.image}
                       layout={currentScene.layout}
                       maxRows={currentScene.maxRows}
+                      followupQuestions={currentScene.followupQuestions}
                     />
                   );
                 })()}
