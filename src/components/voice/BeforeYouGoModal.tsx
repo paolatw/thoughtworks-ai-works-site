@@ -1,10 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-
-// AI/works team contact destination.
-const CONTACT_URL = 'https://www.thoughtworks.com/ai/works#contact';
+import { MarketoContactForm } from './MarketoContactForm';
 
 interface BeforeYouGoModalProps {
   open: boolean;
@@ -15,6 +13,8 @@ interface BeforeYouGoModalProps {
 }
 
 export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalProps) {
+  const [showContactForm, setShowContactForm] = useState(false);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -23,6 +23,11 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
+
+  // Always start on the prompt view when the modal is (re)opened.
+  useEffect(() => {
+    if (!open) setShowContactForm(false);
+  }, [open]);
 
   if (!open) return null;
 
@@ -35,47 +40,57 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
       aria-labelledby="before-you-go-title"
     >
       <div
-        className="relative w-full max-w-[564px] rounded-xl bg-white px-10 py-11 shadow-2xl"
+        className={`relative w-full rounded-xl px-10 py-11 shadow-2xl ${
+          showContactForm
+            ? 'max-w-[640px] max-h-[85vh] overflow-y-auto bg-[#0c2127]'
+            : 'max-w-[564px] bg-white'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-[18px] top-3 flex items-center justify-center text-black transition-colors hover:text-[#bd4257]"
+          className={`absolute right-[18px] top-3 flex items-center justify-center transition-colors hover:text-[#bd4257] ${
+            showContactForm ? 'text-white' : 'text-black'
+          }`}
         >
           <X className="h-7 w-7" strokeWidth={1.5} />
         </button>
 
-        <div className="flex flex-col items-center gap-6 text-center text-black">
-          <div className="flex flex-col items-center gap-6">
-            <h2
-              id="before-you-go-title"
-              className="font-body text-[20px] font-bold leading-[1.2] tracking-[0.22px]"
-            >
-              Before you go
-            </h2>
-            <p className="font-body text-[16px] font-normal leading-6 tracking-[0.176px]">
-              Go deeper and see how this works in your environment and context with the
-              AI/works&trade; team.
-            </p>
-          </div>
+        {showContactForm ? (
+          <MarketoContactForm />
+        ) : (
+          <div className="flex flex-col items-center gap-6 text-center text-black">
+            <div className="flex flex-col items-center gap-6">
+              <h2
+                id="before-you-go-title"
+                className="font-body text-[20px] font-bold leading-[1.2] tracking-[0.22px]"
+              >
+                Before you go
+              </h2>
+              <p className="font-body text-[16px] font-normal leading-6 tracking-[0.176px]">
+                Go deeper and see how this works in your environment and context with the
+                AI/works&trade; team.
+              </p>
+            </div>
 
-          <div className="flex items-center gap-[21px]">
-            <button
-              onClick={onLeave}
-              className="flex h-[34px] items-center justify-center border border-[#bd4257] px-8 py-[13px] font-body text-[16px] font-bold leading-none tracking-[0.176px] text-black whitespace-nowrap transition-colors hover:bg-[#bd4257]/10"
-            >
-              Back to AI/works&trade;
-            </button>
-            <a
-              href={CONTACT_URL}
-              className="flex h-[34px] items-center justify-center bg-[#bd4257] px-8 py-[13px] font-body text-[16px] font-bold leading-none tracking-[0.176px] text-white whitespace-nowrap transition-colors hover:bg-[#bd4257]/90"
-            >
-              Contact
-            </a>
+            <div className="flex items-center gap-[21px]">
+              <button
+                onClick={onLeave}
+                className="flex h-[34px] items-center justify-center border border-[#bd4257] px-8 py-[13px] font-body text-[16px] font-bold leading-none tracking-[0.176px] text-black whitespace-nowrap transition-colors hover:bg-[#bd4257]/10"
+              >
+                Back to AI/works&trade;
+              </button>
+              <button
+                onClick={() => setShowContactForm(true)}
+                className="flex h-[34px] items-center justify-center bg-[#bd4257] px-8 py-[13px] font-body text-[16px] font-bold leading-none tracking-[0.176px] text-white whitespace-nowrap transition-colors hover:bg-[#bd4257]/90"
+              >
+                Contact
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

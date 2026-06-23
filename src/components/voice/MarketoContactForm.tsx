@@ -1,0 +1,54 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+
+declare global {
+  interface Window {
+    MktoForms2?: {
+      loadForm: (baseUrl: string, munchkinId: string, formId: number) => void;
+    };
+  }
+}
+
+const MARKETO_BASE_URL = '//info.thoughtworks.com';
+const MARKETO_MUNCHKIN_ID = '199-QDE-291';
+const MARKETO_FORM_ID = 14476;
+const MARKETO_SCRIPT_SRC = '//info.thoughtworks.com/js/forms2/js/forms2.min.js';
+
+export function MarketoContactForm() {
+  const initialized = useRef(false);
+
+  useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+
+    const loadForm = () => {
+      window.MktoForms2?.loadForm(MARKETO_BASE_URL, MARKETO_MUNCHKIN_ID, MARKETO_FORM_ID);
+    };
+
+    if (window.MktoForms2) {
+      loadForm();
+      return;
+    }
+
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${MARKETO_SCRIPT_SRC}"]`,
+    );
+    if (existing) {
+      existing.addEventListener('load', loadForm);
+      return () => existing.removeEventListener('load', loadForm);
+    }
+
+    const script = document.createElement('script');
+    script.src = MARKETO_SCRIPT_SRC;
+    script.async = true;
+    script.addEventListener('load', loadForm);
+    document.body.appendChild(script);
+  }, []);
+
+  return (
+    <div className="aiworks-mkto">
+      <form id={`mktoForm_${MARKETO_FORM_ID}`} />
+    </div>
+  );
+}

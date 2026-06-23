@@ -401,3 +401,182 @@ body.tele-nav-pending .nav-skeleton-overlay {
     color-mix(in srgb, var(--theme-scene-bg) 40%, transparent) 100%
   );
 }
+
+/* ── Marketo "Contact" form — restyled to match the Before-you-go modal ── */
+/* Marketo injects its own theme + inline widths; override with the modal's
+   dark (#0c2127) surface, white Inter typography and Flamingo (#bd4257) accents. */
+.aiworks-mkto .mktoForm,
+.aiworks-mkto .mktoForm * {
+  font-family: var(--font-body) !important;
+  color: #ffffff;
+  box-sizing: border-box;
+}
+.aiworks-mkto .mktoForm {
+  width: 100% !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+.aiworks-mkto .mktoForm .mktoFormRow,
+.aiworks-mkto .mktoForm .mktoFormCol,
+.aiworks-mkto .mktoForm .mktoFieldWrap,
+.aiworks-mkto .mktoForm .mktoField,
+.aiworks-mkto .mktoForm .mktoLogicalField,
+.aiworks-mkto .mktoForm .mktoButtonRow,
+.aiworks-mkto .mktoForm .mktoButtonWrap {
+  width: 100% !important;
+  float: none !important;
+  margin: 0 !important;
+}
+.aiworks-mkto .mktoForm .mktoFormCol {
+  margin-bottom: 16px !important;
+  min-height: 0 !important;
+}
+.aiworks-mkto .mktoForm .mktoOffset,
+.aiworks-mkto .mktoForm .mktoGutter,
+.aiworks-mkto .mktoForm .mktoClear {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+.aiworks-mkto .mktoForm .mktoLabel {
+  display: block !important;
+  width: auto !important;
+  padding: 0 0 6px 0 !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  color: #ffffff !important;
+}
+/* Marketo renders the required marker as a leading <div class="mktoAsterix">.
+   Hide it and re-add a crimson "*" at the end of the label so it sits right
+   after the text without flex (which would split rich-text labels). */
+.aiworks-mkto .mktoForm .mktoAsterix {
+  display: none !important;
+}
+.aiworks-mkto .mktoForm label.mktoLabel:has(.mktoAsterix)::after {
+  content: '*';
+  margin-left: 2px;
+  color: #bd4257;
+  font-weight: 700;
+}
+.aiworks-mkto .mktoForm input[type='text'],
+.aiworks-mkto .mktoForm input[type='email'],
+.aiworks-mkto .mktoForm input[type='tel'],
+.aiworks-mkto .mktoForm input[type='url'],
+.aiworks-mkto .mktoForm input[type='number'],
+.aiworks-mkto .mktoForm input[type='date'],
+.aiworks-mkto .mktoForm textarea.mktoField,
+.aiworks-mkto .mktoForm select.mktoField {
+  width: 100% !important;
+  height: auto !important;
+  padding: 12px 14px !important;
+  font-size: 15px !important;
+  line-height: 1.4 !important;
+  color: #0c2127 !important;
+  background-color: #eceff1 !important;
+  border: 1px solid transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.aiworks-mkto .mktoForm input::placeholder,
+.aiworks-mkto .mktoForm textarea.mktoField::placeholder {
+  color: #5b6b73 !important;
+}
+.aiworks-mkto .mktoForm input:focus,
+.aiworks-mkto .mktoForm textarea.mktoField:focus,
+.aiworks-mkto .mktoForm select.mktoField:focus {
+  outline: none !important;
+  border-color: #bd4257 !important;
+  box-shadow: 0 0 0 3px rgba(189, 66, 87, 0.35) !important;
+}
+.aiworks-mkto .mktoForm .mktoButtonRow {
+  margin-top: 8px !important;
+  display: flex !important;
+  justify-content: center !important;
+}
+.aiworks-mkto .mktoForm .mktoButtonWrap {
+  margin-left: 0 !important;
+}
+.aiworks-mkto .mktoForm button.mktoButton {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: auto !important;
+  padding: 13px 32px !important;
+  background: #bd4257 !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  color: #fff !important;
+  font-family: var(--font-body) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.176px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  transition: background-color 0.2s ease !important;
+}
+.aiworks-mkto .mktoForm button.mktoButton:hover {
+  background: #a93a4d !important;
+}
+.aiworks-mkto .mktoForm a {
+  color: #ffffff !important;
+  text-decoration: underline !important;
+}
+/* Consent row: the field-wrap holds the text label and a separate checkbox
+   list as siblings. Lay them out as one row — checkbox left, text block right. */
+.aiworks-mkto .mktoForm .mktoFieldWrap:has(.mktoCheckboxList) {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+}
+.aiworks-mkto .mktoForm .mktoCheckboxList {
+  order: 1 !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.aiworks-mkto .mktoForm .mktoCheckboxList input[type='checkbox'] {
+  position: static !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 2px 0 0 0 !important;
+}
+/* the checkbox list's own (empty, duplicate-id) label is not needed */
+.aiworks-mkto .mktoForm .mktoCheckboxList label {
+  display: none !important;
+}
+.aiworks-mkto .mktoForm .mktoFieldWrap:has(.mktoCheckboxList) > label.mktoLabel {
+  order: 2 !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+}
+.aiworks-mkto .mktoForm .mktoFieldWrap:has(.mktoCheckboxList) > .mktoGutter,
+.aiworks-mkto .mktoForm .mktoFieldWrap:has(.mktoCheckboxList) > .mktoInstruction,
+.aiworks-mkto .mktoForm .mktoFieldWrap:has(.mktoCheckboxList) > .mktoClear {
+  display: none !important;
+}
+.aiworks-mkto .mktoForm .mktoHtmlText {
+  color: #ffffff !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  font-weight: 400 !important;
+}
+.aiworks-mkto .mktoForm .mktoError {
+  font-family: var(--font-body) !important;
+}
+.aiworks-mkto .mktoForm .mktoErrorMsg {
+  color: #ff9aa8 !important;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-size: 12px !important;
+}
