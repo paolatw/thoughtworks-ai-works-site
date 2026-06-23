@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { X } from 'lucide-react';
 
 // AI/works team contact destination. Update if a dedicated contact page exists.
 const CONTACT_URL = 'https://www.thoughtworks.com/contact-us';
@@ -37,6 +38,15 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
         className="relative w-full max-w-[564px] rounded-xl bg-white px-10 py-11 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-[18px] top-3 flex items-center justify-center text-black transition-colors hover:text-[#bd4257]"
+        >
+          <X className="h-7 w-7" strokeWidth={1.5} />
+        </button>
+
         <div className="flex flex-col items-center gap-6 text-center text-black">
           <div className="flex flex-col items-center gap-6">
             <h2
