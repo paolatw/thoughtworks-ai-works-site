@@ -3,8 +3,8 @@
 import { useEffect } from 'react';
 import { X } from 'lucide-react';
 
-// AI/works team contact destination. Update if a dedicated contact page exists.
-const CONTACT_URL = 'https://www.thoughtworks.com/contact-us';
+// AI/works team contact destination.
+const CONTACT_URL = 'https://www.thoughtworks.com/ai/works#contact';
 
 interface BeforeYouGoModalProps {
   open: boolean;
