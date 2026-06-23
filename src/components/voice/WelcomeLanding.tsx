@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ChevronLeft, ChevronRight, Mic } from 'lucide-react';
+import { BeforeYouGoModal } from './BeforeYouGoModal';
 
 const agentName = 'Catherine';
 
@@ -71,6 +72,15 @@ export function WelcomeLanding({
 
   const [page, setPage] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
+
+  const leaveModal = (
+    <BeforeYouGoModal
+      open={showLeaveModal}
+      onClose={() => setShowLeaveModal(false)}
+      onLeave={() => window.history.back()}
+    />
+  );
 
   const connectedCards = defaultCards;
 
@@ -100,7 +110,7 @@ export function WelcomeLanding({
         {/* Back link — always in the same position beneath the header */}
         <nav className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[43px] pt-3 shrink-0">
           <button
-            onClick={() => window.history.back()}
+            onClick={() => setShowLeaveModal(true)}
             className="inline-flex items-center gap-2 md:gap-3.5 text-white text-base md:text-lg font-bold font-body leading-7 hover:text-white/70 transition-colors"
           >
             <ChevronLeft className="w-3.5 h-3.5 stroke-[3]" />
@@ -227,6 +237,8 @@ export function WelcomeLanding({
             inaccurate.
           </p>
         </footer>
+
+        {leaveModal}
       </div>
     );
   }
@@ -256,7 +268,7 @@ export function WelcomeLanding({
       {/* Back link */}
       <nav className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[43px] pt-3">
         <button
-          onClick={() => window.history.back()}
+          onClick={() => setShowLeaveModal(true)}
           className="inline-flex items-center gap-2 md:gap-3.5 text-white text-base md:text-lg font-bold font-body leading-7 hover:text-white/70 transition-colors"
         >
           <ChevronLeft className="w-3.5 h-3.5 stroke-[3]" />
@@ -361,6 +373,8 @@ export function WelcomeLanding({
           </div>
         </div>
       </footer>
+
+      {leaveModal}
     </div>
   );
 }
