@@ -188,13 +188,13 @@ export function WelcomeLanding({
                     <button
                       key={`${page}-${idx}`}
                       onClick={() => tellAgent(card.actionPhrase)}
-                      className="text-left p-5 sm:p-6 bg-sky-900/80 backdrop-blur-sm border border-cyan-700/30 hover:bg-sky-800/90 transition-colors duration-200 min-h-[100px] sm:min-h-[120px] flex flex-col gap-3 animate-fade-in"
+                      className="text-left p-5 sm:p-6 bg-sky-900/80 backdrop-blur-sm border border-cyan-700/30 hover:bg-sky-800/90 transition-colors duration-200 h-[150px] sm:h-[180px] flex flex-col gap-3 overflow-hidden animate-fade-in"
                     >
-                      <span className="font-display text-base sm:text-lg font-bold text-white leading-snug">
+                      <span className="font-body text-base sm:text-lg font-bold text-white leading-snug">
                         {card.question}
                       </span>
                       {card.subtext && (
-                        <span className="font-body text-xs sm:text-sm font-normal text-white/70 leading-relaxed">
+                        <span className="font-body text-xs sm:text-sm font-normal text-white/70 leading-relaxed overflow-hidden">
                           {card.subtext}
                         </span>
                       )}
