@@ -22,12 +22,37 @@ gcloud run deploy "$FRIENDLY_PROJECT_NAME" \
   --image "gcr.io/${PROJECT}/${FRIENDLY_PROJECT_NAME}:latest" \
   --region us-central1 \
   --platform managed \
-  --allow-unauthenticated \
+  --no-allow-unauthenticated \
   --memory 512Mi \
   --cpu 1 \
   --min-instances 0 \
   --max-instances 3 \
   --project "$PROJECT"
+
+# ---------------------------------------------------------------------------
+# Grant access. We try fully-public first; if the org policy blocks allUsers,
+# we fall back to granting the current user (you) invoker access so you can
+# still view the site via an authenticated proxy.
+# ---------------------------------------------------------------------------
+PUBLIC=false
+echo "Attempting to make the service publicly accessible (allUsers) ..."
+if gcloud run services add-iam-policy-binding "$FRIENDLY_PROJECT_NAME" \
+  --region us-central1 \
+  --project "$PROJECT" \
+  --member "allUsers" \
+  --role "roles/run.invoker" 2>/dev/null; then
+  PUBLIC=true
+  echo "✅ Service is now public."
+else
+  echo "⚠️  Org policy blocks public (allUsers) access. Falling back to per-user access."
+  CURRENT_USER=$(gcloud config get-value account 2>/dev/null)
+  gcloud run services add-iam-policy-binding "$FRIENDLY_PROJECT_NAME" \
+    --region us-central1 \
+    --project "$PROJECT" \
+    --member "user:${CURRENT_USER}" \
+    --role "roles/run.invoker"
+  echo "✅ Granted invoker access to: ${CURRENT_USER}"
+fi
 
 # Print the live URL
 SERVICE_URL=$(gcloud run services describe "$FRIENDLY_PROJECT_NAME" \
@@ -38,3 +63,16 @@ SERVICE_URL=$(gcloud run services describe "$FRIENDLY_PROJECT_NAME" \
 echo ""
 echo "✅ Deployment complete!"
 echo "🌐 Live URL: ${SERVICE_URL}"
+if [ "$PUBLIC" = true ]; then
+  echo "🌍 The site is public — open the URL directly in any browser."
+else
+  echo "🔒 The site is NOT public (blocked by org policy)."
+  echo "   To view it yourself in a browser, start an authenticated proxy:"
+  echo ""
+  echo "     gcloud run services proxy ${FRIENDLY_PROJECT_NAME} --region us-central1 --project ${PROJECT}"
+  echo ""
+  echo "   then open http://localhost:8080"
+  echo ""
+  echo "   For org-wide browser access without a proxy, set up Cloud IAP + an HTTPS Load Balancer,"
+  echo "   or ask a GCP admin to allow public Cloud Run services on project ${PROJECT}."
+fi

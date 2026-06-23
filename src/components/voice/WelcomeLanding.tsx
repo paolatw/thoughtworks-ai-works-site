@@ -78,7 +78,9 @@ export function WelcomeLanding({
     <BeforeYouGoModal
       open={showLeaveModal}
       onClose={() => setShowLeaveModal(false)}
-      onLeave={() => window.history.back()}
+      onLeave={() => {
+        window.location.href = 'https://www.thoughtworks.com/ai/works';
+      }}
     />
   );
 
