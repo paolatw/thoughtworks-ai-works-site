@@ -9,18 +9,10 @@ version: 1.1
 site:
   name: AI Works
   active: true
-  greeting: Welcome to mobeus
-widget:
-  position: bottom-right
-  primaryColor: '#00e5ff'
-defaults:
-  avatarEnabled: true
-  avatarVisible: true
-  micMuted: false
-  volumeMuted: false
+  greeting: Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
+    to know?
 agent:
-  greeting: >-
-    Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
+  greeting: Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
     to know?
   llm:
     provider: openai
@@ -51,7 +43,7 @@ sceneGeneration:
     shareVoiceContext: true
     shareSceneContext: true
 toolAnnouncement:
-  mode: SPEECH
+  mode: SILENT
 prompts:
   speakLlm: public/prompts/speak-llm-system-prompt.md
   showLlm: public/prompts/show-llm-system-prompt.md
