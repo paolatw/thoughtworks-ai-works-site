@@ -25,34 +25,28 @@ interface WelcomeLandingProps {
 
 const defaultCards = [
   {
-    question: 'Two economies are colliding',
-    subtext: 'SaaS and services economics are converging. The shift from purchasing hours to purchasing outcomes is redefining enterprise technology.',
-    actionPhrase: 'Show me the collision',
+    question: 'How does AI/works™ work?',
+    actionPhrase: 'Show me how it works',
   },
   {
-    question: 'Why pay 3\u00D7 for the same thing?',
-    subtext: 'Build for X. Maintain for X. Modernize for X. Then repeat forever. 70% of IT budgets are trapped in this maintenance cycle.',
-    actionPhrase: 'Show me the reality',
+    question: 'What is your delivery approach?',
+    actionPhrase: 'Show me the delivery approach',
   },
   {
-    question: 'What if you never modernized again?',
-    subtext: 'Self-modernizing systems that regenerate daily. Natural language requirements. Zero maintenance contracts. Modernization as a heartbeat.',
-    actionPhrase: 'Show me the vision',
+    question: 'What makes AI/works™ different?',
+    actionPhrase: 'Show me the differentiators of AI/works™',
   },
   {
-    question: 'Who built this platform?',
-    subtext: '30 years of Thoughtworks engineering leadership. Agile Manifesto signers. Microservices inventors. 10,000+ engineers globally.',
-    actionPhrase: 'Show me the platform',
+    question: 'Can AI/works™ work with our existing systems?',
+    actionPhrase: 'Show me the integration capabilities',
   },
   {
-    question: 'Ready to see if this fits?',
-    subtext: '90 minutes with our architects. They review your systems, identify pilot candidates, and give you an honest assessment.',
-    actionPhrase: 'Show me orientation',
+    question: 'How does AI/works™ keep systems up to date?',
+    actionPhrase: 'Show me the update process',
   },
   {
-    question: 'Book Your Orientation',
-    subtext: 'Start your 3-3-3 journey today. 3 days to concept, 3 weeks to prototype, 3 months to production.',
-    actionPhrase: 'I want to schedule an Orientation',
+    question: 'How quickly can we get to production?',
+    actionPhrase: 'Show me the time to production',
   },
 ];
 
@@ -183,24 +177,29 @@ export function WelcomeLanding({
 
               {/* Cards */}
               <div className="mt-6 sm:mt-8">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <div className="w-[896px] max-w-full inline-flex justify-start items-center gap-6 overflow-hidden">
                   {visibleCards.map((card, idx) => (
                     <button
                       key={`${page}-${idx}`}
                       onClick={() => tellAgent(card.actionPhrase)}
-                      className="text-left p-5 sm:p-6 bg-sky-900/80 backdrop-blur-sm border border-cyan-700/30 hover:bg-sky-800/90 transition-colors duration-200 h-[150px] sm:h-[180px] flex flex-col gap-3 overflow-hidden animate-fade-in"
+                      className="relative w-80 h-32 px-5 py-6 inline-flex flex-col justify-center items-start gap-2.5 overflow-hidden bg-cyan-950 animate-fade-in"
+
                     >
-                      <span className="font-body text-base sm:text-lg font-bold text-white leading-snug">
-                        {card.question}
-                      </span>
-                      {card.subtext && (
-                        <span className="font-body text-xs sm:text-sm font-normal text-white/70 leading-relaxed overflow-hidden">
-                          {card.subtext}
-                        </span>
-                      )}
+                      <div className="absolute inset-0 bg-gradient-to-l from-black/30 to-black/10" />
+                      <div className="relative w-full inline-flex justify-start items-center gap-4">
+                        <div className="flex-1 inline-flex flex-col justify-start items-start gap-6">
+                          <div className="self-stretch flex flex-col justify-start items-start gap-6">
+                            <div className="self-stretch text-left justify-center text-white text-xl font-bold font-['Inter'] leading-6">
+                              {card.question}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
                     </button>
                   ))}
+
                 </div>
+
 
                 {/* Navigation arrows */}
                 {connectedCards.length > visibleCount && (
