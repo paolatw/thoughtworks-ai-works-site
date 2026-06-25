@@ -7,8 +7,14 @@ import {
   VolumeOff,
   X,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { playUISound } from '@/utils/soundGenerator';
+
+// Safety net: if the avatar stream stalls and never reports a playing frame,
+// enable the controls anyway after this delay so the user is never permanently
+// locked out. Mirrors the greeting-trigger fallback in the session store.
+const AVATAR_READY_FALLBACK_MS = 8000;
 
 function ChatBubbleIcon({ className }: { className?: string }) {
   return (
@@ -43,19 +49,49 @@ export function ControlBar() {
   const toggleVolume = useVoiceSessionStore((s) => s.toggleVolume);
   const toggleChatPanel = useVoiceSessionStore((s) => s.toggleChatPanel);
 
+  // Avatar load state — used to gate the interactive controls so the user can't
+  // interact (mic / chat / sound) until the avatar is fully loaded and playing.
+  const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
+  const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
+  const avatarVideoReady = useVoiceSessionStore((s) => s.avatarVideoReady);
+
   const isConnected = sessionState === 'connected';
 
+  // The avatar is "fully loaded" only once its <video> element has actually
+  // started playing (avatarVideoReady === true) — NOT when the LiveKit track is
+  // first received ("Avatar worker track received" log), which fires before any
+  // frame has decoded. When no avatar is enabled/visible there's nothing to wait
+  // for, so the controls are ready as soon as the session connects.
+  const avatarPending = isConnected && avatarEnabled && avatarVisible && !avatarVideoReady;
+
+  // Safety-net fallback: if the avatar never reports a playing frame, unlock the
+  // controls anyway so the user is never permanently blocked.
+  const [fallbackReady, setFallbackReady] = useState(false);
+  useEffect(() => {
+    if (!avatarPending) {
+      setFallbackReady(false);
+      return;
+    }
+    const timer = setTimeout(() => setFallbackReady(true), AVATAR_READY_FALLBACK_MS);
+    return () => clearTimeout(timer);
+  }, [avatarPending]);
+
+  const controlsReady = !avatarPending || fallbackReady;
+
   const handleToggleChat = () => {
+    if (!controlsReady) return;
     playUISound(isChatPanelOpen ? 'off' : 'on', 'chat');
     toggleChatPanel();
   };
 
   const handleToggleMute = () => {
+    if (!controlsReady) return;
     playUISound(isMuted ? 'on' : 'off', 'mic');
     toggleMute();
   };
 
   const handleToggleVolume = () => {
+    if (!controlsReady) return;
     playUISound(isVolumeMuted ? 'on' : 'off', 'mic');
     toggleVolume();
   };
@@ -95,10 +131,21 @@ export function ControlBar() {
             {/* Volume / Sound toggle */}
             <button
               onClick={handleToggleVolume}
+              disabled={!controlsReady}
               className={`w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors ${
-                isVolumeMuted ? 'opacity-50' : ''
+                !controlsReady
+                  ? 'opacity-30 cursor-not-allowed'
+                  : isVolumeMuted
+                    ? 'opacity-50'
+                    : ''
               }`}
-              title={isVolumeMuted ? 'Unmute volume' : 'Mute volume'}
+              title={
+                !controlsReady
+                  ? 'Waiting for avatar to load…'
+                  : isVolumeMuted
+                    ? 'Unmute volume'
+                    : 'Mute volume'
+              }
             >
               {isVolumeMuted ? (
                 <VolumeOff className="w-4 h-4 text-white" />
@@ -110,10 +157,21 @@ export function ControlBar() {
             {/* Mic toggle */}
             <button
               onClick={handleToggleMute}
+              disabled={!controlsReady}
               className={`w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors ${
-                isMuted ? 'opacity-50' : ''
+                !controlsReady
+                  ? 'opacity-30 cursor-not-allowed'
+                  : isMuted
+                    ? 'opacity-50'
+                    : ''
               }`}
-              title={isMuted ? 'Unmute mic' : 'Mute mic'}
+              title={
+                !controlsReady
+                  ? 'Waiting for avatar to load…'
+                  : isMuted
+                    ? 'Unmute mic'
+                    : 'Mute mic'
+              }
             >
               {isMuted ? (
                 <MicOff className="w-4 h-4 text-white" />
@@ -125,8 +183,17 @@ export function ControlBar() {
             {/* Chat toggle */}
             <button
               onClick={handleToggleChat}
-              className="w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors"
-              title={isChatPanelOpen ? 'Close chat' : 'Open chat'}
+              disabled={!controlsReady}
+              className={`w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors ${
+                !controlsReady ? 'opacity-30 cursor-not-allowed' : ''
+              }`}
+              title={
+                !controlsReady
+                  ? 'Waiting for avatar to load…'
+                  : isChatPanelOpen
+                    ? 'Close chat'
+                    : 'Open chat'
+              }
             >
               <ChatBubbleIcon className="w-5 h-5 text-white" />
             </button>

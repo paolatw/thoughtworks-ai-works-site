@@ -1422,8 +1422,12 @@ async function triggerGreetingWhenReady(
   agentIdentity: string,
   get: () => VoiceSessionState,
 ) {
-  // Give the avatar up to 10s to start playing; otherwise greet regardless.
-  await waitForAvatarReady(get, 10000);
+  // Give the avatar up to 4s to start playing; otherwise greet regardless.
+  // The avatar <video> reports readiness via onLoadedData/onPlaying (fires on the
+  // first decoded frame), so this cap is only a safety net for a stalled stream.
+  // Keeping it short avoids a long, perceived delay before the first reply.
+  await waitForAvatarReady(get, 4000);
+
 
   const { room: currentRoom, sessionState } = get();
   if (sessionState !== 'connected' || !currentRoom?.localParticipant) return;

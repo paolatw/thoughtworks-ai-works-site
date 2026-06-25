@@ -216,7 +216,7 @@ body {
   height: 2.5rem;
   padding: 0.625rem 1.5rem;
   white-space: nowrap;
-  background: #E84855;
+  background: #bd4257;
   color: #ffffff;
   font-family: var(--font-body);
   font-size: 1rem;
@@ -236,15 +236,30 @@ body {
   }
 }
 .tw-cta-button:hover {
-  background: #d63d4a;
+  background: #a93a4d;
 }
 .tw-cta-button:active {
-  background: #c4343f;
+  background: #953344;
 }
 
 /* ── Welcome Landing — covers BackgroundLayer ── */
 .welcome-landing {
   isolation: isolate;
+  /* Mobile: Catherine portrait, upper-right on teal (matches Figma node 1079-5643) */
+  background-color: #003d4f;
+  background-image: url(/avatar/catherine.png);
+  background-size: 230vw auto;
+  background-position: 32% 56px;
+  background-repeat: no-repeat;
+}
+@media (min-width: 768px) {
+  .welcome-landing {
+    /* Desktop: Catherine portrait, right on teal (matches Figma node 989-4214) */
+    background-color: #003d4f;
+    background-image: url(/avatar/catherine.png);
+    background-size: 94.31vw auto;
+    background-position: 37.36vw top;
+  }
 }
 
 /* ── Connecting Pulse (ripple effect while connecting) ── */

@@ -32,6 +32,8 @@ export function SceneManager() {
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const skeletonLayout = useVoiceSessionStore((s) => s.skeletonLayout);
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
+  const setAvatarVideoReady = useVoiceSessionStore((s) => s.setAvatarVideoReady);
+
 
   const [menuOpen, setMenuOpen] = useState(false);
   const isConnected = sessionState === 'connected';
@@ -75,8 +77,11 @@ export function SceneManager() {
             autoPlay
             playsInline
             muted
+            onPlaying={() => setAvatarVideoReady(true)}
+            onLoadedData={() => setAvatarVideoReady(true)}
             className="w-full h-full object-cover"
           />
+
           <div className="absolute inset-0 scene-gradient-overlay" />
         </div>
       )}
@@ -117,23 +122,31 @@ export function SceneManager() {
       <div className="relative z-10 flex flex-1 min-h-0">
 
         {/* Desktop: vertical "Explore the platform" side tab */}
-        <div className="hidden md:flex flex-col shrink-0 relative">
+        <div className={`hidden md:flex shrink-0 ${menuOpen ? 'self-start' : ''}`}>
           <button
             onClick={() => setMenuOpen(!menuOpen)}
-            className="flex flex-col items-center gap-2 px-2 pt-3 pb-4 bg-[#0c2d3d] hover:bg-[#0f3a4e] transition-colors h-full border-r border-cyan-800/40"
+            className={`flex flex-col items-center gap-2 px-2 pt-3 pb-4 bg-[#0c2d3d] hover:bg-[#0f3a4e] transition-colors border-r border-cyan-800/40 ${menuOpen ? 'self-stretch' : 'h-full'}`}
             style={{ width: '2.5rem' }}
           >
             <ChevronRight
-              className={`w-4 h-4 shrink-0 transition-transform duration-200 ${menuOpen ? 'rotate-180' : ''}`}
+              className={`w-4 h-4 shrink-0 transition-transform duration-300 ${menuOpen ? 'rotate-180' : ''}`}
             />
             <span className="text-xs font-semibold text-white/70 font-body [writing-mode:vertical-rl] [text-orientation:mixed] rotate-180 tracking-widest uppercase">
               Explore the platform
             </span>
           </button>
 
-          {/* Desktop dropdown — slides out to the right of the tab */}
-          {menuOpen && (
-            <nav className="absolute left-full top-0 z-20 w-64 bg-gray-900/95 backdrop-blur-sm border border-cyan-700/30 rounded-r-md overflow-hidden shadow-xl">
+          {/* Desktop dropdown — slides out to the right of the tab.
+              Always rendered so its width can animate smoothly; in-flow so the
+              tab strip matches the expanded menu's height. */}
+          <nav
+            className={`overflow-hidden bg-gray-900/95 backdrop-blur-sm transition-all duration-300 ease-in-out ${
+              menuOpen
+                ? 'w-64 border border-l-0 border-cyan-700/30 rounded-r-md shadow-xl'
+                : 'w-0 border-0'
+            }`}
+          >
+            <div className="w-64">
               {platformNavItems.map((item) => (
                 <button
                   key={item.label}
@@ -141,14 +154,16 @@ export function SceneManager() {
                     tellAgent(item.teleQuery);
                     setMenuOpen(false);
                   }}
-                  className="w-full text-left font-body text-sm font-normal text-white/80 hover:text-white hover:bg-white/5 px-4 py-3 border-b border-white/5 last:border-b-0 transition-colors leading-snug"
+                  className="w-full text-left font-body text-sm font-normal text-white/80 hover:text-white hover:bg-white/5 px-4 py-3 border-b border-white/5 last:border-b-0 transition-colors leading-snug whitespace-nowrap"
                 >
                   {item.label}
                 </button>
               ))}
-            </nav>
-          )}
+            </div>
+          </nav>
         </div>
+
+
 
         {/* Content column */}
         <div className="flex flex-col flex-1 min-h-0 min-w-0">

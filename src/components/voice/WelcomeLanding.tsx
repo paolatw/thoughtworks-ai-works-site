@@ -246,18 +246,9 @@ export function WelcomeLanding({
 
   // Pre-connection state
   return (
-    <div
-      className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col"
-      style={{
-        backgroundImage: `url(/avatar/background-hero.png)`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'right top',
-        backgroundRepeat: 'no-repeat',
-        backgroundColor: '#0c2127',
-      }}
-    >
-      {/* Dark overlay for mobile readability */}
-      <div className="absolute inset-0 bg-black/40 md:bg-black/20 lg:bg-transparent z-0 pointer-events-none" />
+    <div className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col">
+      {/* Dark overlay for readability */}
+      <div className="absolute inset-0 bg-black/20 md:bg-black/20 lg:bg-transparent z-0 pointer-events-none" />
 
       {/* Header bar */}
       <header className="relative z-10 h-16 md:h-20 bg-transparent border-b border-cyan-800 overflow-hidden shrink-0">
@@ -280,7 +271,7 @@ export function WelcomeLanding({
       {/* Main content */}
       <main className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[140px] flex-1">
         <h1
-          className="animate-slide-in-left font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px]"
+          className="animate-slide-in-left font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] max-w-[62%] sm:max-w-none"
           style={{ animationDelay: '0.15s' }}
         >
           Hello, I&rsquo;m {agentName},
@@ -289,13 +280,14 @@ export function WelcomeLanding({
         </h1>
 
         <p
-          className="animate-slide-in-left font-body text-base sm:text-lg md:text-[20px] font-normal leading-[1.6] md:leading-[32.5px] text-white max-w-[628px] mt-5 sm:mt-6 lg:mt-[44px]"
+          className="animate-slide-in-left font-body text-base sm:text-lg md:text-[20px] font-normal leading-[1.6] md:leading-[32.5px] text-white max-w-[62%] sm:max-w-[628px] mt-5 sm:mt-6 lg:mt-[44px]"
           style={{ animationDelay: '0.3s' }}
         >
           Ask me anything about the Thoughtworks Agentic Development
           Platform, its capabilities, its architecture, and how it fits your
           organization.
         </p>
+
 
         <div
           className="animate-slide-in-left mt-6 sm:mt-8 lg:mt-[43px]"
@@ -319,7 +311,8 @@ export function WelcomeLanding({
           className="animate-slide-in-left mt-6 sm:mt-8 max-w-[628px] flex gap-4"
           style={{ animationDelay: '0.6s' }}
         >
-          <div className="flex-shrink-0">
+          {/* Mic icon — desktop only (mobile design omits it) */}
+          <div className="hidden md:block flex-shrink-0">
             <Mic className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
           </div>
           <p className="font-body text-sm sm:text-base font-normal leading-relaxed text-white">
