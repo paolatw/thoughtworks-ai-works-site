@@ -146,6 +146,7 @@ interface VoiceSessionState {
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
   toggleMute: () => void;
+  activateMicrophone: () => Promise<void>;
   toggleVolume: () => void;
   toggleAvatarVisible: () => void;
   toggleAvatarHard: () => Promise<void>;
@@ -415,8 +416,11 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
           throw new Error(errData.error || 'Failed to activate session');
         }
 
-        // Enable microphone (triggers browser permission prompt NOW)
-        await room.localParticipant.setMicrophoneEnabled(!defaults.micMuted);
+        // Do NOT enable the microphone yet. It must stay inactive until the
+        // controls are unlocked (avatar fully loaded), at which point the
+        // ControlBar calls activateMicrophone(). This prevents the mic from
+        // capturing before the avatar is on screen.
+        await room.localParticipant.setMicrophoneEnabled(false);
 
         // Register RPC handlers (agent is about to join)
         registerRpcHandlers(room, set, get);
@@ -518,8 +522,9 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       // Connect to the room
       await room.connect(sessionData.wsUrl || sessionData.livekitUrl, sessionData.token);
 
-      // Enable microphone
-      await room.localParticipant.setMicrophoneEnabled(!defaultMicMuted);
+      // Do NOT enable the microphone yet — it stays inactive until the controls
+      // unlock (avatar fully loaded) and the ControlBar calls activateMicrophone().
+      await room.localParticipant.setMicrophoneEnabled(false);
 
       // Register RPC handlers for agent UI control
       registerRpcHandlers(room, set, get);
@@ -624,6 +629,21 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const newMuted = !isMuted;
     room.localParticipant.setMicrophoneEnabled(!newMuted);
     set({ isMuted: newMuted });
+  },
+
+  // Activate the microphone for real (capturing audio). The mic is intentionally
+  // NOT enabled at connect time — it only becomes active once the controls are
+  // unlocked (avatar fully loaded), so the user never speaks into a dead mic and
+  // the agent never hears audio before the avatar is on screen. Respects the
+  // muted default: if the session started muted, we leave it muted.
+  activateMicrophone: async () => {
+    const { room, isMuted } = get();
+    if (!room?.localParticipant) return;
+    try {
+      await room.localParticipant.setMicrophoneEnabled(!isMuted);
+    } catch (err) {
+      console.warn('Failed to activate microphone:', err);
+    }
   },
 
   // Toggle output volume (avatar audio or agent audio)

@@ -12,7 +12,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { playUISound } from '@/utils/soundGenerator';
 
 // Safety net: if the avatar stream stalls and never reports a playing frame,
-// enable the controls anyway after this delay so the user is never permanently
+// reveal the controls anyway after this delay so the user is never permanently
 // locked out. Mirrors the greeting-trigger fallback in the session store.
 const AVATAR_READY_FALLBACK_MS = 8000;
 
@@ -48,9 +48,10 @@ export function ControlBar() {
   const toggleMute = useVoiceSessionStore((s) => s.toggleMute);
   const toggleVolume = useVoiceSessionStore((s) => s.toggleVolume);
   const toggleChatPanel = useVoiceSessionStore((s) => s.toggleChatPanel);
+  const activateMicrophone = useVoiceSessionStore((s) => s.activateMicrophone);
 
-  // Avatar load state — used to gate the interactive controls so the user can't
-  // interact (mic / chat / sound) until the avatar is fully loaded and playing.
+  // Avatar load state — used to gate the controls so nothing interactive appears
+  // until the avatar is fully loaded and playing.
   const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const avatarVideoReady = useVoiceSessionStore((s) => s.avatarVideoReady);
@@ -64,7 +65,7 @@ export function ControlBar() {
   // for, so the controls are ready as soon as the session connects.
   const avatarPending = isConnected && avatarEnabled && avatarVisible && !avatarVideoReady;
 
-  // Safety-net fallback: if the avatar never reports a playing frame, unlock the
+  // Safety-net fallback: if the avatar never reports a playing frame, reveal the
   // controls anyway so the user is never permanently blocked.
   const [fallbackReady, setFallbackReady] = useState(false);
   useEffect(() => {
@@ -76,22 +77,31 @@ export function ControlBar() {
     return () => clearTimeout(timer);
   }, [avatarPending]);
 
-  const controlsReady = !avatarPending || fallbackReady;
+  // Controls (and the live microphone) are only ready once the avatar is fully
+  // loaded — or the safety-net fallback fires.
+  const controlsReady = isConnected && (!avatarPending || fallbackReady);
+
+  // Activate the microphone for real only once the controls become ready. The
+  // mic is intentionally left inactive at connect time (see the store) so it
+  // never captures audio before the avatar is on screen and its mute button is
+  // available to the user.
+  useEffect(() => {
+    if (controlsReady) {
+      void activateMicrophone();
+    }
+  }, [controlsReady, activateMicrophone]);
 
   const handleToggleChat = () => {
-    if (!controlsReady) return;
     playUISound(isChatPanelOpen ? 'off' : 'on', 'chat');
     toggleChatPanel();
   };
 
   const handleToggleMute = () => {
-    if (!controlsReady) return;
     playUISound(isMuted ? 'on' : 'off', 'mic');
     toggleMute();
   };
 
   const handleToggleVolume = () => {
-    if (!controlsReady) return;
     playUISound(isVolumeMuted ? 'on' : 'off', 'mic');
     toggleVolume();
   };
@@ -115,101 +125,74 @@ export function ControlBar() {
             className="h-6 sm:h-8 w-auto"
           />
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Mic Active status label */}
-            <div className="h-8 px-3 sm:px-4 py-2 outline outline-1 outline-white/0 backdrop-blur-sm flex items-center gap-2">
-              <div
-                className={`w-2 h-2 rounded-full ${
-                  isMuted ? 'bg-gray-400' : 'bg-red-400'
+          {/* Interactive controls — hidden entirely until the avatar is fully
+              loaded. Only the Thoughtworks logo shows while we wait. */}
+          {controlsReady && (
+            <div className="flex items-center gap-2 sm:gap-3">
+              {/* Mic Active status label */}
+              <div className="h-8 px-3 sm:px-4 py-2 outline outline-1 outline-white/0 backdrop-blur-sm flex items-center gap-2">
+                <div
+                  className={`w-2 h-2 rounded-full ${
+                    isMuted ? 'bg-gray-400' : 'bg-red-400'
+                  }`}
+                />
+                <span className="hidden sm:inline font-body text-xs font-normal text-white leading-4">
+                  {isMuted ? 'Mic Muted' : 'Mic Active'}
+                </span>
+              </div>
+
+              {/* Volume / Sound toggle */}
+              <button
+                onClick={handleToggleVolume}
+                className={`w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors ${
+                  isVolumeMuted ? 'opacity-50' : ''
                 }`}
-              />
-              <span className="hidden sm:inline font-body text-xs font-normal text-white leading-4">
-                {isMuted ? 'Mic Muted' : 'Mic Active'}
-              </span>
+                title={isVolumeMuted ? 'Unmute volume' : 'Mute volume'}
+              >
+                {isVolumeMuted ? (
+                  <VolumeOff className="w-4 h-4 text-white" />
+                ) : (
+                  <Volume2 className="w-4 h-4 text-white" />
+                )}
+              </button>
+
+              {/* Mic toggle */}
+              <button
+                onClick={handleToggleMute}
+                className={`w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors ${
+                  isMuted ? 'opacity-50' : ''
+                }`}
+                title={isMuted ? 'Unmute mic' : 'Mute mic'}
+              >
+                {isMuted ? (
+                  <MicOff className="w-4 h-4 text-white" />
+                ) : (
+                  <Mic className="w-4 h-4 text-white" />
+                )}
+              </button>
+
+              {/* Chat toggle */}
+              <button
+                onClick={handleToggleChat}
+                className="w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors"
+                title={isChatPanelOpen ? 'Close chat' : 'Open chat'}
+              >
+                <ChatBubbleIcon className="w-5 h-5 text-white" />
+              </button>
+
+              {/* End Conversation */}
+              <button
+                onClick={handleDisconnect}
+                className="h-8 px-4 sm:px-5 py-2.5 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center gap-2 transition-colors"
+                title="End Conversation"
+              >
+                <X className="w-3.5 h-3.5 text-white" />
+                <span className="hidden sm:inline font-body text-sm font-normal text-white leading-5">
+                  End Conversation
+                </span>
+              </button>
             </div>
-
-            {/* Volume / Sound toggle */}
-            <button
-              onClick={handleToggleVolume}
-              disabled={!controlsReady}
-              className={`w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors ${
-                !controlsReady
-                  ? 'opacity-30 cursor-not-allowed'
-                  : isVolumeMuted
-                    ? 'opacity-50'
-                    : ''
-              }`}
-              title={
-                !controlsReady
-                  ? 'Waiting for avatar to load…'
-                  : isVolumeMuted
-                    ? 'Unmute volume'
-                    : 'Mute volume'
-              }
-            >
-              {isVolumeMuted ? (
-                <VolumeOff className="w-4 h-4 text-white" />
-              ) : (
-                <Volume2 className="w-4 h-4 text-white" />
-              )}
-            </button>
-
-            {/* Mic toggle */}
-            <button
-              onClick={handleToggleMute}
-              disabled={!controlsReady}
-              className={`w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors ${
-                !controlsReady
-                  ? 'opacity-30 cursor-not-allowed'
-                  : isMuted
-                    ? 'opacity-50'
-                    : ''
-              }`}
-              title={
-                !controlsReady
-                  ? 'Waiting for avatar to load…'
-                  : isMuted
-                    ? 'Unmute mic'
-                    : 'Mute mic'
-              }
-            >
-              {isMuted ? (
-                <MicOff className="w-4 h-4 text-white" />
-              ) : (
-                <Mic className="w-4 h-4 text-white" />
-              )}
-            </button>
-
-            {/* Chat toggle */}
-            <button
-              onClick={handleToggleChat}
-              disabled={!controlsReady}
-              className={`w-8 h-8 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors ${
-                !controlsReady ? 'opacity-30 cursor-not-allowed' : ''
-              }`}
-              title={
-                !controlsReady
-                  ? 'Waiting for avatar to load…'
-                  : isChatPanelOpen
-                    ? 'Close chat'
-                    : 'Open chat'
-              }
-            >
-              <ChatBubbleIcon className="w-5 h-5 text-white" />
-            </button>
-
-            {/* End Conversation */}
-            <button
-              onClick={handleDisconnect}
-              className="h-8 px-4 sm:px-5 py-2.5 bg-sky-900/0 outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] flex items-center gap-2 transition-colors"
-              title="End Conversation"
-            >
-              <X className="w-3.5 h-3.5 text-white" />
-              <span className="hidden sm:inline font-body text-sm font-normal text-white leading-5">
-                End Conversation
-              </span>
-            </button>
-          </div>
+          )}
         </div>
       </header>
     );
