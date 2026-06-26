@@ -859,8 +859,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   tellAgent: async (message: string) => {
-    const { room, agentParticipant } = get();
-    if (!room?.localParticipant || !agentParticipant) return null;
+    const { room } = get();
+    const agentParticipant = resolveAgentParticipant(get, set);
+    if (!room?.localParticipant || !agentParticipant) {
+      console.warn('tellAgent: no agent participant available — message not sent:', message);
+      return null;
+    }
 
     const trimmed = message.trim();
     if (!trimmed) return null;
@@ -904,8 +908,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   informAgent: async (message: string) => {
-    const { room, agentParticipant } = get();
-    if (!room?.localParticipant || !agentParticipant) return null;
+    const { room } = get();
+    const agentParticipant = resolveAgentParticipant(get, set);
+    if (!room?.localParticipant || !agentParticipant) {
+      console.warn('informAgent: no agent participant available — message not sent:', message);
+      return null;
+    }
 
     try {
       // NOT added to transcripts (invisible context).
@@ -960,6 +968,29 @@ function applyAudioRouting(get: () => VoiceSessionState) {
   if (avatarAudioElement) {
     avatarAudioElement.muted = isVolumeMuted || !useAvatarAudio;
   }
+}
+
+// Resolve the agent participant, falling back to a room scan when the cached
+// reference is missing (e.g. the agent joined before listeners attached, or the
+// reference was cleared). Mirrors the lookup in toggleAvatarHard so tellAgent /
+// informAgent never silently drop a message while the agent is actually present.
+function resolveAgentParticipant(
+  get: () => VoiceSessionState,
+  set: (state: Partial<VoiceSessionState> | ((state: VoiceSessionState) => Partial<VoiceSessionState>)) => void,
+): RemoteParticipant | null {
+  const { agentParticipant, room } = get();
+  if (agentParticipant) return agentParticipant;
+  if (!room) return null;
+  for (const participant of room.remoteParticipants.values()) {
+    if (
+      participant.kind === ParticipantKind.AGENT &&
+      !participant.attributes?.['lk.publish_on_behalf']
+    ) {
+      set({ agentParticipant: participant });
+      return participant;
+    }
+  }
+  return null;
 }
 
 // Helper: Set up room event listeners
