@@ -161,13 +161,13 @@ export function WelcomeLanding({
 
           {/* Content wrapper */}
           <div
-            className={`relative z-10 px-4 sm:px-6 md:px-10 flex flex-col transition-all duration-300 ease-in-out ${
+            className={`relative z-10 flex-1 min-w-0 px-4 sm:px-6 md:px-10 flex flex-col transition-all duration-300 ease-in-out ${
               sidebarOpen ? 'lg:pl-8 lg:pr-[36%]' : 'lg:pl-[140px] lg:pr-[36%]'
             }`}
           >
             {/* Main content */}
-            <main className="flex flex-col justify-start">
-              <h1 className="font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px]">
+            <main className="flex flex-col justify-start min-w-0">
+              <h1 className="font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] w-full break-words [overflow-wrap:anywhere]">
                 Ask me anything about AI/works&trade;
               </h1>
 
