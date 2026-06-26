@@ -175,6 +175,14 @@ interface VoiceSessionState {
 
 const AGENT_STATE_ATTRIBUTE = 'lk.agent.state';
 
+// RPC calls that wait on the agent's LLM to generate a reply can take much
+// longer than LiveKit's default 10s responseTimeout. When the response arrives
+// after the request has timed out, livekit-client logs
+// "Response received for unexpected RPC request <id>". Give these calls a longer
+// timeout so the (slow) response still matches a pending request.
+const AGENT_REPLY_RPC_TIMEOUT_MS = 60_000;
+
+
 export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // Initial state
   room: null,
@@ -874,14 +882,19 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         ],
       }));
 
-      // Send RPC to agent and return parsed response
+      // Send RPC to agent and return parsed response.
+      // Use a longer responseTimeout because the agent's reply depends on the
+      // LLM and can exceed LiveKit's 10s default (which would otherwise cause
+      // "Response received for unexpected RPC request" when the late reply lands).
       const response = await room.localParticipant.performRpc({
         destinationIdentity: agentParticipant.identity,
         method: 'tellAgent',
         payload: JSON.stringify({ message: trimmed }),
+        responseTimeout: AGENT_REPLY_RPC_TIMEOUT_MS,
       });
       const parsed = JSON.parse(response) as { success: boolean; error?: string };
       logSiteToAgent('tellAgent', { message: trimmed }, parsed);
+
       return parsed;
     } catch (error) {
       logSiteToAgent('tellAgent', { message: trimmed }, undefined, error);
@@ -895,12 +908,17 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     if (!room?.localParticipant || !agentParticipant) return null;
 
     try {
-      // NOT added to transcripts (invisible context)
+      // NOT added to transcripts (invisible context).
+      // Longer responseTimeout: the agent's reply is LLM-bound and can exceed
+      // LiveKit's 10s default, which would otherwise trigger
+      // "Response received for unexpected RPC request" when the late reply lands.
       const response = await room.localParticipant.performRpc({
         destinationIdentity: agentParticipant.identity,
         method: 'informAgent',
         payload: JSON.stringify({ message }),
+        responseTimeout: AGENT_REPLY_RPC_TIMEOUT_MS,
       });
+
       const parsed = JSON.parse(response) as { success: boolean; error?: string };
       logSiteToAgent('informAgent', { message }, parsed);
       return parsed;
@@ -1453,12 +1471,17 @@ async function triggerGreetingWhenReady(
   if (sessionState !== 'connected' || !currentRoom?.localParticipant) return;
 
   try {
+    // Longer responseTimeout: the agent's first reply is LLM-bound and routinely
+    // exceeds LiveKit's 10s default. A late reply against a timed-out request is
+    // what produces "Response received for unexpected RPC request".
     const res = await currentRoom.localParticipant.performRpc({
       destinationIdentity: agentIdentity,
       method: 'tellAgent',
       payload: JSON.stringify({ message: 'Hello!' }),
+      responseTimeout: AGENT_REPLY_RPC_TIMEOUT_MS,
     });
     logSiteToAgent('tellAgent (greeting trigger)', { triggered: true }, res);
+
   } catch (err) {
     logSiteToAgent('tellAgent (greeting trigger)', { triggered: true }, undefined, err);
     console.warn('Greeting trigger failed:', err);
