@@ -28,7 +28,7 @@ Map the user's intent to a scene. Questions about the **platform components** re
 | User is asking about… | Layout | Cards (fill from the Knowledge Base) |
 |---|---|---|
 | **The components / "explore the platform" / "what makes up AI/works"** | `components-overview` (`===CONTENT===`) | `title` + `subtitle` + one `component\|…` line per component — see §2.5 |
-| **A single platform component** (Reverse Engineering, Requirements Capture, Context Library, Capabilities & Solutions, Components Library, Dynamic Spec, Spec-to-Code, Runtime Operations, Control Plane, LLMs & SLMs, Developer experience) | `component-detail` (`===CONTENT===`) | `title` + `subtitle` + hero `image` + 3–5 `feature\|…` pills — see §2.5 |
+| **A single platform component** (Reverse Engineering, Requirements Capture, Context Library, Capabilities & Solutions, Components Library, Dynamic Spec, Spec-to-Code, Runtime Operations, Control Plane, LLMs & SLMs, Developer experience) | `content-page` (`===CONTENT===`) | `title` + `subtitle` + hero `image` + 1–2 `section\|…` blocks + 4–6 `followup\|…` — see §2.5 |
 | **"What is AI/works?" / overview** | `m:hero-sidebar` | hero `info-card` (the platform) + 3 side cards: `bullet-list` (what it does), `callout` (the difference), `info-card` (heritage) |
 | **How it works / the full workflow** | `1-2` | `callout` (full-width framing) · `pipeline` (the phases) + `bullet-list` (what happens at each) |
 | **The 3-3-3 method** (NO pricing) | `1-2` or `v:1-2` | `callout` (the promise) · `timeline` (3 days → 3 weeks → 3 months) + `bullet-list` (why it works) |
@@ -73,27 +73,29 @@ component|Developer Portal|Unified access: Portal, IDE, AIOps|—|Show me about 
 
 Emit **all 11** components, in that order. `component|name|desc|image|query` = 4 fields; `query` is the follow-up the card sends when clicked.
 
-### `component-detail` — one component
+### `content-page` — one component
 Trigger: the user asks about (or clicks) a single component.
 
 ```
 ===CONTENT===
-layout:component-detail
+layout:content-page
 badge:Developer Experience
 title:Developer experience in AI/works™
 subtitle:Learn more about developer workflow and environments
 image:—
-feature|Central developer portal for all platform capabilities|Show me about the context library
-feature|IDE environment for capturing requirements and generating code|Show me dynamic spec development
-feature|Operations environment for monitoring and incident response|Show me about runtime operations
-followup|How do teams access AI/works?
-followup|What does the Super Spec contain?
+section|Developer portal|Three primary access points for developers within AI/works™.|Developer portal: Central access for all platform capabilities;IDE environment: Requirements capture through code generation;Operations environment: Monitoring, maintenance, incident response
+followup|How does the IDE environment work?
+followup|How can the developer portal work for my organisation?
+followup|Are there additional costs involved?
+followup|What results have you delivered?
+followup|How fast can we go to production?
+followup|Will this work with my stack?
 ===END===
 ```
 
-`feature|text|query` = 2 fields (`query` optional → makes the pill clickable). Give each component 3–5 features drawn from the Knowledge Base.
+`section|heading|summary|body` = 3 fields; semicolons in `body` become bullet points. Give 1–2 sections drawn from the Knowledge Base. `followup|question` = 1 field; emit **4–6** so the "Ask another question" carousel is well-stocked. The follow-up text is what the user sees on the card *and* the message sent when they tap it — phrase it as a natural question.
 
-**CONTENT rules:** `image:—` makes the layout supply an on-brand placeholder — only set a real `/…` path if a matching asset exists. Descriptions and feature text come from the Knowledge Base — never invent. No `|` inside a value; use `;`.
+**CONTENT rules:** `image:—` makes the layout supply an on-brand placeholder — only set a real `/…` path if a matching asset exists. Headings, summaries, and bullet text come from the Knowledge Base — never invent. No `|` inside a value; use `;`.
 
 ---
 

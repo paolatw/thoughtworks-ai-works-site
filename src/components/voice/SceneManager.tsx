@@ -3,9 +3,10 @@
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import GridView from '@/components/cards/GridView';
 import { LAYOUT_MAP } from '@/components/layouts';
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { PageFooter } from '@/components/shared/PageFooter';
+import { Suspense, useMemo, useState } from 'react';
 import { platformNavItems } from '@/lib/platform-navigation';
-import { ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronRight, ChevronLeft } from 'lucide-react';
 
 /**
  * SceneManager — Renders the current scene as the main page content.
@@ -27,23 +28,12 @@ export function SceneManager() {
   const navigateSceneBack = useVoiceSessionStore((s) => s.navigateSceneBack);
   const sceneHistory = useVoiceSessionStore((s) => s.sceneHistory);
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
-  const avatarVideoTrack = useVoiceSessionStore((s) => s.avatarVideoTrack);
-  const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
-  const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const skeletonLayout = useVoiceSessionStore((s) => s.skeletonLayout);
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
-  const setAvatarVideoReady = useVoiceSessionStore((s) => s.setAvatarVideoReady);
 
 
   const [menuOpen, setMenuOpen] = useState(false);
   const isConnected = sessionState === 'connected';
-
-  const handleAction = useCallback(
-    (phrase: string) => {
-      tellAgent(phrase);
-    },
-    [tellAgent],
-  );
 
   // Resolve custom layout from LAYOUT_MAP.
   // Accepts either "layout:<name>" (explicit/legacy injection) or a bare registered
@@ -61,52 +51,22 @@ export function SceneManager() {
   if (!sceneActive && !currentScene) return null;
   if (!currentScene && !skeletonLayout) return null;
 
-  const hasHistory = sceneHistory.length > 1;
+  const hasHistory = sceneHistory.length > 0;
 
   return (
+    // The prominent avatar is painted full-viewport by BackgroundLayer (anchored
+    // right top). The scene reserves a right gutter on large screens so content
+    // sits to the left of the avatar — matching the welcome layout and Figma.
     <div className={`scene-content relative flex flex-col w-full h-full min-h-0 text-white ${isConnected ? 'pt-16 md:pt-20' : ''}`}>
-      {/* Avatar background layer */}
-      {avatarEnabled && avatarVisible && avatarVideoTrack && (
-        <div className="absolute inset-0 z-0 opacity-30">
-          <video
-            ref={(el) => {
-              if (el && avatarVideoTrack) {
-                avatarVideoTrack.attach(el);
-              }
-            }}
-            autoPlay
-            playsInline
-            muted
-            onPlaying={() => setAvatarVideoReady(true)}
-            onLoadedData={() => setAvatarVideoReady(true)}
-            className="w-full h-full object-cover"
-          />
-
-          <div className="absolute inset-0 scene-gradient-overlay" />
-        </div>
-      )}
-
       {/* Header — back button + badge only */}
-      <header className="relative z-10 px-6 py-3 shrink-0">
+      <header className="relative z-10 px-6 lg:px-[60px] py-3 shrink-0">
         <div className="flex items-center justify-between">
           {hasHistory && (
             <button
               onClick={navigateSceneBack}
-              className="flex items-center gap-1 text-sm text-white/60 hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 md:gap-3.5 text-white text-base md:text-lg font-bold font-body leading-7 hover:text-white/70 transition-colors"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
+              <ChevronLeft className="w-3.5 h-3.5 stroke-[3]" />
               Back
             </button>
           )}
@@ -165,8 +125,8 @@ export function SceneManager() {
 
 
 
-        {/* Content column */}
-        <div className="flex flex-col flex-1 min-h-0 min-w-0">
+        {/* Content column — right gutter on lg keeps content clear of the avatar */}
+        <div className="flex flex-col flex-1 min-h-0 min-w-0 lg:pr-[36%]">
 
           {/* Mobile: "Explore the platform" button just below header */}
           <div className="md:hidden shrink-0 px-6 pb-2">
@@ -267,6 +227,9 @@ export function SceneManager() {
 
       </div>
       {/* end body */}
+
+      {/* Shared chrome footer — disclaimer + links + Mobeus/copyright */}
+      <PageFooter />
 
     </div>
   );

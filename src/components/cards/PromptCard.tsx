@@ -10,25 +10,12 @@ interface PromptCardProps {
 export const PromptCard: React.FC<PromptCardProps> = ({ question, onClick }) => (
   <button
     onClick={onClick}
-    className="group text-left w-full h-full rounded-xl p-5 transition-all duration-200"
-    style={{
-      backgroundColor: 'rgba(13, 38, 50, 0.85)',
-      cursor: onClick ? 'pointer' : 'default',
-      minHeight: '120px',
-    }}
-    onMouseEnter={e => {
-      (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'rgba(20, 55, 72, 0.95)';
-      (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1.02)';
-    }}
-    onMouseLeave={e => {
-      (e.currentTarget as HTMLButtonElement).style.backgroundColor = 'rgba(13, 38, 50, 0.85)';
-      (e.currentTarget as HTMLButtonElement).style.transform = 'scale(1)';
-    }}
+    className="group relative w-full h-full overflow-hidden flex flex-col justify-center items-start text-left px-5 py-6 bg-[#003d4f] transition-transform duration-200 hover:scale-[1.02]"
+    style={{ cursor: onClick ? 'pointer' : 'default', minHeight: '86px' }}
   >
-    <span
-      className="font-hero text-base md:text-lg font-bold leading-snug"
-      style={{ color: '#ffffff' }}
-    >
+    {/* Left→right dark gradient overlay (Figma) */}
+    <div className="absolute inset-0 bg-gradient-to-l from-black/30 to-black/10 pointer-events-none" />
+    <span className="relative font-body text-lg md:text-xl font-bold leading-6 text-white">
       {question}
     </span>
   </button>

@@ -68,9 +68,10 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
         })}
       </div>
 
-      {/* Closing CTA — "Take this further with the AI/works™ team." */}
+      {/* Closing CTA — "Take this further with the AI/works™ team."
+          The AI/works logo + disclaimer + links are rendered once by the shared
+          PageFooter (SceneManager), so this strip is just the CTA row. */}
       <div className="mt-2 flex flex-col gap-4 border-t border-white/10 pt-5">
-        <img src="/aiworks_logo.png" alt="AI/works" className="w-20 h-8 object-contain" />
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <span className="font-display text-lg md:text-xl font-bold text-white">
             Take this further with the AI/works&trade; team.
