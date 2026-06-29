@@ -1242,9 +1242,27 @@ function setupRoomEventListeners(
   // ever see other topics (or nothing) here but never 'ui-engine:scene', the issue
   // is upstream — the ShowLLM visual agent isn't publishing, or uses a different
   // topic name — not the front-end listener below.
-  room.on(RoomEvent.DataReceived, (_payload: Uint8Array, participant: RemoteParticipant | undefined, _kind: unknown, topic: string | undefined) => {
-    console.log('DataReceived [ANY topic]:', topic, 'from', participant?.identity ?? 'unknown');
+  room.on(RoomEvent.DataReceived, (payload: Uint8Array, participant: RemoteParticipant | undefined, _kind: unknown, topic: string | undefined) => {
+    let decoded: unknown = '<unparseable>';
+    try {
+      decoded = JSON.parse(new TextDecoder().decode(payload));
+    } catch {
+      try { decoded = new TextDecoder().decode(payload); } catch {}
+    }
+    // For tool-activity, surface the tool name so we can see whether the agent
+    // is ever calling `scene_viewer` (which is what should publish ui-engine:scene).
+    const toolName =
+      decoded && typeof decoded === 'object' && 'tool' in (decoded as Record<string, unknown>)
+        ? (decoded as Record<string, unknown>).tool
+        : undefined;
+    console.log(
+      'DataReceived [ANY topic]:', topic,
+      'from', participant?.identity ?? 'unknown',
+      toolName ? `| tool=${String(toolName)}` : '',
+      decoded,
+    );
   });
+
 
   // DataReceived: handle UI Engine scene data (skeleton + full scene)
   room.on(RoomEvent.DataReceived, (payload: Uint8Array, participant: RemoteParticipant | undefined, kind: unknown, topic: string | undefined) => {
