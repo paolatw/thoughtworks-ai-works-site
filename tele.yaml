@@ -37,7 +37,7 @@ sceneGeneration:
   brainMode: ONE_BRAIN
   uiEngine:
     enabled: true
-    model: gpt-4o
+    model: gpt-5.4
     knowledgeMode: SEARCH
   contextSharing:
     shareVoiceContext: true
