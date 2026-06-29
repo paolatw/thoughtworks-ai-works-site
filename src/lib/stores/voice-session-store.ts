@@ -1237,9 +1237,19 @@ function setupRoomEventListeners(
     });
   });
 
+  // DIAGNOSTIC: log every inbound data message (before any topic gate) so we can
+  // see whether scene data is arriving at all, and under which topic. If you only
+  // ever see other topics (or nothing) here but never 'ui-engine:scene', the issue
+  // is upstream — the ShowLLM visual agent isn't publishing, or uses a different
+  // topic name — not the front-end listener below.
+  room.on(RoomEvent.DataReceived, (_payload: Uint8Array, participant: RemoteParticipant | undefined, _kind: unknown, topic: string | undefined) => {
+    console.log('DataReceived [ANY topic]:', topic, 'from', participant?.identity ?? 'unknown');
+  });
+
   // DataReceived: handle UI Engine scene data (skeleton + full scene)
   room.on(RoomEvent.DataReceived, (payload: Uint8Array, participant: RemoteParticipant | undefined, kind: unknown, topic: string | undefined) => {
     if (topic !== 'ui-engine:scene') return;
+
 
     try {
       const message = JSON.parse(new TextDecoder().decode(payload));
