@@ -41,7 +41,8 @@ Map the user's intent to a **`===CARDS===`** scene. Aim for **3–6 cards**, all
 | User is asking about… | Layout | Cards (fill from the Knowledge Base) |
 |---|---|---|
 | **The components / "explore the platform" / "what makes up AI/works"** | `1-2` | `callout` (what AI/works is) · `bullet-list` "Build & understand" (components 1–6) · `bullet-list` "Generate & operate" (components 7–11) — list **all 11** across the two lists. See worked example in §6. |
-| **A single platform component** (Reverse Engineering, Requirements Capture, Context Library, Capabilities & Solutions, Components Library, Dynamic Spec, Spec-to-Code, Runtime Operations, Control Plane, LLMs & SLMs, Developer experience) | `certified-layout:product-showcase` | `stat` (a KB number, else swap for `info-card`) · `info-card` (what it is) · `bullet-list` (capabilities) · `callout` (why it matters) |
+| **A single platform component** (Reverse Engineering, Requirements Capture, Context Library, Capabilities & Solutions, Components Library, Dynamic Spec, Spec-to-Code, Runtime Operations, Control Plane, LLMs & SLMs, Developer experience) | `layout:component-detail` | `title:` + `subtitle:` + `image:` + 3–4 `feature` lines (the key points). Big image on the left, feature pills on the right. See worked example in §6. |
+| **A single platform component (data-heavy / metric-led)** | `certified-layout:product-showcase` | `stat` (a KB number, else swap for `info-card`) · `info-card` (what it is) · `bullet-list` (capabilities) · `callout` (why it matters) |
 | **"What is AI/works?" / overview** | `m:hero-sidebar` | `info-card` (the big idea) · `bullet-list` "What it does" · `callout` (the difference) · `info-card` (engineering DNA) — see §6 |
 | **How it works / the full workflow** ("how does AI/works work", "walk me through the process", "start to finish") | `1-1` | `timeline` "How AI/works works" (one `event` per phase: Discovery → Spec → Code Generation → Runtime) · `bullet-list` "Outcomes" |
 | **Delivery approach / the 3-3-3 method** (NO pricing) | `1-2` | `callout` · `bullet-list` (3 days → 3 weeks → 3 months) · `info-card` |
@@ -129,6 +130,28 @@ If you are unsure, default to **`layout:1-2`**: `callout` + `bullet-list` + `inf
 | `comparison-table` | `comparison-table\|title\|col1;col2;col3` | `crow\|val1\|val2\|val3` | varies |
 | `risk-matrix` | `risk-matrix\|title` | `risk\|label\|likelihood\|impact` | 3 |
 
+### Image-Detail Layout (`layout:component-detail`)
+
+A premium "single component" scene: a **large image on the left** and a **subtitle + a stack of feature pills on the right** (Figma "Developer experience in AI/works™"). These cards do NOT use the glass-card grid — they render in the dedicated `component-detail` layout. Use it whenever a question is about ONE platform component and you can describe it with a few short key points.
+
+Meta directives (each on its own line, before the feature lines):
+
+| Directive | Meaning |
+|-----------|---------|
+| `layout:component-detail` | Selects this layout (required, first line) |
+| `title:<text>` | Big heading at the top (the component name) |
+| `subtitle:<text>` | Sub-heading above the pills |
+| `image:<assetId>` | Left hero image. Omit to use the default. |
+
+Then 3–4 feature lines:
+
+| Type | Format | Pipes |
+|------|--------|-------|
+| `feature` | `feature\|text\|ctaPhrase` | 2 |
+
+- `text` is the pill's text (a key capability — keep it to one short line).
+- `ctaPhrase` is optional: if present, the pill becomes clickable and sends that phrase to Catherine when tapped. Use `—` to make a non-clickable pill.
+
 #### Constrained field values
 
 - `trend`: up, down, flat
@@ -205,6 +228,23 @@ info-card|Boxes|See the other components|Eleven components span discovery, spec,
 ```
 
 > `product-showcase` is `stat, info-card, bullet-list, callout` — when you have no KB number for the leading `stat`, swap it for an `info-card` as above (still 4 cards).
+
+### A user asks about a single component as an image showcase (e.g. Developer experience)
+
+```
+===CARDS===
+layout:component-detail
+badge:Developer Experience
+title:Developer experience in AI/works™
+subtitle:Learn more about developer workflow and environments
+image:/components/hero.jpg
+feature|Central developer portal for all capabilities|Tell me about the developer portal
+feature|IDE Environment for capturing requirements and generating code|How does the AI/works IDE work?
+feature|Operations environment for monitoring and incident response|Show me Runtime Operations
+===END===
+```
+
+> Use `layout:component-detail` for a single component you can describe with a few short key points — the big image goes on the left, the feature pills on the right. No `bullet`/`callout`/glass cards here: only `title:`, `subtitle:`, `image:` and `feature` lines.
 
 ### A user asks "Why Thoughtworks?" / differentiation
 

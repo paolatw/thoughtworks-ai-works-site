@@ -41,12 +41,13 @@ export function SceneManager() {
   const customLayout = useMemo(() => {
     const raw = currentScene?.layout;
     if (!raw) return null;
-    // Only match "layout:<name>" prefix (case-insensitive)
-    const match = raw.match(/^layout:(.+)$/i);
-    if (!match) return null;
-    const name = match[1].toLowerCase().trim();
+    // Accept both the prefixed form ("layout:<name>") and the bare name
+    // ("<name>"). parseDSL strips the "layout:" prefix, while RPC/cards paths
+    // may keep it — normalize both so custom layouts resolve in every case.
+    const name = raw.replace(/^layout:/i, '').toLowerCase().trim();
     return LAYOUT_MAP[name] || null;
   }, [currentScene?.layout]);
+
 
   // Nothing to show — let static page content through
   if (!sceneActive && !currentScene) return null;
@@ -106,8 +107,8 @@ export function SceneManager() {
         )}
       </header>
 
-      {/* Title area */}
-      {(currentScene?.title || currentScene?.subtitle) && (
+      {/* Title area — skipped for custom layouts, which render their own title/subtitle */}
+      {!customLayout && (currentScene?.title || currentScene?.subtitle) && (
         <div className="relative z-10 px-6 pb-4 shrink-0">
           {currentScene?.title && (
             <h1 className="text-2xl font-bold tracking-tight font-hero">
@@ -141,6 +142,9 @@ export function SceneManager() {
                   badge={currentScene.badge}
                   layout={currentScene.layout}
                   maxRows={currentScene.maxRows}
+                  title={currentScene.title}
+                  subtitle={currentScene.subtitle}
+                  image={currentScene.image}
                 />
               );
             })()}
