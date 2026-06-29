@@ -3,7 +3,10 @@
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import GridView from '@/components/cards/GridView';
 import { LAYOUT_MAP } from '@/components/layouts';
-import { Suspense, useCallback, useMemo } from 'react';
+import { PageFooter } from '@/components/shared/PageFooter';
+import { Suspense, useMemo, useState } from 'react';
+import { platformNavItems } from '@/lib/platform-navigation';
+import { ChevronDown, ChevronUp, ChevronRight, ChevronLeft } from 'lucide-react';
 
 /**
  * SceneManager — Renders the current scene as the main page content.
@@ -25,26 +28,22 @@ export function SceneManager() {
   const navigateSceneBack = useVoiceSessionStore((s) => s.navigateSceneBack);
   const sceneHistory = useVoiceSessionStore((s) => s.sceneHistory);
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
-  const avatarVideoTrack = useVoiceSessionStore((s) => s.avatarVideoTrack);
-  const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
-  const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const skeletonLayout = useVoiceSessionStore((s) => s.skeletonLayout);
+  const sessionState = useVoiceSessionStore((s) => s.sessionState);
 
-  const handleAction = useCallback(
-    (phrase: string) => {
-      tellAgent(phrase);
-    },
-    [tellAgent],
-  );
 
-  // Resolve custom layout: LAYOUT|layout:<name> → LAYOUT_MAP lookup
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isConnected = sessionState === 'connected';
+
+  // Resolve custom layout from LAYOUT_MAP.
+  // Accepts either "layout:<name>" (explicit/legacy injection) or a bare registered
+  // name — parseDSL strips the "layout:" prefix, so DSL-driven scenes arrive bare
+  // (e.g. "components-overview"). Grid codes (1-2-3, 3x3, m:…, v:…) aren't in
+  // LAYOUT_MAP, so they correctly fall through to GridView.
   const customLayout = useMemo(() => {
     const raw = currentScene?.layout;
     if (!raw) return null;
-    // Only match "layout:<name>" prefix (case-insensitive)
-    const match = raw.match(/^layout:(.+)$/i);
-    if (!match) return null;
-    const name = match[1].toLowerCase().trim();
+    const name = (raw.match(/^layout:(.+)$/i)?.[1] ?? raw).toLowerCase().trim();
     return LAYOUT_MAP[name] || null;
   }, [currentScene?.layout]);
 
@@ -52,183 +51,198 @@ export function SceneManager() {
   if (!sceneActive && !currentScene) return null;
   if (!currentScene && !skeletonLayout) return null;
 
-  const hasHistory = sceneHistory.length > 1;
+  const hasHistory = sceneHistory.length > 0;
 
   return (
-    <div id="scene-root" className="relative flex flex-col w-full h-full min-h-0 text-white">
-      {/* Avatar background layer */}
-      {avatarEnabled && avatarVisible && avatarVideoTrack && (
-        <div className="absolute inset-0 z-0 opacity-30">
-          <video
-            ref={(el) => {
-              if (el && avatarVideoTrack) {
-                avatarVideoTrack.attach(el);
-              }
-            }}
-            autoPlay
-            playsInline
-            muted
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 scene-gradient-overlay" />
-        </div>
-      )}
-
-      {/* Header — badge + optional back button */}
-      <header className="relative z-10 flex items-center justify-between px-6 py-3 shrink-0">
-        <div className="flex items-center gap-3">
+    // The prominent avatar is painted full-viewport by BackgroundLayer (anchored
+    // right top). The scene reserves a right gutter on large screens so content
+    // sits to the left of the avatar — matching the welcome layout and Figma.
+    <div className={`scene-content relative flex flex-col w-full h-full min-h-0 text-white ${isConnected ? 'pt-16 md:pt-20' : ''}`}>
+      {/* Header — back button + badge only */}
+      <header className="relative z-10 px-6 lg:px-[60px] py-3 shrink-0">
+        <div className="flex items-center justify-between">
           {hasHistory && (
             <button
               onClick={navigateSceneBack}
-              className="flex items-center gap-1 text-sm text-white/60 hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 md:gap-3.5 text-white text-base md:text-lg font-bold font-body leading-7 hover:text-white/70 transition-colors"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
+              <ChevronLeft className="w-3.5 h-3.5 stroke-[3]" />
               Back
             </button>
           )}
+          {currentScene?.badge && (
+            <span className="text-xs font-medium text-white/50 tracking-wider uppercase font-data ml-auto">
+              {currentScene.badge}
+            </span>
+          )}
         </div>
-        {currentScene?.badge && (
-          <span className="text-xs font-medium text-white/50 tracking-wider uppercase font-data">
-            {currentScene.badge}
-          </span>
-        )}
       </header>
 
-      {/* Title area */}
-      {(currentScene?.title || currentScene?.subtitle) && (
-        <div className="relative z-10 px-6 pb-4 shrink-0">
-          {currentScene?.title && (
-            <h1 className="text-2xl font-bold tracking-tight font-hero">
-              {currentScene.title}
-            </h1>
-          )}
-          {currentScene?.subtitle && (
-            <p className="text-sm text-white/60 mt-1 font-voice">
-              {currentScene.subtitle}
-            </p>
-          )}
-        </div>
-      )}
+      {/* Body: left explore-tab (desktop) + content column */}
+      <div className="relative z-10 flex flex-1 min-h-0">
 
-      {/* Main content — Custom Layout, GridView, or Skeleton */}
-      <main className="relative z-10 flex-1 px-6 pb-4 overflow-auto min-h-0">
-        {skeletonLayout ? (
-          <SceneSkeleton layout={skeletonLayout} />
-        ) : customLayout && currentScene ? (
-          /* Custom layout: full control over rendering */
-          <Suspense
-            fallback={
-              <div className="animate-pulse h-full bg-white/5 rounded-xl" />
-            }
+        {/* Desktop: vertical "Explore the platform" side tab */}
+        <div className={`hidden md:flex shrink-0 ${menuOpen ? 'self-start' : ''}`}>
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className={`flex flex-col items-center gap-2 px-2 pt-3 pb-4 bg-[#0c2d3d] hover:bg-[#0f3a4e] transition-colors border-r border-cyan-800/40 ${menuOpen ? 'self-stretch' : 'h-full'}`}
+            style={{ width: '2.5rem' }}
           >
-            {(() => {
-              const LayoutComponent = customLayout;
-              return (
-                <LayoutComponent
-                  cards={currentScene.cards || []}
+            <ChevronRight
+              className={`w-4 h-4 shrink-0 transition-transform duration-300 ${menuOpen ? 'rotate-180' : ''}`}
+            />
+            <span className="text-xs font-semibold text-white/70 font-body [writing-mode:vertical-rl] [text-orientation:mixed] rotate-180 tracking-widest uppercase">
+              Explore the platform
+            </span>
+          </button>
+
+          {/* Desktop dropdown — slides out to the right of the tab.
+              Always rendered so its width can animate smoothly; in-flow so the
+              tab strip matches the expanded menu's height. */}
+          <nav
+            className={`overflow-hidden bg-gray-900/95 backdrop-blur-sm transition-all duration-300 ease-in-out ${
+              menuOpen
+                ? 'w-64 border border-l-0 border-cyan-700/30 rounded-r-md shadow-xl'
+                : 'w-0 border-0'
+            }`}
+          >
+            <div className="w-64">
+              {platformNavItems.map((item) => (
+                <button
+                  key={item.label}
+                  onClick={() => {
+                    tellAgent(item.teleQuery);
+                    setMenuOpen(false);
+                  }}
+                  className="w-full text-left font-body text-sm font-normal text-white/80 hover:text-white hover:bg-white/5 px-4 py-3 border-b border-white/5 last:border-b-0 transition-colors leading-snug whitespace-nowrap"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </nav>
+        </div>
+
+
+
+        {/* Content column — right gutter on lg keeps content clear of the avatar */}
+        <div className="flex flex-col flex-1 min-h-0 min-w-0 lg:pr-[36%]">
+
+          {/* Mobile: "Explore the platform" button just below header */}
+          <div className="md:hidden shrink-0 px-6 pb-2">
+            <button
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="flex items-center gap-2 text-sm text-white/80 hover:text-white transition-colors font-body font-semibold"
+            >
+              Explore the platform
+              {menuOpen ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+
+            {menuOpen && (
+              <nav className="mt-2 bg-gray-900/90 backdrop-blur-sm border border-cyan-700/30 rounded-md overflow-hidden">
+                {platformNavItems.map((item) => (
+                  <button
+                    key={item.label}
+                    onClick={() => {
+                      tellAgent(item.teleQuery);
+                      setMenuOpen(false);
+                    }}
+                    className="w-full text-left font-body text-sm font-normal text-white/80 hover:text-white hover:bg-white/5 px-4 py-3 border-b border-white/5 last:border-b-0 transition-colors leading-snug"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+            )}
+          </div>
+
+          {/* Title area — skipped for custom layouts, which render their own title */}
+          {!customLayout && (currentScene?.title || currentScene?.subtitle) && (
+            <div className="px-6 pb-4 shrink-0">
+              {currentScene?.title && (
+                <h1 className="text-2xl font-bold tracking-tight font-hero">
+                  {currentScene.title}
+                </h1>
+              )}
+              {currentScene?.subtitle && (
+                <p className="text-sm text-white/60 mt-1 font-voice">
+                  {currentScene.subtitle}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Main content — Custom Layout, GridView, or Skeleton */}
+          <main className="flex-1 px-6 pb-4 overflow-auto min-h-0">
+            {skeletonLayout ? (
+              <SceneSkeleton layout={skeletonLayout} />
+            ) : customLayout && currentScene ? (
+              <Suspense fallback={<div className="animate-pulse h-full bg-white/5 rounded-xl" />}>
+                {(() => {
+                  const LayoutComponent = customLayout;
+                  return (
+                    <LayoutComponent
+                      cards={currentScene.cards || []}
+                      badge={currentScene.badge}
+                      title={currentScene.title}
+                      subtitle={currentScene.subtitle}
+                      image={currentScene.image}
+                      layout={currentScene.layout}
+                      maxRows={currentScene.maxRows}
+                      followupQuestions={currentScene.followupQuestions}
+                    />
+                  );
+                })()}
+              </Suspense>
+            ) : currentScene?.cards && currentScene.cards.length > 0 ? (
+              <Suspense fallback={<div className="animate-pulse h-full bg-white/5 rounded-xl" />}>
+                <GridView
                   badge={currentScene.badge}
                   layout={currentScene.layout}
+                  cards={currentScene.cards}
                   maxRows={currentScene.maxRows}
                 />
-              );
-            })()}
-          </Suspense>
-        ) : currentScene?.cards && currentScene.cards.length > 0 ? (
-          /* Standard GridView: grid/mosaic/vertical layouts */
-          <Suspense
-            fallback={
-              <div className="animate-pulse h-full bg-white/5 rounded-xl" />
-            }
-          >
-            <GridView
-              badge={currentScene.badge}
-              layout={currentScene.layout}
-              cards={currentScene.cards}
-              maxRows={currentScene.maxRows}
-            />
-          </Suspense>
-        ) : (
-          <div className="flex items-center justify-center h-full text-white/40 font-data">
-            Awaiting data...
-          </div>
-        )}
-      </main>
+              </Suspense>
+            ) : (
+              <div className="flex items-center justify-center h-full text-white/40 font-data">
+                Awaiting data...
+              </div>
+            )}
+          </main>
 
-      {/* Footer */}
-      {(currentScene?.footerLeft || currentScene?.footerRight) && (
-        <footer className="relative z-10 flex items-center justify-between px-6 py-3 text-xs text-white/40 shrink-0 font-data">
-          <span>{currentScene.footerLeft || ''}</span>
-          <span>{currentScene.footerRight || ''}</span>
-        </footer>
-      )}
+          {/* Footer */}
+          {(currentScene?.footerLeft || currentScene?.footerRight) && (
+            <footer className="flex items-center justify-between px-6 py-3 text-xs text-white/40 shrink-0 font-data">
+              <span>{currentScene.footerLeft || ''}</span>
+              <span>{currentScene.footerRight || ''}</span>
+            </footer>
+          )}
+
+        </div>
+        {/* end content column */}
+
+      </div>
+      {/* end body */}
+
+      {/* Shared chrome footer — disclaimer + links + Mobeus/copyright */}
+      <PageFooter />
+
     </div>
   );
 }
 
-const DEFAULT_SKELETON_ROWS = [1, 2];
-const MAX_SKELETON_ROWS = 3;
-const MAX_SKELETON_COLUMNS = 3;
-
-function clampSkeletonCount(value: number) {
-  return Math.min(Math.max(value, 1), MAX_SKELETON_COLUMNS);
-}
-
-/**
- * Resolve a skeleton layout string into a validated list of per-row column
- * counts. The `layout` originates from the LLM-generated scene DSL, so it can
- * be ANY string ("2x3", "1-2-3", "v:2-1", "grid", "", undefined-ish). Every
- * branch validates and clamps before producing a count — an unvalidated value
- * reaching `Array(n)` below throws `RangeError: Invalid array length` when n is
- * NaN, negative, fractional, or huge, which crashes the whole scene render.
- */
-function parseSkeletonRows(layout: string) {
-  const normalized = (layout ?? '').trim().toLowerCase();
-
-  // "CxR" grid — e.g. "2x3"
-  const gridMatch = normalized.match(/^(\d+)x(\d+)$/);
-  if (gridMatch) {
-    const colCount = Number.parseInt(gridMatch[1], 10);
-    const rowCount = Number.parseInt(gridMatch[2], 10);
-    if (Number.isInteger(colCount) && Number.isInteger(rowCount) && rowCount > 0) {
-      return Array.from({ length: Math.min(rowCount, MAX_SKELETON_ROWS) }, () =>
-        clampSkeletonCount(colCount),
-      );
-    }
-  }
-
-  // Hybrid rows — e.g. "1-2-3"
-  if (/^\d+(?:-\d+)*$/.test(normalized)) {
-    return normalized
-      .split('-')
-      .slice(0, MAX_SKELETON_ROWS)
-      .map((count) => clampSkeletonCount(Number.parseInt(count, 10)));
-  }
-
-  // Vertical columns — e.g. "v:2-1"
-  if (/^v:\d+(?:-\d+)*$/.test(normalized)) {
-    const colCount = normalized.slice(2).split('-').length;
-    return [clampSkeletonCount(colCount)];
-  }
-
-  // Anything else (mosaic names, "layout:x", free text, empty) → safe default
-  return DEFAULT_SKELETON_ROWS;
-}
-
 /** Skeleton loading grid — shows shimmer cards matching the layout */
 function SceneSkeleton({ layout }: { layout: string }) {
-  const rows = parseSkeletonRows(layout);
+  const rows = layout.includes('x')
+    ? (() => {
+        const [cols, rowCount] = layout.split('x').map(Number);
+        return Array(rowCount).fill(cols);
+      })()
+    : layout.split('-').map(Number);
 
   return (
     <div className="h-full flex flex-col gap-3">
