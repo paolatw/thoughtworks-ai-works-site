@@ -25,10 +25,8 @@ export function SceneManager() {
   const navigateSceneBack = useVoiceSessionStore((s) => s.navigateSceneBack);
   const sceneHistory = useVoiceSessionStore((s) => s.sceneHistory);
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
-  const avatarVideoTrack = useVoiceSessionStore((s) => s.avatarVideoTrack);
-  const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
-  const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const skeletonLayout = useVoiceSessionStore((s) => s.skeletonLayout);
+
 
   const handleAction = useCallback(
     (phrase: string) => {
@@ -57,23 +55,9 @@ export function SceneManager() {
 
   return (
     <div id="scene-root" className="relative flex flex-col w-full h-full min-h-0 text-white">
-      {/* Avatar background layer */}
-      {avatarEnabled && avatarVisible && avatarVideoTrack && (
-        <div className="absolute inset-0 z-0 opacity-30">
-          <video
-            ref={(el) => {
-              if (el && avatarVideoTrack) {
-                avatarVideoTrack.attach(el);
-              }
-            }}
-            autoPlay
-            playsInline
-            muted
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 scene-gradient-overlay" />
-        </div>
-      )}
+      {/* Avatar video is rendered once, full-viewport, by BackgroundLayer (z-index -1).
+          SceneManager intentionally does NOT render its own avatar layer to avoid
+          the video showing twice. */}
 
       {/* Header — badge + optional back button */}
       <header className="relative z-10 flex items-center justify-between px-6 py-3 shrink-0">

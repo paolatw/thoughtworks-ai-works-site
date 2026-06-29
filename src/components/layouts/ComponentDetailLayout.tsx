@@ -17,9 +17,21 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 
 const DEFAULT_HERO = '/components/hero.jpg';
 
+// The only component hero asset that ships in /public/components is hero.jpg.
+// The LLM sometimes invents other names (e.g. "developer-experience.jpg") that
+// 404 — resolve any /components/* path to the real hero so the image always loads.
+function resolveHeroImage(image?: string): string {
+  if (!image) return DEFAULT_HERO;
+  if (image.startsWith('http')) return image;
+  if (image.startsWith('/components/')) return DEFAULT_HERO;
+  return image;
+}
+
 export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutProps) {
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
   const features = cards.filter((c) => c.type === 'feature');
+  const heroImage = resolveHeroImage(image);
+
 
   return (
     <div className="flex flex-col gap-6 pb-8">
@@ -31,9 +43,9 @@ export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutP
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 items-start">
         {/* Hero image */}
-        <div className="relative w-full overflow-hidden rounded-2xl border border-cyan-800/40 bg-cyan-950/50 aspect-[4/3] lg:aspect-square">
+        <div className="relative w-full overflow-hidden border border-cyan-800/40 bg-cyan-950/50 aspect-[4/3] lg:aspect-square">
           <img
-            src={image || DEFAULT_HERO}
+            src={heroImage}
             alt={title || 'AI/works component'}
             className="absolute inset-0 w-full h-full object-cover"
           />
@@ -47,7 +59,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutP
           <div className="flex flex-col gap-3">
             {features.map((f, i) => {
               const base =
-                'text-left rounded-xl border border-cyan-800/40 bg-[#0c2d3d]/50 px-5 py-4 transition-colors duration-200 animate-fade-in';
+                'text-left border border-cyan-800/40 bg-[#0c2d3d]/50 px-5 py-4 transition-colors duration-200 animate-fade-in';
               const content = (
                 <span className="font-body text-base md:text-lg font-medium text-white leading-snug">
                   {f.text}
