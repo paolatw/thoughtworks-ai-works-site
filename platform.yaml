@@ -10,10 +10,20 @@ version: 1.1
 site:
   name: AI Works
   active: true
-  greeting: Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
+  greeting: >-
+    Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
     to know?
+widget:
+  position: bottom-right
+  primaryColor: '#00e5ff'
+defaults:
+  avatarEnabled: true
+  avatarVisible: true
+  micMuted: false
+  volumeMuted: false
 agent:
-  greeting: Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
+  greeting: >-
+    Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
     to know?
   llm:
     provider: openai
