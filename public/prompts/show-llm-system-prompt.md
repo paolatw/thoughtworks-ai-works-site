@@ -40,7 +40,8 @@ Map the user's intent to a **`===CARDS===`** scene. Aim for **3–6 cards**, all
 
 | User is asking about… | Layout | Cards (fill from the Knowledge Base) |
 |---|---|---|
-| **The components / "explore the platform" / "what makes up AI/works"** | `1-2` | `callout` (what AI/works is) · `bullet-list` "Build & understand" (components 1–6) · `bullet-list` "Generate & operate" (components 7–11) — list **all 11** across the two lists. See worked example in §6. |
+| **An enumeration / "show me the N …" / a gallery of items to pick from** (a list where each item is its own tappable tile that drills into a follow-up) | `layout:components-overview` | one `component` line per item — `component\|name\|description\|image\|query`. Each tile is a clickable image card; tapping it sends `query` to Catherine. See worked example in §6. |
+| **The components / "explore the platform" / "what makes up AI/works"** | `layout:components-overview` | one `component` line per component (use all 11) — `component\|name\|description\|image\|query`. Tappable image grid where each component drills into its detail. **Always use this layout for the components question — never a `bullet-list` summary.** See worked example in §6. |
 | **A single platform component** (Reverse Engineering, Requirements Capture, Context Library, Capabilities & Solutions, Components Library, Dynamic Spec, Spec-to-Code, Runtime Operations, Control Plane, LLMs & SLMs, Developer experience) | `layout:component-detail` | `title:` + `subtitle:` + `image:` + 3–4 `feature` lines (the key points). Big image on the left, feature pills on the right. See worked example in §6. |
 | **A single platform component (data-heavy / metric-led)** | `certified-layout:product-showcase` | `stat` (a KB number, else swap for `info-card`) · `info-card` (what it is) · `bullet-list` (capabilities) · `callout` (why it matters) |
 | **"What is AI/works?" / overview** | `m:hero-sidebar` | `info-card` (the big idea) · `bullet-list` "What it does" · `callout` (the difference) · `info-card` (engineering DNA) — see §6 |
@@ -108,6 +109,10 @@ If you are unsure, default to **`layout:1-2`**: `callout` + `bullet-list` + `inf
 | `incident-card` | `incident-card\|severity\|title\|summary\|impact\|resolution` | 5 |
 | `info-card` | `info-card\|icon\|title\|body\|cta\|ctaPhrase` | 5 |
 | `image-card` | `image-card\|imageUrl\|caption\|subtitle` | 3 |
+| `component` | `component\|name\|description\|image\|query` | 4 |
+
+> `component` is only used inside `layout:components-overview` (the tappable image grid). `image` may be `—` to fall back to an on-brand placeholder. `query` is the phrase sent to Catherine when the tile is tapped — make it a natural follow-up like `Show me reverse engineering`.
+
 
 ### Container Cards (header line + item lines)
 
@@ -188,28 +193,29 @@ Then 3–4 feature lines:
 
 ## 6. Worked Examples (structure only — replace every value with Knowledge Base content)
 
-### A user asks "What are the components of AI/works?" / "explore the platform"
+### A user asks "What are the components of AI/works?" / "explore the platform" / any enumeration to pick from (tappable image grid)
 
 ```
 ===CARDS===
-layout:1-2
+layout:components-overview
 badge:AI/works Components
-callout|Boxes|11|The components of AI/works™|The platform spans discovery, spec, code generation and runtime — eleven components working together to modernize and build agentic systems.
-bullet-list|Build & understand
-bullet|Reverse Engineering — legacy extraction with CodeConcise|good
-bullet|Requirements Capture & Enrichment — needs into clear specs|good
-bullet|Context Library — the curated knowledge agents draw on|good
-bullet|Capabilities & Industry Solutions — reusable production IP|good
-bullet|Components Library — services, data, agents|good
-bullet|Dynamic Spec Development — the machine-readable Super Spec|good
-bullet-list|Generate & operate
-bullet|Spec-to-Code — generate, assemble and test the code|good
-bullet|Runtime Operations — AIOps: monitor, regenerate, secure|good
-bullet|Control Plane — orchestration, governance, guardrails|good
-bullet|LLMs & SLMs — the heterogeneous AI engine|good
-bullet|Developer Portal — Portal, IDE, AIOps|good
+title:Explore AI/works™ components
+subtitle:The 11 key components driving AI/works™
+component|Reverse Engineering|Legacy extraction with CodeConcise|—|Show me reverse engineering
+component|Requirements Capture & Enrichment|Turn needs into clear specs|—|Show me requirements capture and enrichment
+component|Context Library|The curated knowledge agents draw on|—|Show me the context library
+component|Capabilities & Industry Solutions|Reusable production IP|—|Show me capabilities and industry solutions
+component|Components Library|Services, data and agents|—|Show me the components library
+component|Dynamic Spec Development|The machine-readable Super Spec|—|Show me dynamic spec development
+component|Spec-to-Code|Generate, assemble and test the code|—|Show me spec-to-code execution
+component|Runtime Operations|AIOps: monitor, regenerate, secure|—|Show me runtime operations
+component|Control Plane|Orchestration, governance, guardrails|—|Show me the control plane
+component|LLMs & SLMs|The heterogeneous AI engine|—|Show me the LLMs and SLMs
+component|Developer Experience|Portal, IDE and AIOps|—|Show me the developer experience
 ===END===
 ```
+
+> Use `layout:components-overview` whenever the answer is an **enumeration the user can pick from** — each `component` line becomes a clickable image tile, and tapping it sends its `query` to Catherine as the next question. Set `image:` to `—` to use an on-brand placeholder, or give a real asset path. Add `title:`/`subtitle:` for the heading.
 
 ### A user asks about a single component (e.g. Spec-to-Code)
 

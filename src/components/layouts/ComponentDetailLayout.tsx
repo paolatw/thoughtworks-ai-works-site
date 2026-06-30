@@ -28,9 +28,13 @@ function resolveHeroImage(image?: string): string {
 }
 
 export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutProps) {
-  const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
+  // Use the same transport as the chat input (LiveKit "lk.chat" topic). This is
+  // the proven path that makes the agent search the knowledge base and render a
+  // new scene back. tellAgent's custom RPC does not reliably trigger that flow.
+  const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const features = cards.filter((c) => c.type === 'feature');
   const heroImage = resolveHeroImage(image);
+
 
 
   return (
@@ -68,7 +72,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutP
               return f.query ? (
                 <button
                   key={i}
-                  onClick={() => tellAgent(f.query)}
+                  onClick={() => sendTextMessage(f.query!)}
                   className={`${base} hover:border-cyan-400/60 hover:bg-[#0f3a4e]/60`}
                   style={{ animationDelay: `${i * 60}ms` }}
                 >
