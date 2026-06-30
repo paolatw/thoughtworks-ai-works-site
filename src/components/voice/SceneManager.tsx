@@ -1,7 +1,6 @@
 'use client';
 
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import GridView from '@/components/cards/GridView';
 import { LAYOUT_MAP } from '@/components/layouts';
 import { BackNav } from '@/components/voice/BackNav';
 import { Suspense, useCallback, useMemo } from 'react';
@@ -15,11 +14,17 @@ import { Suspense, useCallback, useMemo } from 'react';
  * When the session disconnects, the last scene remains visible.
  * There is no close button — scenes persist until replaced.
  *
- * Layout resolution:
- *   - LAYOUT|layout:<name>  → resolves to a custom layout from LAYOUT_MAP
- *   - LAYOUT|2x3, LAYOUT|1-2-3, etc. → standard GridView grid layouts
- *   - No LAYOUT directive → GridView with auto-layout
+ * Layout resolution — ONLY TWO LAYOUTS ARE ALLOWED:
+ *   - layout:components-overview → tappable component grid (Layout A)
+ *   - layout:component-detail    → big image + feature pills (Layout B)
+ * The legacy glass-card GridView ("Layout C") is intentionally NOT rendered.
+ * If the model emits any other layout (or glass cards), we coerce the scene to
+ * one of the two allowed layouts based on the card types present (see below).
  */
+
+// Allowlist: the only two layouts that may ever render.
+const ALLOWED_LAYOUTS = new Set(['components-overview', 'component-detail']);
+
 export function SceneManager() {
   const currentScene = useVoiceSessionStore((s) => s.currentScene);
   const sceneActive = useVoiceSessionStore((s) => s.sceneActive);
@@ -34,16 +39,27 @@ export function SceneManager() {
     [tellAgent],
   );
 
-  // Resolve custom layout: LAYOUT|layout:<name> → LAYOUT_MAP lookup
+  // Resolve to ONE of the two allowed layouts (components-overview / component-detail).
+  // The glass-card GridView is never used. If the model sends an unsupported
+  // layout (or glass cards), we coerce: a scene that contains `component` cards
+  // becomes the overview grid (Layout A); anything else becomes component-detail
+  // (Layout B), which renders the title/subtitle/image + any `feature` pills.
   const customLayout = useMemo(() => {
     const raw = currentScene?.layout;
-    if (!raw) return null;
-    // Accept both the prefixed form ("layout:<name>") and the bare name
-    // ("<name>"). parseDSL strips the "layout:" prefix, while RPC/cards paths
-    // may keep it — normalize both so custom layouts resolve in every case.
-    const name = raw.replace(/^layout:/i, '').toLowerCase().trim();
-    return LAYOUT_MAP[name] || null;
-  }, [currentScene?.layout]);
+    const name = (raw ?? '').replace(/^layout:/i, '').toLowerCase().trim();
+
+    if (ALLOWED_LAYOUTS.has(name) && LAYOUT_MAP[name]) {
+      return LAYOUT_MAP[name];
+    }
+
+    // Coerce any unsupported layout/glass-card scene to one of the two allowed
+    // layouts: a scene with `component` cards → the overview grid; else → detail.
+    const hasComponentCards = (currentScene?.cards ?? []).some(
+      (c) => c.type === 'component',
+    );
+    const coerced = hasComponentCards ? 'components-overview' : 'component-detail';
+    return LAYOUT_MAP[coerced];
+  }, [currentScene?.layout, currentScene?.cards]);
 
 
   // Nothing to show — let static page content through
@@ -64,30 +80,15 @@ export function SceneManager() {
           when there is nothing to go back to. */}
       <BackNav className="relative z-10 pl-5 pr-4 sm:pr-6 md:pr-10 pt-3 pb-4 shrink-0" />
 
-      {/* Title area — skipped for custom layouts, which render their own title/subtitle.
-          Content below the nav keeps a consistent 50px left padding (see <main> too). */}
-      {!customLayout && (currentScene?.title || currentScene?.subtitle) && (
-        <div className="relative z-10 pl-[50px] pr-6 pb-4 shrink-0">
-          {currentScene?.title && (
-            <h1 className="text-2xl font-bold tracking-tight font-hero">
-              {currentScene.title}
-            </h1>
-          )}
-          {currentScene?.subtitle && (
-            <p className="text-sm text-white/60 mt-1 font-voice">
-              {currentScene.subtitle}
-            </p>
-          )}
-        </div>
-      )}
+      {/* Both allowed layouts (components-overview / component-detail) render
+          their own title + subtitle, so SceneManager does not render one here. */}
 
-      {/* Main content — Custom Layout, GridView, or Skeleton.
-          Keeps the same 50px left padding as the nav/title so all scene content aligns. */}
+      {/* Main content — always one of the two allowed layouts (A or B), or the
+          loading skeleton. Keeps the same 50px left padding as the nav/title. */}
       <main className="relative z-10 flex-1 pl-[50px] pr-6 pb-4 overflow-auto min-h-0">
         {skeletonLayout ? (
           <SceneSkeleton layout={skeletonLayout} />
-        ) : customLayout && currentScene ? (
-          /* Custom layout: full control over rendering */
+        ) : currentScene ? (
           <Suspense
             fallback={
               <div className="animate-pulse h-full bg-white/5 rounded-xl" />
@@ -107,20 +108,6 @@ export function SceneManager() {
                 />
               );
             })()}
-          </Suspense>
-        ) : currentScene?.cards && currentScene.cards.length > 0 ? (
-          /* Standard GridView: grid/mosaic/vertical layouts */
-          <Suspense
-            fallback={
-              <div className="animate-pulse h-full bg-white/5 rounded-xl" />
-            }
-          >
-            <GridView
-              badge={currentScene.badge}
-              layout={currentScene.layout}
-              cards={currentScene.cards}
-              maxRows={currentScene.maxRows}
-            />
           </Suspense>
         ) : (
           <div className="flex items-center justify-center h-full text-white/40 font-data">
