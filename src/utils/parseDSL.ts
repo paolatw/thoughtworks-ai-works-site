@@ -38,8 +38,12 @@ export interface ParsedDSL {
 
 // ── Sentinels — fuzzy regex tolerates spaces, casing, and markdown fences ────
 // Handles: ===CARDS===, === CARDS ===, ===cards===, ```===CARDS===```, etc.
-// Also accepts ===CONTENT=== — the article/component dialect (title + sections + component/feature cards).
-const SENTINEL_START_RE = /={3}\s*(?:CARDS|CONTENT)\s*={3}/i;
+// ===CARDS=== is the ONLY supported sentinel. ===CONTENT=== / ===COMPONENT=== are
+// intentionally NOT accepted — every scene must be a ===CARDS=== block so it maps
+// to one of the three approved Figma layouts (components-overview, component-detail,
+// or the standard glass-card GridView). If a legacy ===CONTENT=== block slips
+// through, the start sentinel simply won't match and the stray line is skipped.
+const SENTINEL_START_RE = /={3}\s*CARDS\s*={3}/i;
 const SENTINEL_END_RE   = /={3}\s*END\s*={3}/i;
 
 // ── Placeholder normalizer ───────────────────────────────────────────────────
@@ -548,7 +552,7 @@ export function parseDSL(raw: string): ParsedDSL {
         if (line.startsWith('layout:')) { result.layout = line.slice('layout:'.length).trim(); continue; }
         if (line.startsWith('badge:'))  { result.badge  = line.slice('badge:'.length).trim();  continue; }
 
-        // Content-dialect meta (===CONTENT===): page title / subtitle / hero image
+        // Layout meta (used by components-overview / component-detail): page title / subtitle / hero image
         if (line.startsWith('title:'))    { result.title    = line.slice('title:'.length).trim();    continue; }
         if (line.startsWith('subtitle:')) { result.subtitle = line.slice('subtitle:'.length).trim(); continue; }
         if (line.startsWith('image:'))    { result.image    = n(line.slice('image:'.length));        continue; }
@@ -595,8 +599,8 @@ export function parseDSL(raw: string): ParsedDSL {
             continue;
         }
 
-        // ── Content dialect cards (===CONTENT===) ──
-        // Top-level cards consumed by the components-overview / component-detail / content-page layouts.
+        // ── Layout-specific top-level cards (inside ===CARDS===) ──
+        // Consumed by the components-overview (component) and component-detail (feature) layouts.
         if (prefix === 'component') {
             flush();
             const [name, desc, image, query] = fields;

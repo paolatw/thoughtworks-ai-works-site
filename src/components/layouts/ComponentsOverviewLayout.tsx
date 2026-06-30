@@ -9,7 +9,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
  * Title + subtitle, a responsive grid of component cards (thumbnail + name +
  * one-line description, each opening its detail page), and a closing CTA.
  *
- * Driven by ===CONTENT=== DSL:
+ * Driven by ===CARDS=== DSL:
  *   layout:components-overview
  *   title: / subtitle:
  *   component|name|description|image|query   (one per card; image "—" → placeholder)

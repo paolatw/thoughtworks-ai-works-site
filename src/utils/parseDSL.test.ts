@@ -2,10 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { parseDSL } from './parseDSL';
 
 describe('parseDSL', () => {
-  describe('===CONTENT=== sentinel', () => {
-    it('parses a complete content-page DSL block', () => {
+  // ===CARDS=== is the ONLY supported sentinel. The directives below
+  // (layout:/title:/subtitle:/section/component/feature/followup) are all valid
+  // *inside* a ===CARDS=== block — they drive the components-overview /
+  // component-detail layouts.
+  describe('===CARDS=== sentinel', () => {
+    it('parses a complete content/section DSL block', () => {
       const dsl = `
-===CONTENT===
+===CARDS===
 layout:content-page
 title:Developer experience in AI/works
 subtitle:Let's deep dive into developer workflow
@@ -36,10 +40,8 @@ followup|Are there additional costs?
         'Are there additional costs?',
       ]);
     });
-  });
 
-  describe('===CARDS=== sentinel (legacy)', () => {
-    it('still works with the legacy sentinel', () => {
+    it('parses a standard glass-card block', () => {
       const dsl = `
 ===CARDS===
 layout:1-2
@@ -60,7 +62,7 @@ stat|Uptime|94.3%|down|bad|—|—
   describe('section card type', () => {
     it('parses section|heading|summary|body correctly', () => {
       const dsl = `
-===CONTENT===
+===CARDS===
 layout:content-page
 title:Test
 section|My Heading|My Summary|Line one;Line two;Line three
@@ -79,7 +81,7 @@ section|My Heading|My Summary|Line one;Line two;Line three
 
     it('handles missing optional fields gracefully', () => {
       const dsl = `
-===CONTENT===
+===CARDS===
 layout:content-page
 title:Test
 section|Heading Only|—|—
@@ -95,30 +97,31 @@ section|Heading Only|—|—
   });
 
   describe('component card type', () => {
-    it('parses component|title|description correctly', () => {
+    it('parses component|name|description|image|query correctly', () => {
       const dsl = `
-===CONTENT===
-layout:component-grid
+===CARDS===
+layout:components-overview
 title:Explore components
-component|Reverse engineering|Legacy extraction with analysis
-component|Forward engineering|AI-assisted code generation
-component|Control Plane|Governance and security
+component|Reverse engineering|Legacy extraction with analysis|—|Show me reverse engineering
+component|Forward engineering|AI-assisted code generation|—|Show me forward engineering
+component|Control Plane|Governance and security|—|Show me the control plane
 ===END===
       `;
 
       const result = parseDSL(dsl);
 
-      expect(result.layout).toBe('component-grid');
+      expect(result.layout).toBe('components-overview');
       expect(result.cards).toHaveLength(3);
       expect(result.cards[0]).toMatchObject({
         type: 'component',
-        title: 'Reverse engineering',
-        description: 'Legacy extraction with analysis',
+        name: 'Reverse engineering',
+        desc: 'Legacy extraction with analysis',
+        query: 'Show me reverse engineering',
       });
       expect(result.cards[2]).toMatchObject({
         type: 'component',
-        title: 'Control Plane',
-        description: 'Governance and security',
+        name: 'Control Plane',
+        desc: 'Governance and security',
       });
     });
   });
@@ -126,7 +129,7 @@ component|Control Plane|Governance and security
   describe('followup lines', () => {
     it('collects followup lines into followupQuestions, not cards', () => {
       const dsl = `
-===CONTENT===
+===CARDS===
 layout:content-page
 title:Test
 section|Heading|Summary|Body
@@ -150,7 +153,7 @@ followup|Question three?
 
     it('returns undefined followupQuestions when no followup lines exist', () => {
       const dsl = `
-===CONTENT===
+===CARDS===
 layout:content-page
 title:Test
 section|Heading|Summary|Body
@@ -165,7 +168,7 @@ section|Heading|Summary|Body
   describe('semicolon body text', () => {
     it('preserves semicolons in section body as-is', () => {
       const dsl = `
-===CONTENT===
+===CARDS===
 layout:content-page
 title:Test
 section|Dev Portal|Summary|Portal: Central access;IDE: Code gen;Ops: Monitoring
@@ -178,8 +181,8 @@ section|Dev Portal|Summary|Portal: Central access;IDE: Code gen;Ops: Monitoring
     });
   });
 
-  describe('mixed legacy + content directives', () => {
-    it('parses title and subtitle alongside legacy card types', () => {
+  describe('title + subtitle alongside glass cards', () => {
+    it('parses title and subtitle alongside standard card types', () => {
       const dsl = `
 ===CARDS===
 layout:1-2
@@ -225,7 +228,7 @@ section|Heading|Summary|Body
 
     it('ignores comment lines starting with #', () => {
       const dsl = `
-===CONTENT===
+===CARDS===
 layout:content-page
 # This is a comment
 title:Test
@@ -240,7 +243,7 @@ section|Heading|Summary|Body
 
     it('handles case-insensitive sentinels', () => {
       const dsl = `
-===content===
+===cards===
 layout:content-page
 title:Case Test
 section|H|S|B
@@ -250,6 +253,24 @@ section|H|S|B
       const result = parseDSL(dsl);
       expect(result.title).toBe('Case Test');
       expect(result.cards).toHaveLength(1);
+    });
+
+    it('does NOT treat ===CONTENT=== as a start sentinel but still degrades gracefully', () => {
+      // ===CONTENT=== is no longer a sentinel. With no start sentinel found, the
+      // parser falls back to parsing the whole string; the stray ===CONTENT=== /
+      // ===END=== lines are skipped as unknown types, and the body still parses.
+      const dsl = `
+===CONTENT===
+layout:content-page
+title:Legacy Block
+section|Heading|Summary|Body
+===END===
+      `;
+
+      const result = parseDSL(dsl);
+      expect(result.title).toBe('Legacy Block');
+      expect(result.cards).toHaveLength(1);
+      expect(result.cards[0].type).toBe('section');
     });
   });
 });

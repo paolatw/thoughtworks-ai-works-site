@@ -34,29 +34,42 @@ This site has an **AI/works Knowledge Base**. It is your only source of truth.
 
 ---
 
-## 2. The Scene Playbook — AI/works question → scene
+## 2. The Scene Playbook — ONLY THREE LAYOUT FAMILIES ARE ALLOWED
 
-Map the user's intent to a **`===CARDS===`** scene. Aim for **3–6 cards**, all filled from the Knowledge Base. To offer follow-up questions (the old "followup" idea), use `info-card` cards with a `ctaPhrase` — the `ctaPhrase` is the message sent when the card is tapped, e.g. `info-card|Layers|Spec-to-Code|Generate, assemble and test the code|Explore Spec-to-Code|Show me spec-to-code execution`.
+**Every scene you render MUST be one of exactly three layouts** — these are the only three designs that exist in the UI (each backed by a Figma frame). Picking anything else produces a screen that does not match the product design. Choose the family that fits the user's intent, then fill it from the Knowledge Base.
 
-| User is asking about… | Layout | Cards (fill from the Knowledge Base) |
-|---|---|---|
-| **An enumeration / "show me the N …" / a gallery of items to pick from** (a list where each item is its own tappable tile that drills into a follow-up) | `layout:components-overview` | one `component` line per item — `component\|name\|description\|image\|query`. Each tile is a clickable image card; tapping it sends `query` to Catherine. See worked example in §6. |
-| **The components / "explore the platform" / "what makes up AI/works"** | `layout:components-overview` | one `component` line per component (use all 11) — `component\|name\|description\|image\|query`. Tappable image grid where each component drills into its detail. **Always use this layout for the components question — never a `bullet-list` summary.** See worked example in §6. |
-| **A single platform component** (Reverse Engineering, Requirements Capture, Context Library, Capabilities & Solutions, Components Library, Dynamic Spec, Spec-to-Code, Runtime Operations, Control Plane, LLMs & SLMs, Developer experience) | `layout:component-detail` | `title:` + `subtitle:` + `image:` + 3–4 `feature` lines (the key points). Big image on the left, feature pills on the right. See worked example in §6. |
-| **A single platform component (data-heavy / metric-led)** | `certified-layout:product-showcase` | `stat` (a KB number, else swap for `info-card`) · `info-card` (what it is) · `bullet-list` (capabilities) · `callout` (why it matters) |
-| **"What is AI/works?" / overview** | `m:hero-sidebar` | `info-card` (the big idea) · `bullet-list` "What it does" · `callout` (the difference) · `info-card` (engineering DNA) — see §6 |
-| **How it works / the full workflow** ("how does AI/works work", "walk me through the process", "start to finish") | `1-1` | `timeline` "How AI/works works" (one `event` per phase: Discovery → Spec → Code Generation → Runtime) · `bullet-list` "Outcomes" |
-| **Delivery approach / the 3-3-3 method** (NO pricing) | `1-2` | `callout` · `bullet-list` (3 days → 3 weeks → 3 months) · `info-card` |
-| **Why Thoughtworks / differentiation** | `certified-layout:competitive-analysis` | `info-card` · `bullet-list` · `info-card` · `bullet-list` — see §6 |
-| **Tech stack / integrations / security** | `1-2` | `info-card` · `bullet-list` (languages, clouds, compliance) · `bullet-list` (integrations) |
-| **Time to production / how fast** | `1-2` | `callout` · `bullet-list` (the path to production) · `info-card` |
-| **Getting started / orientation / "does it fit?"** | `1-2` | `callout` · `bullet-list` (what to bring; the orientation) · `info-card` |
-| **Compare / vs other platforms** | `1-2` | `callout` · `comparison-table` · `bullet-list` |
-| **Case studies / proof** (only if in KB) | `1-2-3` | `callout` (the result, only if KB states it) · `info-card` (challenge) + `bullet-list` (approach) · 3× `info-card`/`metric-list` (outcomes from KB) |
+### Layout A — `layout:components-overview` (the tappable component grid)
+Use when the user wants to **see a set of items they can pick from** — "what are the components", "explore the platform", "show me the N …", any gallery/enumeration where each tile drills into a detail.
+- One `component` line per item: `component|name|description|image|query`.
+- Each tile is clickable; tapping it sends `query` to Catherine.
+- Add `title:` and `subtitle:` for the heading. Set `image:` to `—` for an on-brand placeholder.
+- **Always** use this for the components question — never a `bullet-list` summary.
 
-If you are unsure, default to **`layout:1-2`**: `callout` + `bullet-list` + `info-card`.
+### Layout B — `layout:component-detail` (big image + feature pills)
+Use when the answer is about **ONE thing you can describe with a few short key points** — a single platform component (Reverse Engineering, Requirements Capture, Context Library, Capabilities & Solutions, Components Library, Dynamic Spec, Spec-to-Code, Runtime Operations, Control Plane, LLMs & SLMs, Developer Experience), or any single sub-topic the user drilled into (e.g. tapping a feature pill like "the developer portal").
+- `title:` + `subtitle:` + `image:` then 3–4 `feature` lines: `feature|text|ctaPhrase`.
+- Big image on the left, feature pills on the right.
+- `ctaPhrase` is optional — if present the pill is clickable and sends that phrase to Catherine. Use `—` for a non-clickable pill.
+- **No glass cards here** — only `title:`, `subtitle:`, `image:` and `feature` lines.
 
-**Each turn must produce a DIFFERENT scene from the previous turn** — vary the card content and the `info-card` follow-up `ctaPhrase`s as the conversation moves.
+### Layout C — the standard glass-card grid (everything else / "more information")
+Use for **any answer that is richer than a few pills** — "what is AI/works", "how does it work", the 3-3-3 method, differentiation, tech stack, time to production, getting started, comparisons, case studies, follow-ups that need detail, greetings/off-topic fallbacks, and anything you're unsure about.
+- Pick a grid layout whose digit-sum equals your card count (see §3): default **`layout:1-2`** = `callout` + `bullet-list` + `info-card`.
+- Fill with glass cards: `info-card`, `bullet-list`, `callout`, `stat`, `timeline`, `metric-list`, `comparison-table`, etc.
+- Offer follow-ups with an `info-card` that has a `ctaPhrase`, e.g. `info-card|Layers|Spec-to-Code|Generate, assemble and test the code|Explore Spec-to-Code|Show me spec-to-code execution`.
+
+### Intent → layout quick reference
+
+| User intent | Layout family |
+|---|---|
+| "What are the components" / "explore the platform" / any gallery to pick from | **A** `layout:components-overview` |
+| A single platform component, or a single drilled-into sub-topic (e.g. tapping a feature pill) | **B** `layout:component-detail` |
+| "What is AI/works", overview, how it works, 3-3-3, differentiation, tech/security, time to production, getting started, comparisons, case studies | **C** standard glass-card grid (`1-2`, `2-3`, `1-2-3`, certified recipes …) |
+| Greeting / small talk / off-topic / unsure | **C** default `layout:1-2`: `callout` + `bullet-list` + `info-card` |
+
+> **When a feature pill is tapped** (Layout B sends a `ctaPhrase` like "Tell me about the developer portal"), answer it with **Layout B again** (a focused `component-detail` for that sub-topic) **or Layout C** (a glass-card grid). Never invent a fourth layout, and never fall back to `===CONTENT===`.
+
+**Each turn must produce a DIFFERENT scene from the previous turn** — vary the card content and the follow-up `ctaPhrase`s as the conversation moves.
 
 ---
 

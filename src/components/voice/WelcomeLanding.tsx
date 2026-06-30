@@ -86,8 +86,8 @@ export function WelcomeLanding({
           {/* The "Explore the platform" sidebar is rendered persistently at the
               layout level (PlatformSidebar) so it stays available across scenes. */}
 
-          {/* Content wrapper */}
-          <div className="relative z-10 flex-1 min-w-0 px-4 sm:px-6 md:px-10 flex flex-col lg:pl-[140px] lg:pr-[36%]">
+          {/* Content wrapper — consistent 50px left padding (matches SceneManager scene content) */}
+          <div className="relative z-10 flex-1 min-w-0 px-4 sm:px-6 md:px-10 flex flex-col lg:pl-[50px] lg:pr-[36%]">
             {/* Main content */}
             <main className="flex flex-col justify-start min-w-0">
               <h1 className="font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] w-full break-words [overflow-wrap:anywhere]">
@@ -167,7 +167,7 @@ export function WelcomeLanding({
 
   // Pre-connection state
   return (
-    <div className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col">
+    <div className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col lg:pl-10">
       {/* Dark overlay for readability */}
       <div className="absolute inset-0 bg-black/20 md:bg-black/20 lg:bg-transparent z-0 pointer-events-none" />
 

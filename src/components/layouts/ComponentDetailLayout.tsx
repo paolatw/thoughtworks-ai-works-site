@@ -9,7 +9,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
  * Title, then two columns: a hero image on the left and, on the right, a
  * sub-heading plus a stack of "feature" pill cards (the component's key points).
  *
- * Driven by ===CONTENT=== DSL:
+ * Driven by ===CARDS=== DSL:
  *   layout:component-detail
  *   title: / subtitle: / image:
  *   feature|text|query   (one per pill; query optional → makes the pill clickable)

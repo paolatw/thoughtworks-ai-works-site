@@ -64,9 +64,10 @@ export function SceneManager() {
           when there is nothing to go back to. */}
       <BackNav className="relative z-10 pl-5 pr-4 sm:pr-6 md:pr-10 pt-3 pb-4 shrink-0" />
 
-      {/* Title area — skipped for custom layouts, which render their own title/subtitle */}
+      {/* Title area — skipped for custom layouts, which render their own title/subtitle.
+          Content below the nav keeps a consistent 50px left padding (see <main> too). */}
       {!customLayout && (currentScene?.title || currentScene?.subtitle) && (
-        <div className="relative z-10 px-6 pb-4 shrink-0">
+        <div className="relative z-10 pl-[50px] pr-6 pb-4 shrink-0">
           {currentScene?.title && (
             <h1 className="text-2xl font-bold tracking-tight font-hero">
               {currentScene.title}
@@ -80,8 +81,9 @@ export function SceneManager() {
         </div>
       )}
 
-      {/* Main content — Custom Layout, GridView, or Skeleton */}
-      <main className="relative z-10 flex-1 px-6 pb-4 overflow-auto min-h-0">
+      {/* Main content — Custom Layout, GridView, or Skeleton.
+          Keeps the same 50px left padding as the nav/title so all scene content aligns. */}
+      <main className="relative z-10 flex-1 pl-[50px] pr-6 pb-4 overflow-auto min-h-0">
         {skeletonLayout ? (
           <SceneSkeleton layout={skeletonLayout} />
         ) : customLayout && currentScene ? (
@@ -129,7 +131,7 @@ export function SceneManager() {
 
       {/* Footer */}
       {(currentScene?.footerLeft || currentScene?.footerRight) && (
-        <footer className="relative z-10 flex items-center justify-between px-6 py-3 text-xs text-white/40 shrink-0 font-data">
+        <footer className="relative z-10 flex items-center justify-between pl-[50px] pr-6 py-3 text-xs text-white/40 shrink-0 font-data">
           <span>{currentScene.footerLeft || ''}</span>
           <span>{currentScene.footerRight || ''}</span>
         </footer>
