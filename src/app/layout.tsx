@@ -7,6 +7,7 @@ import { SceneLayout } from '@/components/voice/SceneLayout';
 import { ControlBar } from '@/components/voice/ControlBar';
 import { ChatPanel } from '@/components/voice/ChatPanel';
 import { SessionTimeoutModal } from '@/components/voice/SessionTimeoutModal';
+import { PlatformSidebar } from '@/components/voice/PlatformSidebar';
 
 const agentName = 'Catherine';
 
@@ -37,6 +38,7 @@ export default function RootLayout({
             <SceneLayout>{children}</SceneLayout>
           </div>
           <ControlBar />
+          <PlatformSidebar />
           <ChatPanel />
           <SessionTimeoutModal />
         </VoiceSessionProvider>

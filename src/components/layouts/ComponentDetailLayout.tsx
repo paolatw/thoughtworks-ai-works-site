@@ -35,7 +35,8 @@ export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutP
   const features = cards.filter((c) => c.type === 'feature');
   const heroImage = resolveHeroImage(image);
 
-
+  // Note: the Back control is rendered once by SceneManager (BackNav), so this
+  // layout intentionally does NOT render its own.
 
   return (
     <div className="flex flex-col gap-6 pb-8">

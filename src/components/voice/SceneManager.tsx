@@ -3,6 +3,7 @@
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import GridView from '@/components/cards/GridView';
 import { LAYOUT_MAP } from '@/components/layouts';
+import { BackNav } from '@/components/voice/BackNav';
 import { Suspense, useCallback, useMemo } from 'react';
 
 /**
@@ -22,8 +23,6 @@ import { Suspense, useCallback, useMemo } from 'react';
 export function SceneManager() {
   const currentScene = useVoiceSessionStore((s) => s.currentScene);
   const sceneActive = useVoiceSessionStore((s) => s.sceneActive);
-  const navigateSceneBack = useVoiceSessionStore((s) => s.navigateSceneBack);
-  const sceneHistory = useVoiceSessionStore((s) => s.sceneHistory);
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
   const skeletonLayout = useVoiceSessionStore((s) => s.skeletonLayout);
 
@@ -51,48 +50,19 @@ export function SceneManager() {
   if (!sceneActive && !currentScene) return null;
   if (!currentScene && !skeletonLayout) return null;
 
-  const hasHistory = sceneHistory.length > 1;
-
   return (
     <div
       id="scene-root"
-      className="relative flex flex-col w-full h-full min-h-0 pt-16 md:pt-20 text-white lg:max-w-[68%] xl:max-w-[60%]"
+      className="relative flex flex-col w-full h-full min-h-0 pt-16 md:pt-20 lg:pl-12 text-white lg:max-w-[68%] xl:max-w-[60%]"
     >
       {/* Avatar video is rendered once, full-viewport, by BackgroundLayer (z-index -1).
           SceneManager intentionally does NOT render its own avatar layer to avoid
           the video showing twice. */}
 
-      {/* Header — badge + optional back button */}
-      <header className="relative z-10 flex items-center justify-between px-6 py-3 shrink-0">
-        <div className="flex items-center gap-3">
-          {hasHistory && (
-            <button
-              onClick={navigateSceneBack}
-              className="flex items-center gap-1 text-sm text-white/60 hover:text-white transition-colors"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-              Back
-            </button>
-          )}
-        </div>
-        {currentScene?.badge && (
-          <span className="text-xs font-medium text-white/50 tracking-wider uppercase font-data">
-            {currentScene.badge}
-          </span>
-        )}
-      </header>
+      {/* Persistent Back control — same behaviour across every layout:
+          navigates to the previous scene, or shows the "Before you go" modal
+          when there is nothing to go back to. */}
+      <BackNav className="relative z-10 pl-5 pr-4 sm:pr-6 md:pr-10 pt-3 pb-4 shrink-0" />
 
       {/* Title area — skipped for custom layouts, which render their own title/subtitle */}
       {!customLayout && (currentScene?.title || currentScene?.subtitle) && (

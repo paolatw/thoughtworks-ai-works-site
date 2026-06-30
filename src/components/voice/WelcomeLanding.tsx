@@ -3,21 +3,9 @@
 import { useState, useCallback } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ChevronLeft, ChevronRight, Mic } from 'lucide-react';
-import { BeforeYouGoModal } from './BeforeYouGoModal';
+import { BackNav } from './BackNav';
 
 const agentName = 'Catherine';
-
-const platformNavItems = [
-  { label: 'Developer experience', teleQuery: 'Show me about the developer experience' },
-  { label: 'Reverse engineering', teleQuery: 'Show me reverse engineering capabilities' },
-  { label: 'Requirement capture & Enrichment', teleQuery: 'Show me requirements capture and enrichment' },
-  { label: 'Context Library', teleQuery: 'Show me about the context library' },
-  { label: 'Capabilities & Industry Solution', teleQuery: 'Show me capabilities and industry solution library' },
-  { label: 'Components Library', teleQuery: 'Show me about the components library' },
-  { label: 'Dynamic Spec Development', teleQuery: 'Show me dynamic spec development' },
-  { label: 'Spec to code Execution', teleQuery: 'Show me spec-to-code execution' },
-  { label: 'Runtime Operations', teleQuery: 'Show me about runtime operations' },
-];
 
 interface WelcomeLandingProps {
   knowledgeBaseQuestions: string[];
@@ -65,18 +53,6 @@ export function WelcomeLanding({
   const hasScene = sceneActive || !!currentScene;
 
   const [page, setPage] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [showLeaveModal, setShowLeaveModal] = useState(false);
-
-  const leaveModal = (
-    <BeforeYouGoModal
-      open={showLeaveModal}
-      onClose={() => setShowLeaveModal(false)}
-      onLeave={() => {
-        window.location.href = 'https://www.thoughtworks.com/ai/works';
-      }}
-    />
-  );
 
   const connectedCards = defaultCards;
 
@@ -104,67 +80,14 @@ export function WelcomeLanding({
         <div className="h-16 md:h-20 shrink-0" />
 
         {/* Back link — always in the same position beneath the header */}
-        <nav className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[43px] pt-3 shrink-0">
-          <button
-            onClick={() => setShowLeaveModal(true)}
-            className="inline-flex items-center gap-2 md:gap-3.5 text-white text-base md:text-lg font-bold font-body leading-7 hover:text-white/70 transition-colors"
-          >
-            <ChevronLeft className="w-3.5 h-3.5 stroke-[3]" />
-            Back
-          </button>
-        </nav>
+        <BackNav />
 
         <div className="flex-1 flex relative min-h-0">
-          {/* Collapsed sidebar tab */}
-          {!sidebarOpen && (
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="hidden lg:flex fixed left-0 top-[140px] z-20 bg-gray-900/80 backdrop-blur-sm border border-cyan-700/30 border-l-0 rounded-r-md px-1.5 py-4 items-center cursor-pointer hover:bg-gray-800/90 transition-colors"
-            >
-              <span
-                className="font-body text-xs font-semibold text-white tracking-wide"
-                style={{ writingMode: 'vertical-lr', transform: 'rotate(180deg)' }}
-              >
-                Explore the platform &rsaquo;
-              </span>
-            </button>
-          )}
-
-          {/* Expanded sidebar */}
-          <div
-            className={`hidden lg:flex flex-col shrink-0 self-start mt-6 bg-gray-900/80 backdrop-blur-sm border-r border-cyan-700/30 rounded-r-md transition-all duration-300 ease-in-out overflow-hidden ${
-              sidebarOpen ? 'w-[220px] px-5 py-6' : 'w-0 px-0 py-0'
-            }`}
-          >
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="flex items-center gap-2 mb-5 text-white hover:text-white/70 transition-colors"
-            >
-              <span className="font-body text-base font-bold text-white leading-5 tracking-tight whitespace-nowrap">
-                Explore the platform
-              </span>
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-
-            <nav className="flex flex-col gap-1">
-              {platformNavItems.map((item) => (
-                <button
-                  key={item.label}
-                  onClick={() => tellAgent(item.teleQuery)}
-                  className="text-left font-body text-sm font-normal text-white/80 hover:text-white hover:bg-white/5 px-2 py-2 rounded transition-colors leading-snug"
-                >
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-          </div>
+          {/* The "Explore the platform" sidebar is rendered persistently at the
+              layout level (PlatformSidebar) so it stays available across scenes. */}
 
           {/* Content wrapper */}
-          <div
-            className={`relative z-10 flex-1 min-w-0 px-4 sm:px-6 md:px-10 flex flex-col transition-all duration-300 ease-in-out ${
-              sidebarOpen ? 'lg:pl-8 lg:pr-[36%]' : 'lg:pl-[140px] lg:pr-[36%]'
-            }`}
-          >
+          <div className="relative z-10 flex-1 min-w-0 px-4 sm:px-6 md:px-10 flex flex-col lg:pl-[140px] lg:pr-[36%]">
             {/* Main content */}
             <main className="flex flex-col justify-start min-w-0">
               <h1 className="font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] w-full break-words [overflow-wrap:anywhere]">
@@ -238,8 +161,6 @@ export function WelcomeLanding({
             inaccurate.
           </p>
         </footer>
-
-        {leaveModal}
       </div>
     );
   }
@@ -258,18 +179,10 @@ export function WelcomeLanding({
       </header>
 
       {/* Back link */}
-      <nav className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[43px] pt-3">
-        <button
-          onClick={() => setShowLeaveModal(true)}
-          className="inline-flex items-center gap-2 md:gap-3.5 text-white text-base md:text-lg font-bold font-body leading-7 hover:text-white/70 transition-colors"
-        >
-          <ChevronLeft className="w-3.5 h-3.5 stroke-[3]" />
-          Back
-        </button>
-      </nav>
+      <BackNav className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[43px] pt-3" />
 
       {/* Main content */}
-      <main className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[140px] flex-1">
+      <main className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[140px] lg:pl-[50px] flex-1">
         <h1
           className="animate-slide-in-left font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] max-w-[62%] sm:max-w-none"
           style={{ animationDelay: '0.15s' }}
@@ -367,8 +280,6 @@ export function WelcomeLanding({
           </div>
         </div>
       </footer>
-
-      {leaveModal}
     </div>
   );
 }
