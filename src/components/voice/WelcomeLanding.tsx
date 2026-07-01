@@ -101,7 +101,7 @@ export function WelcomeLanding({
 
               {/* Cards */}
               <div className="mt-6 sm:mt-8">
-                <div className="w-[896px] max-w-full inline-flex justify-start items-center gap-6 overflow-hidden">
+                <div className="flex justify-between items-center overflow-hidden">
                   {visibleCards.map((card, idx) => (
                     <button
                       key={`${page}-${idx}`}
@@ -127,7 +127,7 @@ export function WelcomeLanding({
 
                 {/* Navigation arrows */}
                 {connectedCards.length > visibleCount && (
-                  <div className="flex justify-end gap-2 mt-3">
+                  <div className="flex justify-end gap-2 mt-6">
                     <button
                       onClick={scrollPrev}
                       className="w-8 h-8 bg-sky-900/80 border border-cyan-700/30 flex items-center justify-center hover:bg-sky-800 transition-colors"
