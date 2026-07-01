@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ChevronLeft, ChevronRight, Mic } from 'lucide-react';
 import { BackNav } from './BackNav';
+import { PageFooter } from '@/components/shared/PageFooter';
 
 const agentName = 'Catherine';
 
@@ -148,19 +149,7 @@ export function WelcomeLanding({
         </div>
 
         {/* Footer — outside the sidebar flex so it's unaffected by sidebar state */}
-        <footer className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[140px] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
-          <AIWorksLogo />
-          <p className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50 max-w-[628px]">
-            Our assistant helps you find content about AI/works. By asking a
-            question, you acknowledge that we will process your data in accordance
-            with our{' '}
-            <span className="underline">Privacy Policy</span>, and consent to
-            de-identified tracking of your conversation to help us improve the
-            experience. Please close this page if you don&apos;t agree to these
-            conditions. While we strive for accuracy, AI responses may be
-            inaccurate.
-          </p>
-        </footer>
+        <PageFooter variant="minimal" />
       </div>
     );
   }
@@ -235,51 +224,7 @@ export function WelcomeLanding({
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 px-4 sm:px-6 md:px-10 lg:pl-[50px] lg:pr-[144px] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-6 shrink-0">
-        <AIWorksLogo />
-
-        <p className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50 max-w-[859px]">
-          Our assistant helps you find content about AI/works. By asking a
-          question, you acknowledge that we will process your data in accordance
-          with our{' '}
-          <span className="underline">Privacy Policy</span>, and consent to
-          de-identified tracking of your conversation to help us improve the
-          experience. Please close this page if you don&apos;t agree to these
-          conditions. While we strive for accuracy, AI responses may be
-          inaccurate.
-        </p>
-
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-start gap-3 sm:gap-4">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 lg:w-[836px]">
-            {[
-              'Privacy Policy',
-              'Modern slavery statement',
-              'Code of conduct',
-              'Integrity helpline',
-              'Speakup Policy',
-              'Sustainable procurement policy',
-            ].map((label) => (
-              <span
-                key={label}
-                className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white"
-              >
-                {label}
-              </span>
-            ))}
-          </div>
-          <div className="flex items-start gap-2.5">
-            <span className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white">
-              Powered by Mobeus
-            </span>
-            <span className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white">
-              |
-            </span>
-            <span className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white">
-              &copy; 2025 Thoughtworks, Inc.
-            </span>
-          </div>
-        </div>
-      </footer>
+      <PageFooter />
     </div>
   );
 }
@@ -290,16 +235,6 @@ function ThoughtworksLogo() {
       src="/thoughtworks_logo.svg"
       alt="Thoughtworks"
       className="h-6 sm:h-8 w-auto"
-    />
-  );
-}
-
-function AIWorksLogo() {
-  return (
-    <img
-      src="/aiworks_logo.png"
-      alt="AI/works — Agentic Development Platform"
-      className="w-20 h-8 sm:w-24 sm:h-10 object-contain"
     />
   );
 }
