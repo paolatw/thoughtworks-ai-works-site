@@ -1,5 +1,16 @@
 'use client';
 
+// OneTrust attaches its API to window once the CMP script loads. Reopening the
+// preference center is done via OneTrust.ToggleInfoDisplay() — this is how the
+// "Cookie Settings" footer link works.
+declare global {
+  interface Window {
+    OneTrust?: {
+      ToggleInfoDisplay: () => void;
+    };
+  }
+}
+
 const FOOTER_LINKS = [
   'Privacy Policy',
   'Modern slavery statement',
@@ -8,6 +19,11 @@ const FOOTER_LINKS = [
   'Speakup Policy',
   'Sustainable procurement policy',
 ];
+
+function openCookieSettings() {
+  window.OneTrust?.ToggleInfoDisplay();
+}
+
 
 function AIWorksLogo() {
   return (
@@ -21,7 +37,7 @@ function AIWorksLogo() {
 
 export function PageFooter() {
   return (
-    <footer className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[60px] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
+    <footer className="relative z-10 px-4 sm:px-6 md:px-10 lg:pl-[50px] lg:pr-[60px] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
       <AIWorksLogo />
       <p className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50 max-w-[628px]">
         Our assistant helps you find content about AI/works. By asking a
@@ -44,7 +60,16 @@ export function PageFooter() {
               {label}
             </span>
           ))}
+          {/* Reopens the OneTrust preference center */}
+          <button
+            type="button"
+            onClick={openCookieSettings}
+            className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white underline hover:opacity-80 cursor-pointer"
+          >
+            Cookie Settings
+          </button>
         </div>
+
         <div className="flex items-start gap-2.5">
           <span className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white">
             Powered by Mobeus

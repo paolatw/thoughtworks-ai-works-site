@@ -235,7 +235,7 @@ export function WelcomeLanding({
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[144px] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-6 shrink-0">
+      <footer className="relative z-10 px-4 sm:px-6 md:px-10 lg:pl-[50px] lg:pr-[144px] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-6 shrink-0">
         <AIWorksLogo />
 
         <p className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50 max-w-[859px]">
