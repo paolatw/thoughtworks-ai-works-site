@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ChevronLeft, ChevronRight, Mic } from 'lucide-react';
 import { BackNav } from './BackNav';
@@ -48,6 +48,7 @@ export function WelcomeLanding({
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
   const sceneActive = useVoiceSessionStore((s) => s.sceneActive);
   const currentScene = useVoiceSessionStore((s) => s.currentScene);
+  const isPlatformSidebarOpen = useVoiceSessionStore((s) => s.isPlatformSidebarOpen);
   const isConnecting = sessionState === 'connecting';
   const isConnected = sessionState === 'connected';
   const hasVideo = isConnected && !!avatarVideoTrack;
@@ -57,10 +58,17 @@ export function WelcomeLanding({
 
   const connectedCards = defaultCards;
 
-  const visibleCount = 3;
+  // Show fewer cards when the "Explore the platform" sidebar is open so the
+  // narrower content area keeps its spacing (3 cards → 2 cards).
+  const visibleCount = isPlatformSidebarOpen ? 2 : 3;
   const maxPage = Math.max(0, Math.ceil(connectedCards.length / visibleCount) - 1);
   const startIdx = page * visibleCount;
   const visibleCards = connectedCards.slice(startIdx, startIdx + visibleCount);
+
+  // Keep the current page in range when visibleCount changes (sidebar toggled).
+  useEffect(() => {
+    setPage((p) => Math.min(p, maxPage));
+  }, [maxPage]);
 
   const scrollPrev = useCallback(() => {
     setPage((p) => (p > 0 ? p - 1 : maxPage));
@@ -87,10 +95,19 @@ export function WelcomeLanding({
           {/* The "Explore the platform" sidebar is rendered persistently at the
               layout level (PlatformSidebar) so it stays available across scenes. */}
 
-          {/* Content wrapper — consistent 50px left padding (matches SceneManager scene content) */}
-          <div className="relative z-10 flex-1 min-w-0 px-4 sm:px-6 md:px-10 flex flex-col lg:pl-[50px] lg:pr-[36%]">
-            {/* Main content */}
-            <main className="flex flex-col justify-start min-w-0">
+          {/* Content wrapper — consistent 50px left padding (matches SceneManager scene content).
+              When the "Explore the platform" sidebar is open, shift the content right so the
+              two don't overlap (sidebar is 220px wide + gap). */}
+          <div
+            className={`relative z-10 flex-1 min-w-0 px-4 sm:px-6 md:px-10 flex flex-col transition-[padding] duration-500 ease-out ${
+              isPlatformSidebarOpen ? 'lg:pl-[270px]' : 'lg:pl-[50px]'
+            }`}
+          >
+            {/* Main content — width is constrained here (not via the wrapper's
+                right padding) so that when the chat opens, only #scene-root's
+                max-width squeezes. Animating a percentage right-padding against
+                the shrinking #scene-root caused a transient narrowing glitch. */}
+            <main className="flex flex-col justify-start min-w-0 w-full lg:max-w-[1000px]">
               <h1 className="font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] w-full break-words [overflow-wrap:anywhere]">
                 Ask me anything about AI/works&trade;
               </h1>
@@ -99,9 +116,11 @@ export function WelcomeLanding({
                 Or pick a question below to get started.
               </p>
 
-              {/* Cards */}
-              <div className="mt-6 sm:mt-8">
-                <div className="flex justify-between items-center overflow-hidden">
+              {/* Cards — fixed max width so the row/arrows keep a constant size
+                  and spacing regardless of the chat panel opening/closing (which
+                  changes the wrapper's right padding). Prevents a reflow glitch. */}
+              <div className="mt-6 sm:mt-8 w-full lg:max-w-[1000px]">
+                <div className="flex justify-start items-center gap-6 overflow-hidden">
                   {visibleCards.map((card, idx) => (
                     <button
                       key={`${page}-${idx}`}

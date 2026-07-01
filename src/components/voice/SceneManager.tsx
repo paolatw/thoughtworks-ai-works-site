@@ -30,6 +30,7 @@ export function SceneManager() {
   const sceneActive = useVoiceSessionStore((s) => s.sceneActive);
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
   const skeletonLayout = useVoiceSessionStore((s) => s.skeletonLayout);
+  const isPlatformSidebarOpen = useVoiceSessionStore((s) => s.isPlatformSidebarOpen);
 
 
   const handleAction = useCallback(
@@ -69,7 +70,9 @@ export function SceneManager() {
   return (
     <div
       id="scene-root"
-      className="relative flex flex-col w-full h-full min-h-0 pt-16 md:pt-20 lg:pl-12 text-white lg:max-w-[68%] xl:max-w-[60%]"
+      className={`relative flex flex-col w-full h-full min-h-0 pt-16 md:pt-20 text-white lg:max-w-[68%] xl:max-w-[60%] transition-all duration-300 ease-in-out ${
+        isPlatformSidebarOpen ? 'lg:pl-[240px]' : 'lg:pl-12'
+      }`}
     >
       {/* Avatar video is rendered once, full-viewport, by BackgroundLayer (z-index -1).
           SceneManager intentionally does NOT render its own avatar layer to avoid

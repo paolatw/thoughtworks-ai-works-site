@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 
@@ -27,7 +26,8 @@ const platformNavItems = [
 export function PlatformSidebar() {
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
-  const [open, setOpen] = useState(false);
+  const open = useVoiceSessionStore((s) => s.isPlatformSidebarOpen);
+  const setOpen = useVoiceSessionStore((s) => s.setPlatformSidebarOpen);
 
   // Only available once connected (mirrors the rest of the session chrome).
   if (sessionState !== 'connected') return null;

@@ -134,6 +134,9 @@ interface VoiceSessionState {
   // Chat panel state
   isChatPanelOpen: boolean;
 
+  // "Explore the platform" sidebar state
+  isPlatformSidebarOpen: boolean;
+
   // Theme
   theme: 'light' | 'dark';
 
@@ -153,6 +156,7 @@ interface VoiceSessionState {
   setAvatarVideoReady: (ready: boolean) => void;
   sendTextMessage: (text: string) => Promise<void>;
   toggleChatPanel: () => void;
+  setPlatformSidebarOpen: (open: boolean) => void;
   setOverlayExpanded: (expanded: boolean) => void;
   setOverlayVisible: (visible: boolean) => void;
   clearTranscripts: () => void;
@@ -231,6 +235,9 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   // Chat panel
   isChatPanelOpen: false,
+
+  // "Explore the platform" sidebar
+  isPlatformSidebarOpen: false,
 
   // Theme
   theme: 'dark',
@@ -776,6 +783,9 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       document.body.classList.remove('chat-squeezed');
     }
   },
+
+  // "Explore the platform" sidebar toggle
+  setPlatformSidebarOpen: (open) => set({ isPlatformSidebarOpen: open }),
 
   // Overlay controls (legacy)
   setOverlayExpanded: (expanded) => set({ isOverlayExpanded: expanded }),
