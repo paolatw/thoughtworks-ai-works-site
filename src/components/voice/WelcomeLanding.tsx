@@ -58,9 +58,9 @@ export function WelcomeLanding({
 
   const connectedCards = defaultCards;
 
-  // Show fewer cards when the "Explore the platform" sidebar is open so the
-  // narrower content area keeps its spacing (3 cards → 2 cards).
-  const visibleCount = isPlatformSidebarOpen ? 2 : 3;
+  // Always show 3 cards regardless of whether the "Explore the platform"
+  // sidebar is open.
+  const visibleCount = 3;
   const maxPage = Math.max(0, Math.ceil(connectedCards.length / visibleCount) - 1);
   const startIdx = page * visibleCount;
   const visibleCards = connectedCards.slice(startIdx, startIdx + visibleCount);
@@ -100,7 +100,7 @@ export function WelcomeLanding({
               two don't overlap (sidebar is 220px wide + gap). */}
           <div
             className={`relative z-10 flex-1 min-w-0 px-4 sm:px-6 md:px-10 flex flex-col transition-[padding] duration-500 ease-out ${
-              isPlatformSidebarOpen ? 'lg:pl-[270px]' : 'lg:pl-[50px]'
+              isPlatformSidebarOpen ? 'lg:pl-[270px]' : 'lg:pl-[80px]'
             }`}
           >
             {/* Main content — width is constrained here (not via the wrapper's

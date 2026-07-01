@@ -51,7 +51,7 @@ export function PlatformSidebar() {
 
       {/* Expanded panel */}
       <div
-        className={`hidden lg:flex flex-col fixed left-0 top-[120px] z-[70] bg-gray-900/90 backdrop-blur-sm border border-cyan-700/30 border-l-0 rounded-r-md transition-all duration-300 ease-in-out overflow-hidden ${
+        className={`hidden lg:flex flex-col fixed left-0 top-[140px] z-[70] bg-gray-900/90 backdrop-blur-sm border border-cyan-700/30 border-l-0 rounded-r-md transition-all duration-300 ease-in-out overflow-hidden ${
           open ? 'w-[220px] px-5 py-6 opacity-100' : 'w-0 px-0 py-0 opacity-0 pointer-events-none'
         }`}
       >
