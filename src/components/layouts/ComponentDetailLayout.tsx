@@ -12,7 +12,8 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
  * Driven by ===CARDS=== DSL:
  *   layout:component-detail
  *   title: / subtitle: / image:
- *   feature|text|query   (one per pill; query optional → makes the pill clickable)
+ *   feature|text|query   (one per pill; every pill is clickable — query optional,
+ *                         falls back to the pill's text as the agent message)
  */
 
 const DEFAULT_HERO = '/components/hero.jpg';
@@ -63,26 +64,21 @@ export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutP
           )}
           <div className="flex flex-col gap-3">
             {features.map((f, i) => {
-              const base =
-                'text-left border border-cyan-800/40 bg-[#0c2d3d]/50 px-5 py-4 transition-colors duration-200 animate-fade-in';
-              const content = (
-                <span className="font-body text-base md:text-lg font-medium text-white leading-snug">
-                  {f.text}
-                </span>
-              );
-              return f.query ? (
+              // Every feature pill is clickable so it always continues the
+              // conversation. Prefer the explicit query when present, otherwise
+              // fall back to the pill's own text as the message to the agent.
+              const message = f.query || f.text;
+              return (
                 <button
                   key={i}
-                  onClick={() => sendTextMessage(f.query!)}
-                  className={`${base} hover:border-cyan-400/60 hover:bg-[#0f3a4e]/60`}
+                  onClick={() => sendTextMessage(message)}
+                  className="text-left border border-cyan-800/40 bg-[#0c2d3d]/50 px-5 py-4 transition-colors duration-200 animate-fade-in hover:border-cyan-400/60 hover:bg-[#0f3a4e]/60"
                   style={{ animationDelay: `${i * 60}ms` }}
                 >
-                  {content}
+                  <span className="font-body text-base md:text-lg font-medium text-white leading-snug">
+                    {f.text}
+                  </span>
                 </button>
-              ) : (
-                <div key={i} className={base} style={{ animationDelay: `${i * 60}ms` }}>
-                  {content}
-                </div>
               );
             })}
           </div>
