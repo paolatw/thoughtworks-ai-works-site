@@ -1,16 +1,5 @@
 'use client';
 
-// OneTrust attaches its API to window once the CMP script loads. Reopening the
-// preference center is done via OneTrust.ToggleInfoDisplay() — this is how the
-// "Cookie Settings" footer link works.
-declare global {
-  interface Window {
-    OneTrust?: {
-      ToggleInfoDisplay: () => void;
-    };
-  }
-}
-
 const FOOTER_LINKS = [
   'Privacy Policy',
   'Modern slavery statement',
@@ -20,11 +9,8 @@ const FOOTER_LINKS = [
   'Sustainable procurement policy',
 ];
 
-function openCookieSettings() {
-  window.OneTrust?.ToggleInfoDisplay();
-}
-
 function AIWorksLogo() {
+
   return (
     <img
       src="/aiworks_logo.png"
@@ -66,18 +52,8 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
 
       {variant === 'full' && (
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-start gap-3 sm:gap-4">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 lg:w-[836px]">
-            {/* Reopens the OneTrust preference center */}
-            <button
-              type="button"
-              onClick={openCookieSettings}
-              className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white underline hover:opacity-80 cursor-pointer"
-            >
-              Cookie Settings
-            </button>
-          </div>
-
           <div className="flex items-start gap-2.5">
+
             <span className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white">
               Powered by Mobeus
             </span>

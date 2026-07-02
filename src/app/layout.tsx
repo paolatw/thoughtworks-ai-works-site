@@ -11,19 +11,11 @@ import { PlatformSidebar } from '@/components/voice/PlatformSidebar';
 
 const agentName = 'Catherine';
 
-// OneTrust CMP domain-script UUID. All banner content, cookie categories, and
-// geolocation rules are managed in the OneTrust admin console keyed to this UUID —
-// not in this codebase. Test vs. production environments use different IDs, so this
-// is configurable via env (falls back to the known site UUID).
-const oneTrustDomainScript =
-  process.env.NEXT_PUBLIC_ONETRUST_DOMAIN_SCRIPT ??
-  '0672e960-ebfc-4d35-9282-95d501a3a4c1';
-
-
 export const metadata: Metadata = {
   title: agentName,
   description: `Talk to ${agentName} - powered by Mobeus`,
 };
+
 
 export default function RootLayout({
   children,
@@ -49,20 +41,11 @@ export default function RootLayout({
           data-document-language="true"
           type="text/javascript"
           charSet="UTF-8"
-          data-domain-script={oneTrustDomainScript}
-
+          data-domain-script="0672e960-ebfc-4d35-9282-95d501a3a4c1"
         />
-        {/*
-          OneTrust invokes OptanonWrapper() after the banner loads and whenever
-          consent changes. Use it to gate analytics/marketing based on the user's
-          active consent groups (window.OnetrustActiveGroups) or
-          OneTrust.OnConsentChanged(...).
-        */}
-        <Script id="onetrust-optanon-wrapper" strategy="beforeInteractive">
-          {`function OptanonWrapper() {}`}
-        </Script>
 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
+
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap"
