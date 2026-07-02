@@ -11,7 +11,8 @@ import { PromptCarousel } from '@/components/cards/PromptCarousel';
  * hero image (left) with one or more text sections — each a heading, summary,
  * and bulleted body (semicolons in the body become bullet points). Beneath it,
  * an "Ask another question" carousel surfaces the follow-up questions; each card
- * calls tellAgent so a tap continues the conversation.
+ * sends the question over the chat transport so a tap continues the conversation
+ * and reliably interrupts the avatar's current speech.
  *
  * Driven by ===CONTENT=== DSL:
  *   layout:content-page
@@ -28,7 +29,10 @@ export function ContentPageLayout({
   image,
   followupQuestions,
 }: LayoutProps) {
-  const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
+  // Use the same transport as the chat input / ComponentDetailLayout (LiveKit
+  // "lk.chat" topic). This reliably interrupts the avatar's current speech and
+  // continues the conversation; tellAgent's custom RPC does not reliably stop it.
+  const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const sections = cards.filter((c) => c.type === 'section');
   const followups = followupQuestions ?? [];
   // image:— resolves to undefined in the parser; pair sections with an on-brand
@@ -117,7 +121,7 @@ export function ContentPageLayout({
             </p>
           </div>
           <div className="h-[150px]">
-            <PromptCarousel questions={followups} onSelect={(q) => tellAgent(q)} />
+            <PromptCarousel questions={followups} onSelect={(q) => sendTextMessage(q)} />
           </div>
         </div>
       )}
