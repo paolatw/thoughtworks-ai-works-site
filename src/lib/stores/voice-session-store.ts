@@ -1247,33 +1247,6 @@ function setupRoomEventListeners(
     });
   });
 
-  // DIAGNOSTIC: log every inbound data message (before any topic gate) so we can
-  // see whether scene data is arriving at all, and under which topic. If you only
-  // ever see other topics (or nothing) here but never 'ui-engine:scene', the issue
-  // is upstream — the ShowLLM visual agent isn't publishing, or uses a different
-  // topic name — not the front-end listener below.
-  room.on(RoomEvent.DataReceived, (payload: Uint8Array, participant: RemoteParticipant | undefined, _kind: unknown, topic: string | undefined) => {
-    let decoded: unknown = '<unparseable>';
-    try {
-      decoded = JSON.parse(new TextDecoder().decode(payload));
-    } catch {
-      try { decoded = new TextDecoder().decode(payload); } catch {}
-    }
-    // For tool-activity, surface the tool name so we can see whether the agent
-    // is ever calling `scene_viewer` (which is what should publish ui-engine:scene).
-    const toolName =
-      decoded && typeof decoded === 'object' && 'tool' in (decoded as Record<string, unknown>)
-        ? (decoded as Record<string, unknown>).tool
-        : undefined;
-    console.log(
-      'DataReceived [ANY topic]:', topic,
-      'from', participant?.identity ?? 'unknown',
-      toolName ? `| tool=${String(toolName)}` : '',
-      decoded,
-    );
-  });
-
-
   // DataReceived: handle UI Engine scene data (skeleton + full scene)
   room.on(RoomEvent.DataReceived, (payload: Uint8Array, participant: RemoteParticipant | undefined, kind: unknown, topic: string | undefined) => {
     if (topic !== 'ui-engine:scene') return;
@@ -1281,7 +1254,6 @@ function setupRoomEventListeners(
 
     try {
       const message = JSON.parse(new TextDecoder().decode(payload));
-      console.log('DataReceived [ui-engine:scene]:', message.type, message);
       logDataChannel('ui-engine:scene', message);
 
       if (message.type === 'skeleton') {
@@ -1343,7 +1315,6 @@ function setupRoomEventListeners(
     if (topic !== 'tool-activity') return;
     try {
       const event = JSON.parse(new TextDecoder().decode(payload));
-      console.log('DataReceived [tool-activity]:', event);
       logDataChannel('tool-activity', event);
       const entry: TranscriptEntry = {
         id: `tool-${event.source}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
