@@ -175,7 +175,7 @@ export function WelcomeLanding({
 
   // Pre-connection state
   return (
-    <div className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col lg:pl-10">
+    <div className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col">
       {/* Dark overlay for readability */}
       <div className="absolute inset-0 bg-black/20 md:bg-black/20 lg:bg-transparent z-0 pointer-events-none" />
 

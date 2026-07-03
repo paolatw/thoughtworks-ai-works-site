@@ -116,9 +116,9 @@ export function ControlBar() {
   if (isConnected) {
     return (
       <header
-        className={`fixed top-0 left-0 right-0 ${zIndex} h-16 md:h-20 bg-transparent border-b border-cyan-800 overflow-hidden`}
+        className={`fixed top-0 left-0 right-0 ${zIndex} h-16 md:h-20 bg-transparent border-b border-cyan-800`}
       >
-        <div className="h-full px-4 sm:px-6 md:px-10 flex items-center justify-between">
+        <div className="h-full px-4 sm:px-6 md:px-10 flex items-center justify-between overflow-hidden">
           <img
             src="/thoughtworks_logo.svg"
             alt="Thoughtworks"
