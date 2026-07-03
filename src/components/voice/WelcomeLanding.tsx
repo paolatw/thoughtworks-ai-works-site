@@ -146,18 +146,18 @@ export function WelcomeLanding({
 
                 {/* Navigation arrows */}
                 {connectedCards.length > visibleCount && (
-                  <div className="flex justify-end gap-2 mt-6">
+                  <div className="flex justify-end gap-4 mt-6">
                     <button
                       onClick={scrollPrev}
-                      className="w-8 h-8 bg-sky-900/80 border border-cyan-700/30 flex items-center justify-center hover:bg-sky-800 transition-colors"
+                      className="w-8 h-8 flex items-center justify-center text-white hover:opacity-60 transition-opacity"
                     >
-                      <ChevronLeft className="w-4 h-4 text-white" />
+                      <ChevronLeft className="w-8 h-8 stroke-[2]" />
                     </button>
                     <button
                       onClick={scrollNext}
-                      className="w-8 h-8 bg-sky-900/80 border border-cyan-700/30 flex items-center justify-center hover:bg-sky-800 transition-colors"
+                      className="w-8 h-8 flex items-center justify-center text-white hover:opacity-60 transition-opacity"
                     >
-                      <ChevronRight className="w-4 h-4 text-white" />
+                      <ChevronRight className="w-8 h-8 stroke-[2]" />
                     </button>
                   </div>
                 )}
