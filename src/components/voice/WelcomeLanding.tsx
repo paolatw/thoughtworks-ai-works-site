@@ -176,9 +176,6 @@ export function WelcomeLanding({
   // Pre-connection state
   return (
     <div className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col">
-      {/* Dark overlay for readability */}
-      <div className="absolute inset-0 bg-black/20 md:bg-black/20 lg:bg-transparent z-0 pointer-events-none" />
-
       {/* Header bar */}
       <header className="relative z-10 h-16 md:h-20 bg-transparent border-b border-cyan-800 shrink-0">
         <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
