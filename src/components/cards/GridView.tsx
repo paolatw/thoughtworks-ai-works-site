@@ -548,7 +548,7 @@ export const GridView: React.FC<GridViewProps> = ({
         });
         return (
             <div
-                className="flex-1 grid gap-3 md:gap-4 min-h-0"
+                className="flex-1 grid gap-[var(--grid-gutter)] min-h-0"
                 style={{
                     gridTemplateColumns: cols.map(() => '1fr').join(' '),
                     gridTemplateRows: '1fr',
@@ -556,7 +556,7 @@ export const GridView: React.FC<GridViewProps> = ({
                 }}
             >
                 {colGroups.map((colCards, colIdx) => (
-                    <div key={colIdx} className="flex flex-col gap-3 md:gap-4 min-h-0 h-full">
+                    <div key={colIdx} className="flex flex-col gap-[var(--grid-gutter)] min-h-0 h-full">
                         {colCards.map((card, ci) => {
                             const seqIndex = globalIndex++;
                             return (
@@ -587,7 +587,7 @@ export const GridView: React.FC<GridViewProps> = ({
                     gridTemplateAreas: mosaicTemplate.areas,
                     gridTemplateColumns: mosaicTemplate.columns,
                     gridTemplateRows: mosaicTemplate.rowsDef,
-                    gap: 'clamp(0.75rem, 1vw, 1rem)',
+                    gap: 'var(--grid-gutter)',
                     height: '100%',
                 }}
             >
@@ -612,7 +612,7 @@ export const GridView: React.FC<GridViewProps> = ({
     const renderRowLayout = () => {
         if (isHybrid) {
             return (
-                <div className="flex-1 flex flex-col gap-3 md:gap-4 min-h-0">
+                <div className="flex-1 flex flex-col gap-[var(--grid-gutter)] min-h-0">
                     {(() => {
                         let cardIndex = 0;
                         let globalIndex = 0;
@@ -646,7 +646,7 @@ export const GridView: React.FC<GridViewProps> = ({
                                     : `${rowWeight} 1 0%`;
 
                             return (
-                                <div key={rowIndex} className={`grid ${colCls} gap-3 md:gap-4 min-h-0`}
+                                <div key={rowIndex} className={`grid ${colCls} gap-[var(--grid-gutter)] min-h-0`}
                                     style={{ flex: flexStyle }}>
                                     {rowCards.map((card, ci) => {
                                         const useFullSpan = card.span === 'full' && rowCards.length === 1;
@@ -669,7 +669,7 @@ export const GridView: React.FC<GridViewProps> = ({
         }
         // Simple grid layout
         return (
-            <div className={`grid ${gridClass} gap-3 md:gap-4 flex-1 min-h-0`}
+            <div className={`grid ${gridClass} gap-[var(--grid-gutter)] flex-1 min-h-0`}
                 style={{ gridAutoRows: '1fr', alignItems: 'stretch' }}>
                 {displayCards.map((card, i) => (
                     <div
@@ -690,11 +690,11 @@ export const GridView: React.FC<GridViewProps> = ({
             footerRight={footerRight || ""}
             onLogoClick={onLogoClick}
         >
-            <div className="relative grid-container flex flex-col h-full gap-3 md:gap-4">
+            <div className="relative grid-container flex flex-col h-full gap-[var(--grid-gutter)]">
 
                 {/* ── Nav-pending skeleton overlay ── */}
                 <div
-                    className="nav-skeleton-overlay absolute inset-0 z-20 flex flex-col gap-3 md:gap-4"
+                    className="nav-skeleton-overlay absolute inset-0 z-20 flex flex-col gap-[var(--grid-gutter)]"
                     style={{ pointerEvents: 'none' }}
                 >
                     {isHybrid ? (
@@ -708,7 +708,7 @@ export const GridView: React.FC<GridViewProps> = ({
                             );
                             if (rowCards.length === 0) return null;
                             return (
-                                <div key={rowIndex} className={`grid ${colCls} gap-3 md:gap-4 min-h-0 flex-1`}>
+                                <div key={rowIndex} className={`grid ${colCls} gap-[var(--grid-gutter)] min-h-0 flex-1`}>
                                     {rowCards.map((card, ci) => (
                                         <div key={`${card.type}-${ci}`} className="min-h-0 h-full">
                                             <CardSkeleton delay={(rowIndex * 3 + ci) * 40} />
@@ -718,7 +718,7 @@ export const GridView: React.FC<GridViewProps> = ({
                             );
                         })
                     ) : (
-                        <div className={`grid ${gridClass} gap-3 md:gap-4 flex-1 min-h-0`}
+                        <div className={`grid ${gridClass} gap-[var(--grid-gutter)] flex-1 min-h-0`}
                             style={{ gridAutoRows: '1fr', alignItems: 'stretch' }}>
                             {displayCards.map((card, i) => (
                                 <div key={`${card.type}-${i}`} className={`min-h-0 h-full ${card.span === 'full' ? 'col-span-full' : ''}`}>
@@ -730,7 +730,7 @@ export const GridView: React.FC<GridViewProps> = ({
                 </div>
 
                 {showSkeleton ? (
-                    <div className={`grid ${gridClass} gap-3 md:gap-4 flex-1 min-h-0`}
+                    <div className={`grid ${gridClass} gap-[var(--grid-gutter)] flex-1 min-h-0`}
                         style={{ gridAutoRows: '1fr', alignItems: 'stretch' }}>
                         {displayCards.map((card, i) => (
                             <div key={`${card.type}-${i}`} className={`min-h-0 h-full ${card.span === 'full' ? 'col-span-full' : ''}`}>

@@ -47,7 +47,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutP
         </h1>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-[var(--grid-gutter)] items-start">
         {/* Hero image */}
         <div className="relative w-full overflow-hidden border border-cyan-800/40 bg-cyan-950/50 aspect-[4/3] lg:aspect-square">
           <img

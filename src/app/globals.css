@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @theme inline {
+  /* ── Custom breakpoints (Figma grid spec) ── */
+  --breakpoint-3xl: 1800px;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -116,6 +119,34 @@ body {
 }
 @media (max-width: 1279px) {
   :root { --glass-chat-width: 100vw; }
+}
+
+/* ── Figma Grid System ── */
+:root {
+  --grid-columns: 4;
+  --grid-margin: 16px;
+  --grid-gutter: 16px;
+}
+@media (min-width: 768px) {
+  :root {
+    --grid-columns: 8;
+    --grid-margin: 32px;
+    --grid-gutter: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --grid-columns: 12;
+    --grid-margin: 60px;
+    --grid-gutter: 24px;
+  }
+}
+@media (min-width: 1800px) {
+  :root {
+    --grid-columns: 12;
+    --grid-margin: 160px;
+    --grid-gutter: 24px;
+  }
 }
 
 /* ── Desktop Overflow Lock ── */
