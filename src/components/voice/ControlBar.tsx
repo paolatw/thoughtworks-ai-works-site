@@ -118,7 +118,7 @@ export function ControlBar() {
       <header
         className={`fixed top-0 left-0 right-0 ${zIndex} h-16 md:h-20 bg-transparent border-b border-cyan-800`}
       >
-        <div className="h-full px-4 sm:px-6 md:px-10 flex items-center justify-between overflow-hidden">
+        <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
           <img
             src="/thoughtworks_logo.svg"
             alt="Thoughtworks"

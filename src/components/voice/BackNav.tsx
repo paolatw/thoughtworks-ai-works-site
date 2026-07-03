@@ -14,7 +14,7 @@ interface BackNavProps {
 }
 
 const DEFAULT_NAV_CLASS =
-  'relative z-10 px-4 sm:px-6 md:px-10 lg:px-[43px] pt-3 shrink-0';
+  'relative z-10 px-[var(--grid-margin)] pt-3 shrink-0';
 
 /**
  * BackNav — the single, consistent Back control for the whole experience.

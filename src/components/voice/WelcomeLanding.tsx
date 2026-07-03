@@ -176,15 +176,19 @@ export function WelcomeLanding({
   // Pre-connection state
   return (
     <div className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col">
-      {/* Header bar */}
-      <header className="relative z-10 h-16 md:h-20 bg-transparent border-b border-cyan-800 shrink-0">
-        <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
-          <ThoughtworksLogo />
-        </div>
-      </header>
+      {/* Header bar — hidden once connected because ControlBar takes over the fixed header */}
+      {isConnected ? (
+        <div className="h-16 md:h-20 shrink-0" />
+      ) : (
+        <header className="relative z-10 h-16 md:h-20 bg-transparent border-b border-cyan-800 shrink-0">
+          <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
+            <ThoughtworksLogo />
+          </div>
+        </header>
+      )}
 
       {/* Back link */}
-      <BackNav className="relative z-10 px-[var(--grid-margin)] pt-3" />
+      <BackNav />
 
       {/* Main content */}
       <main className="relative z-10 px-[var(--grid-margin)] flex-1">
