@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 
 const platformNavItems = [
@@ -38,20 +38,20 @@ export function PlatformSidebar() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="hidden lg:flex fixed left-0 top-[140px] z-[70] bg-gray-900/80 backdrop-blur-sm border border-cyan-700/30 border-l-0 rounded-r-md px-1.5 py-4 items-center cursor-pointer hover:bg-gray-800/90 transition-colors"
+          className="hidden lg:flex fixed left-0 top-[140px] z-[70] bg-[#002a36] rounded-br-[6px] rounded-tr-[6px] px-[10px] py-[16px] flex-col items-end gap-[8px] cursor-pointer hover:bg-[#003347] transition-colors"
         >
-          <span
-            className="font-body text-xs font-semibold text-white tracking-wide"
-            style={{ writingMode: 'vertical-lr', transform: 'rotate(180deg)' }}
-          >
-            Explore the platform &rsaquo;
-          </span>
+          <ChevronRight className="shrink-0 text-white" style={{ width: '8.4px', height: '14px', strokeWidth: 2.5 }} />
+          <div className="flex h-[183px] items-center justify-center w-[18px]">
+            <span className="font-body font-bold text-[18px] text-white tracking-[0.198px] whitespace-nowrap -rotate-90">
+              Explore the platform
+            </span>
+          </div>
         </button>
       )}
 
       {/* Expanded panel */}
       <div
-        className={`hidden lg:flex flex-col fixed left-0 top-[140px] z-[70] bg-gray-900/90 backdrop-blur-sm border border-cyan-700/30 border-l-0 rounded-r-md transition-all duration-300 ease-in-out overflow-hidden ${
+        className={`hidden lg:flex flex-col fixed left-0 top-[140px] z-[70] bg-[#002a36] rounded-br-[6px] rounded-tr-[6px] transition-all duration-300 ease-in-out overflow-hidden ${
           open ? 'w-[220px] px-5 py-6 opacity-100' : 'w-0 px-0 py-0 opacity-0 pointer-events-none'
         }`}
       >

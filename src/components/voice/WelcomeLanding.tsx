@@ -125,19 +125,15 @@ export function WelcomeLanding({
                     <button
                       key={`${page}-${idx}`}
                       onClick={() => tellAgent(card.actionPhrase)}
-                      className="relative w-56 sm:w-80 shrink-0 h-32 px-5 py-6 inline-flex flex-col justify-center items-start gap-2.5 overflow-hidden bg-cyan-950 animate-fade-in"
-
+                      className="relative shrink-0 w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start overflow-hidden bg-[#003d4f] animate-fade-in"
                     >
-                      <div className="absolute inset-0 bg-gradient-to-l from-black/30 to-black/10" />
-                      <div className="relative w-full inline-flex justify-start items-center gap-4">
-                        <div className="flex-1 inline-flex flex-col justify-start items-start gap-6">
-                          <div className="self-stretch flex flex-col justify-start items-start gap-6">
-                            <div className="self-stretch text-left justify-center text-white text-xl font-bold font-['Inter'] leading-6">
-                              {card.question}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                      <div
+                        className="absolute inset-0"
+                        style={{ backgroundImage: 'linear-gradient(89.25deg, rgba(0,0,0,0.3) 4.82%, rgba(0,0,0,0.1) 117.25%)' }}
+                      />
+                      <span className="relative text-left text-white text-[20px] font-bold font-['Inter'] leading-6">
+                        {card.question}
+                      </span>
                     </button>
                   ))}
 
