@@ -37,7 +37,7 @@ interface PageFooterProps {
  */
 export function PageFooter({ variant = 'full' }: PageFooterProps) {
   return (
-    <footer className="relative z-10 px-4 sm:px-6 md:px-10 lg:pl-[50px] lg:pr-[60px] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
+    <footer className="relative z-10 px-[var(--grid-margin)] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
       <AIWorksLogo />
       <p className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50 max-w-[628px]">
         Our assistant helps you find content about AI/works. By asking a

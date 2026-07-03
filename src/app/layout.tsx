@@ -8,6 +8,7 @@ import { ControlBar } from '@/components/voice/ControlBar';
 import { ChatPanel } from '@/components/voice/ChatPanel';
 import { SessionTimeoutModal } from '@/components/voice/SessionTimeoutModal';
 import { PlatformSidebar } from '@/components/voice/PlatformSidebar';
+import { GridOverlay } from '@/components/dev/GridOverlay';
 
 const agentName = 'Catherine';
 
@@ -63,6 +64,7 @@ export default function RootLayout({
           <PlatformSidebar />
           <ChatPanel />
           <SessionTimeoutModal />
+          {process.env.NODE_ENV === 'development' && <GridOverlay />}
         </VoiceSessionProvider>
       </body>
     </html>

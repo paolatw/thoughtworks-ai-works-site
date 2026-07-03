@@ -180,20 +180,23 @@ export function WelcomeLanding({
       <div className="absolute inset-0 bg-black/20 md:bg-black/20 lg:bg-transparent z-0 pointer-events-none" />
 
       {/* Header bar */}
-      <header className="relative z-10 h-16 md:h-20 bg-transparent border-b border-cyan-800 overflow-hidden shrink-0">
-        <div className="h-full px-4 sm:px-6 md:px-10 flex items-center justify-between">
+      <header className="relative z-10 h-16 md:h-20 bg-transparent border-b border-cyan-800 shrink-0">
+        <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
           <ThoughtworksLogo />
         </div>
       </header>
 
       {/* Back link */}
-      <BackNav className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[43px] pt-3" />
+      <BackNav className="relative z-10 px-[var(--grid-margin)] pt-3" />
 
       {/* Main content */}
-      <main className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-[140px] lg:pl-[50px] flex-1">
+      <main className="relative z-10 px-[var(--grid-margin)] flex-1">
         <h1
-          className="animate-slide-in-left font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] max-w-[62%] sm:max-w-none"
-          style={{ animationDelay: '0.15s' }}
+          className="animate-slide-in-left font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px]"
+          style={{
+            animationDelay: '0.15s',
+            maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 4 - var(--grid-gutter)), 100%)',
+          }}
         >
           Hello, I&rsquo;m {agentName},
           <br />
@@ -201,8 +204,11 @@ export function WelcomeLanding({
         </h1>
 
         <p
-          className="animate-slide-in-left font-body text-base sm:text-lg md:text-[20px] font-normal leading-[1.6] md:leading-[32.5px] text-white max-w-[62%] sm:max-w-[628px] mt-5 sm:mt-6 lg:mt-[44px]"
-          style={{ animationDelay: '0.3s' }}
+          className="animate-slide-in-left font-body text-base sm:text-lg md:text-[20px] font-normal leading-[1.6] md:leading-[32.5px] text-white mt-5 sm:mt-6 lg:mt-[44px]"
+          style={{
+            animationDelay: '0.3s',
+            maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 7 - var(--grid-gutter)), 100%)',
+          }}
         >
           Ask me anything about the Thoughtworks Agentic Development
           Platform, its capabilities, its architecture, and how it fits your

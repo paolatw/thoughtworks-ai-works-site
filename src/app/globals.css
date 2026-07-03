@@ -149,6 +149,14 @@ body {
   }
 }
 
+/* Grid container — applies the Figma column grid to any wrapper */
+.site-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), 1fr);
+  column-gap: var(--grid-gutter);
+  padding-inline: var(--grid-margin);
+}
+
 /* ── Desktop Overflow Lock ── */
 @media (min-width: 1024px) {
   html, body { height: 100dvh; overflow: hidden; }
