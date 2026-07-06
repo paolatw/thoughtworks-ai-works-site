@@ -71,60 +71,58 @@ export function SceneManager() {
   return (
     <div
       id="scene-root"
-      className={`relative flex flex-col w-full h-full min-h-0 pt-16 md:pt-20 text-white lg:max-w-[68%] xl:max-w-[60%] transition-all duration-300 ease-in-out pl-[var(--grid-margin)] ${
-        isPlatformSidebarOpen ? 'lg:pl-[calc(317px+var(--grid-gutter))]' : ''
-      }`}
+      className="relative flex flex-col w-full h-full min-h-0 pt-16 md:pt-20 text-white"
     >
-      <BackNav className="relative z-10 pr-4 sm:pr-6 md:pr-10 pt-3 pb-4 shrink-0" />
+      {/* Content area — constrained to columns 1–9 */}
+      <div
+        className={`flex flex-col flex-1 min-h-0 pl-[var(--grid-margin)] max-w-[calc(var(--grid-margin)+(100%-2*var(--grid-margin)+var(--grid-gutter))/var(--grid-columns)*8)] transition-all duration-300 ease-in-out ${
+          isPlatformSidebarOpen ? 'lg:pl-[calc(317px+var(--grid-gutter))]' : ''
+        }`}
+      >
+        <BackNav className="relative z-10 pr-4 sm:pr-6 md:pr-10 pt-3 pb-4 shrink-0" />
 
-      <main className="relative z-10 flex-1 pr-6 pb-4 overflow-auto min-h-0">
-        {skeletonLayout ? (
-          <SceneSkeleton layout={skeletonLayout} />
-        ) : currentScene ? (
-          <Suspense
-            fallback={
-              <div className="animate-pulse h-full bg-white/5 rounded-xl" />
-            }
-          >
-            {(() => {
-              const LayoutComponent = customLayout;
-              return (
-                <LayoutComponent
-                  cards={currentScene.cards || []}
-                  badge={currentScene.badge}
-                  layout={currentScene.layout}
-                  maxRows={currentScene.maxRows}
-                  title={currentScene.title}
-                  subtitle={currentScene.subtitle}
-                  image={currentScene.image}
-                />
-              );
-            })()}
-          </Suspense>
-        ) : (
-          <div className="flex items-center justify-center h-full text-white/40 font-data">
-            Awaiting data...
-          </div>
+        <main className="relative z-10 flex-1 pb-4 overflow-auto min-h-0">
+          {skeletonLayout ? (
+            <SceneSkeleton layout={skeletonLayout} />
+          ) : currentScene ? (
+            <Suspense
+              fallback={
+                <div className="animate-pulse h-full bg-white/5 rounded-xl" />
+              }
+            >
+              {(() => {
+                const LayoutComponent = customLayout;
+                return (
+                  <LayoutComponent
+                    cards={currentScene.cards || []}
+                    badge={currentScene.badge}
+                    layout={currentScene.layout}
+                    maxRows={currentScene.maxRows}
+                    title={currentScene.title}
+                    subtitle={currentScene.subtitle}
+                    image={currentScene.image}
+                  />
+                );
+              })()}
+            </Suspense>
+          ) : (
+            <div className="flex items-center justify-center h-full text-white/40 font-data">
+              Awaiting data...
+            </div>
+          )}
+        </main>
+
+        {/* Scene data footer (footerLeft / footerRight from DSL) */}
+        {(currentScene?.footerLeft || currentScene?.footerRight) && (
+          <footer className="relative z-10 flex items-center justify-between pr-6 py-3 text-xs text-white/40 shrink-0 font-data">
+            <span>{currentScene.footerLeft || ''}</span>
+            <span>{currentScene.footerRight || ''}</span>
+          </footer>
         )}
-      </main>
-
-      {/* Scene data footer (footerLeft / footerRight from DSL) */}
-      {(currentScene?.footerLeft || currentScene?.footerRight) && (
-        <footer className="relative z-10 flex items-center justify-between pr-6 py-3 text-xs text-white/40 shrink-0 font-data">
-          <span>{currentScene.footerLeft || ''}</span>
-          <span>{currentScene.footerRight || ''}</span>
-        </footer>
-      )}
-
-      {/*
-        PageFooter has px-[var(--grid-margin)] built in. The outer div already
-        applies pl-[var(--grid-margin)], so we cancel it here with a negative
-        margin wrapper before PageFooter re-applies its own padding — keeping
-        the footer flush with column 1 at every breakpoint.
-      */}
-      <div style={{ marginLeft: 'calc(-1 * var(--grid-margin))', marginRight: 'calc(-1 * var(--grid-margin))' }}>
-        <PageFooter variant="minimal" />
       </div>
+
+      {/* PageFooter — full-width, outside the column constraint */}
+      <PageFooter variant="minimal" />
     </div>
   );
 }

@@ -162,10 +162,8 @@ body {
   html, body { height: 100dvh; overflow: hidden; }
 }
 
-/* ── Squeeze Layout (chat open → content shrinks) ── */
+/* ── Chat open — chat panel overlays content, scene-root keeps its columns ── */
 .chat-squeezed #scene-root {
-  max-width: calc(100vw - var(--glass-chat-width));
-  transition: max-width 0.5s ease-out;
   overflow-x: hidden;
 }
 
@@ -176,13 +174,6 @@ body {
 .font-display { font-family: var(--font-display); }
 .font-body { font-family: var(--font-body); }
 
-/* Scale titles down when chat squeezes */
-.chat-squeezed #scene-root .font-hero,
-.chat-squeezed #scene-root .font-voice {
-  transform: scale(0.85);
-  transform-origin: top left;
-  transition: transform 0.5s ease-out;
-}
 
 /* ── Chat Bubble Animations ── */
 @keyframes chat-bubble-enter {
