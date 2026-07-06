@@ -73,9 +73,9 @@ export function SceneManager() {
       id="scene-root"
       className="relative flex flex-col w-full h-full min-h-0 pt-16 md:pt-20 text-white"
     >
-      {/* Content area — constrained to columns 1–9 */}
+      {/* Content area — column width controlled by .scene-content in globals.css */}
       <div
-        className={`flex flex-col flex-1 min-h-0 pl-[var(--grid-margin)] max-w-[calc(var(--grid-margin)+(100%-2*var(--grid-margin)+var(--grid-gutter))/var(--grid-columns)*8)] transition-all duration-300 ease-in-out ${
+        className={`scene-content flex flex-col flex-1 min-h-0 pl-[var(--grid-margin)] transition-all duration-300 ease-in-out ${
           isPlatformSidebarOpen ? 'lg:pl-[calc(317px+var(--grid-gutter))]' : ''
         }`}
       >

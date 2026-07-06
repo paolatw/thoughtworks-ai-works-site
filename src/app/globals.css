@@ -162,6 +162,24 @@ body {
   html, body { height: 100dvh; overflow: hidden; }
 }
 
+/* ── Scene content area column constraint ── */
+/* 3-of-4 cols below 768, 5-of-8 at 768–1023, 8-of-12 at 1024+.               */
+/* Defined in CSS (not Tailwind) because Tailwind JIT cannot reliably extract   */
+/* class names with nested calc()+var().                                        */
+.scene-content {
+  max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 3);
+}
+@media (min-width: 768px) {
+  .scene-content {
+    max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 5);
+  }
+}
+@media (min-width: 1024px) {
+  .scene-content {
+    max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 8);
+  }
+}
+
 /* ── Chat open — chat panel overlays content, scene-root keeps its columns ── */
 .chat-squeezed #scene-root {
   overflow-x: hidden;

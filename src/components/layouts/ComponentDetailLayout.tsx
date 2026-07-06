@@ -49,11 +49,11 @@ export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutP
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-[var(--grid-gutter)] items-start">
         {/* Hero image */}
-        <div className="relative w-full overflow-hidden border border-cyan-800/40 bg-cyan-950/50 aspect-[4/3] lg:aspect-square">
+        <div className="overflow-hidden border border-cyan-800/40 bg-cyan-950/50 w-full lg:relative lg:aspect-square">
           <img
             src={heroImage}
             alt={title || 'AI/works component'}
-            className="absolute inset-0 w-full h-full object-cover"
+            className="w-full h-auto block object-cover lg:absolute lg:inset-0 lg:h-full"
           />
         </div>
 

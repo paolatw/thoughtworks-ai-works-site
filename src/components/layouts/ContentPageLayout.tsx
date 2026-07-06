@@ -61,11 +61,11 @@ export function ContentPageLayout({
       {(heroImage || sections.length > 0) && (
         <div className={`flex flex-col gap-8 ${heroImage ? 'lg:flex-row lg:items-start lg:gap-12' : ''}`}>
           {heroImage && (
-            <div className="shrink-0 w-full max-w-[424px] overflow-hidden rounded-xl">
+            <div className="shrink-0 w-full max-w-[252px] lg:max-w-[424px] overflow-hidden rounded-xl">
               <img
                 src={heroImage}
                 alt={title || 'AI/works'}
-                className="w-full h-auto object-cover"
+                className="w-full h-auto max-h-[229px] lg:max-h-none object-cover"
               />
             </div>
           )}
