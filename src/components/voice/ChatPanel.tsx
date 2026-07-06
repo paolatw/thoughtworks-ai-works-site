@@ -18,7 +18,7 @@ export function ChatPanel() {
 
   const [textInput, setTextInput] = useState('');
   const [isSleeping, setIsSleeping] = useState(false);
-  const showToolCalls = true;
+  const showToolCalls = false;
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const sleepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
