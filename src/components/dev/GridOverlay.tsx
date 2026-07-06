@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 export function GridOverlay() {
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(false);
   const [cols, setCols] = useState(12);
 
   useEffect(() => {

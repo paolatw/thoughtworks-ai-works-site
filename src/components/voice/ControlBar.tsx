@@ -120,7 +120,7 @@ export function ControlBar() {
       >
         <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
           <img
-            src="/thoughtworks_logo.svg"
+            src="/images/logos/thoughtworks.svg"
             alt="Thoughtworks"
             className="h-6 sm:h-8 w-auto"
           />

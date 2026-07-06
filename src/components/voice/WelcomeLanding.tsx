@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import { ChevronLeft, ChevronRight, Mic } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { BackNav } from './BackNav';
 import { PageFooter } from '@/components/shared/PageFooter';
 
@@ -225,12 +225,12 @@ export function WelcomeLanding({
 
         {/* Microphone notice */}
         <div
-          className="animate-slide-in-left mt-6 sm:mt-8 max-w-[628px] flex gap-4"
+          className="animate-slide-in-left mt-6 sm:mt-8 max-w-[628px] flex items-start gap-4"
           style={{ animationDelay: '0.6s' }}
         >
-          {/* Mic icon — desktop only (mobile design omits it) */}
-          <div className="hidden md:block flex-shrink-0">
-            <Mic className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+          {/* Mic icon — desktop only, top-aligned to first text line per Figma 989-4214 */}
+          <div className="hidden md:block flex-shrink-0 mt-[2px]">
+            <img src="/images/icons/microphone.png" alt="" aria-hidden="true" className="w-6 h-6 sm:w-7 sm:h-7" />
           </div>
           <p className="font-body text-sm sm:text-base font-normal leading-relaxed text-white">
             To enable the voice conversation, we need access to your microphone. Your audio data will be processed in real time to facilitate the interaction and will not be stored after the session ends.
@@ -247,7 +247,7 @@ export function WelcomeLanding({
 function ThoughtworksLogo() {
   return (
     <img
-      src="/thoughtworks_logo.svg"
+      src="/images/logos/thoughtworks.svg"
       alt="Thoughtworks"
       className="h-6 sm:h-8 w-auto"
     />

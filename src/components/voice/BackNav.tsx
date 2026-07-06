@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronLeft } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { BeforeYouGoModal } from './BeforeYouGoModal';
 
@@ -53,9 +52,13 @@ export function BackNav({ className }: BackNavProps) {
       <nav className={className ?? DEFAULT_NAV_CLASS}>
         <button
           onClick={handleBack}
-          className="inline-flex items-center gap-2 md:gap-3.5 text-white text-base md:text-lg font-bold font-body leading-7 hover:text-white/70 transition-colors"
+          className="inline-flex items-center gap-[11px] text-white font-bold font-body text-[18px] leading-[27px] hover:text-white/70 transition-colors"
         >
-          <ChevronLeft className="w-3.5 h-3.5 stroke-[3]" />
+          <div className="rotate-180 shrink-0">
+            <svg width="8.4" height="14" viewBox="0 0 8.4 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M5.35135 6.9945L0 1.55067L1.52432 0L8.4 6.9945L1.52432 14L0 12.4493L5.35135 7.0055V6.9945Z" fill="white" />
+            </svg>
+          </div>
           Back
         </button>
       </nav>

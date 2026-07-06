@@ -1,6 +1,6 @@
 // Centralized asset paths
 export const assets = {
-  backgroundHero: '/avatar/background-hero.png',
-  backgroundEmpty: '/avatar/background-empty.png',
-  avatarProfile: '/avatar/avatar_profile.png',
+  backgroundHero: '/images/avatar/background-hero.png',
+  backgroundEmpty: '/images/avatar/background-empty.png',
+  avatarProfile: '/images/avatar/profile.png',
 };

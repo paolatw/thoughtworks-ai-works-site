@@ -16,7 +16,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
  */
 
 // Rotating on-brand placeholders (pulled from the Figma) used when a card has no image.
-const THUMBS = ['/components/thumb-1.jpg', '/components/thumb-2.jpg', '/components/thumb-3.jpg'];
+const THUMBS = ['/images/components/thumb-1.jpg', '/images/components/thumb-2.jpg', '/images/components/thumb-3.jpg'];
 
 export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps) {
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);

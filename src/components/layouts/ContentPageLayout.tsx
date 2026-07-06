@@ -20,7 +20,7 @@ import { PromptCarousel } from '@/components/cards/PromptCarousel';
  *   section|heading|summary|body   (body: "a;b;c" → three bullets)
  *   followup|question              (one per follow-up card)
  */
-const DEFAULT_HERO = '/components/hero.jpg';
+const DEFAULT_HERO = '/images/components/hero.jpg';
 
 export function ContentPageLayout({
   cards,

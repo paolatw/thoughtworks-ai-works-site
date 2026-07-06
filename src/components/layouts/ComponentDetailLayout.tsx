@@ -16,15 +16,15 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
  *                         falls back to the pill's text as the agent message)
  */
 
-const DEFAULT_HERO = '/components/hero.jpg';
+const DEFAULT_HERO = '/images/components/hero.jpg';
 
-// The only component hero asset that ships in /public/components is hero.jpg.
+// The only component hero asset that ships in /public/images/components is hero.jpg.
 // The LLM sometimes invents other names (e.g. "developer-experience.jpg") that
-// 404 — resolve any /components/* path to the real hero so the image always loads.
+// 404 — resolve any /components/* or /images/components/* path to the real hero.
 function resolveHeroImage(image?: string): string {
   if (!image) return DEFAULT_HERO;
   if (image.startsWith('http')) return image;
-  if (image.startsWith('/components/')) return DEFAULT_HERO;
+  if (image.startsWith('/components/') || image.startsWith('/images/components/')) return DEFAULT_HERO;
   return image;
 }
 
