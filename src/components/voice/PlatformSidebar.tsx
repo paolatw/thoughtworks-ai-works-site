@@ -15,21 +15,12 @@ const platformNavItems = [
   { label: 'Runtime Operations', teleQuery: 'Show me about runtime operations' },
 ];
 
-/**
- * PlatformSidebar — the persistent "Explore the platform" navigation.
- *
- * Rendered once at the layout level (as a fixed overlay) so it is always
- * available once the session is connected — both on the welcome/landing page
- * and while a scene is being shown. Tapping an item asks Catherine about that
- * platform component.
- */
 export function PlatformSidebar() {
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
   const open = useVoiceSessionStore((s) => s.isPlatformSidebarOpen);
   const setOpen = useVoiceSessionStore((s) => s.setPlatformSidebarOpen);
 
-  // Only available once connected (mirrors the rest of the session chrome).
   if (sessionState !== 'connected') return null;
 
   return (
@@ -38,7 +29,7 @@ export function PlatformSidebar() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="hidden lg:flex fixed left-0 top-[140px] z-[70] bg-[#002a36] rounded-br-[6px] rounded-tr-[6px] px-[10px] py-[16px] flex-col items-end gap-[8px] cursor-pointer hover:bg-[#003347] transition-colors"
+          className="hidden lg:flex fixed left-0 top-[156px] z-[70] bg-[#002a36] rounded-br-[6px] rounded-tr-[6px] px-[10px] py-[16px] flex-col items-end gap-[8px] cursor-pointer hover:bg-[#003347] transition-colors"
         >
           <ChevronRight className="shrink-0 text-white" style={{ width: '8.4px', height: '14px', strokeWidth: 2.5 }} />
           <div className="flex h-[183px] items-center justify-center w-[18px]">
@@ -49,33 +40,37 @@ export function PlatformSidebar() {
         </button>
       )}
 
-      {/* Expanded panel */}
+      {/* Expanded panel — stretches from top-[149px] to the bottom of the viewport */}
       <div
-        className={`hidden lg:flex flex-col fixed left-0 top-[140px] z-[70] bg-[#002a36] rounded-br-[6px] rounded-tr-[6px] transition-all duration-300 ease-in-out overflow-hidden ${
-          open ? 'w-[220px] px-5 py-6 opacity-100' : 'w-0 px-0 py-0 opacity-0 pointer-events-none'
+        className={`hidden lg:flex flex-col fixed left-0 top-[149px] bottom-0 z-[70] bg-[#002a36] rounded-tr-[6px] transition-all duration-300 ease-in-out overflow-hidden ${
+          open ? 'w-[317px] opacity-100' : 'w-0 opacity-0 pointer-events-none'
         }`}
       >
-        <button
-          onClick={() => setOpen(false)}
-          className="flex items-center gap-2 mb-5 text-white hover:text-white/70 transition-colors"
-        >
-          <span className="font-body text-base font-bold text-white leading-5 tracking-tight whitespace-nowrap">
-            Explore the platform
-          </span>
-          <ChevronLeft className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex flex-col gap-[31px] pl-[29px] pr-[25px] pt-[34px] pb-[46px] h-full min-h-0">
+          {/* Header row */}
+          <button
+            onClick={() => setOpen(false)}
+            className="flex items-center justify-between shrink-0 text-white hover:text-white/70 transition-colors"
+          >
+            <span className="font-body text-[20px] font-bold leading-none tracking-[0.22px] whitespace-nowrap">
+              Explore the platform
+            </span>
+            <ChevronLeft style={{ width: '8.4px', height: '14px', strokeWidth: 2.5 }} />
+          </button>
 
-        <nav className="flex flex-col gap-1">
-          {platformNavItems.map((item) => (
-            <button
-              key={item.label}
-              onClick={() => tellAgent(item.teleQuery)}
-              className="text-left font-body text-sm font-normal text-white/80 hover:text-white hover:bg-white/5 px-2 py-2 rounded transition-colors leading-snug"
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+          {/* Nav list */}
+          <nav className="flex flex-col gap-[13px] overflow-y-auto flex-1">
+            {platformNavItems.map((item) => (
+              <button
+                key={item.label}
+                onClick={() => tellAgent(item.teleQuery)}
+                className="text-left font-body text-[18px] font-normal text-white hover:text-white/70 min-h-[39px] flex items-center transition-colors leading-snug"
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+        </div>
       </div>
     </>
   );
