@@ -3,6 +3,7 @@
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { LAYOUT_MAP } from '@/components/layouts';
 import { BackNav } from '@/components/voice/BackNav';
+import { PageFooter } from '@/components/shared/PageFooter';
 import { Suspense, useCallback, useMemo } from 'react';
 
 /**
@@ -70,25 +71,13 @@ export function SceneManager() {
   return (
     <div
       id="scene-root"
-      className={`relative flex flex-col w-full h-full min-h-0 pt-16 md:pt-20 text-white lg:max-w-[68%] xl:max-w-[60%] transition-all duration-300 ease-in-out ${
-        isPlatformSidebarOpen ? 'lg:pl-[240px]' : 'lg:pl-12'
+      className={`relative flex flex-col w-full h-full min-h-0 pt-16 md:pt-20 text-white lg:max-w-[68%] xl:max-w-[60%] transition-all duration-300 ease-in-out pl-[var(--grid-margin)] ${
+        isPlatformSidebarOpen ? 'lg:pl-[calc(317px+var(--grid-gutter))]' : ''
       }`}
     >
-      {/* Avatar video is rendered once, full-viewport, by BackgroundLayer (z-index -1).
-          SceneManager intentionally does NOT render its own avatar layer to avoid
-          the video showing twice. */}
+      <BackNav className="relative z-10 pr-4 sm:pr-6 md:pr-10 pt-3 pb-4 shrink-0" />
 
-      {/* Persistent Back control — same behaviour across every layout:
-          navigates to the previous scene, or shows the "Before you go" modal
-          when there is nothing to go back to. */}
-      <BackNav className="relative z-10 pl-5 pr-4 sm:pr-6 md:pr-10 pt-3 pb-4 shrink-0" />
-
-      {/* Both allowed layouts (components-overview / component-detail) render
-          their own title + subtitle, so SceneManager does not render one here. */}
-
-      {/* Main content — always one of the two allowed layouts (A or B), or the
-          loading skeleton. Keeps the same 50px left padding as the nav/title. */}
-      <main className="relative z-10 flex-1 pl-[50px] pr-6 pb-4 overflow-auto min-h-0">
+      <main className="relative z-10 flex-1 pr-6 pb-4 overflow-auto min-h-0">
         {skeletonLayout ? (
           <SceneSkeleton layout={skeletonLayout} />
         ) : currentScene ? (
@@ -119,13 +108,23 @@ export function SceneManager() {
         )}
       </main>
 
-      {/* Footer */}
+      {/* Scene data footer (footerLeft / footerRight from DSL) */}
       {(currentScene?.footerLeft || currentScene?.footerRight) && (
-        <footer className="relative z-10 flex items-center justify-between pl-[50px] pr-6 py-3 text-xs text-white/40 shrink-0 font-data">
+        <footer className="relative z-10 flex items-center justify-between pr-6 py-3 text-xs text-white/40 shrink-0 font-data">
           <span>{currentScene.footerLeft || ''}</span>
           <span>{currentScene.footerRight || ''}</span>
         </footer>
       )}
+
+      {/*
+        PageFooter has px-[var(--grid-margin)] built in. The outer div already
+        applies pl-[var(--grid-margin)], so we cancel it here with a negative
+        margin wrapper before PageFooter re-applies its own padding — keeping
+        the footer flush with column 1 at every breakpoint.
+      */}
+      <div style={{ marginLeft: 'calc(-1 * var(--grid-margin))', marginRight: 'calc(-1 * var(--grid-margin))' }}>
+        <PageFooter variant="minimal" />
+      </div>
     </div>
   );
 }
