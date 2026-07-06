@@ -82,30 +82,35 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
           />
         </div>
 
-        {/* Right column — Figma node 1043-6114.
-              Subtitle + feature cards centered as a group within the image height.
-              Mobile: gap-[24px] stacked. Desktop: h-full justify-center gap-[24px]. */}
-        <div className="flex flex-col gap-[24px] items-start lg:h-full lg:justify-center">
+        {/* Right column — subtitle pinned to image top, cards fill remaining height.
+              Desktop: h-full; subtitle at top; cards in a flex-1 container with
+              justify-between so they distribute evenly over the remaining space.
+              Mobile: normal stacked flow with gap-[24px]. */}
+        <div className="flex flex-col items-start lg:h-full">
           {subtitle && (
             <p className="font-body text-[20px] font-normal leading-[24px] text-white w-full">
               {subtitle}
             </p>
           )}
-          {features.map((f, i) => {
-            const message = f.query || f.text;
-            return (
-              <button
-                key={i}
-                onClick={() => sendTextMessage(message)}
-                className="w-full h-24 bg-gradient-to-l from-black/30 to-black/10 text-left overflow-hidden transition-opacity hover:opacity-90 animate-fade-in flex items-center"
-                style={{ animationDelay: `${i * 60}ms` }}
-              >
-                <span className="w-72 text-white text-lg font-medium leading-6 ml-[8.22%]">
-                  {f.text}
-                </span>
-              </button>
-            );
-          })}
+          {features.length > 0 && (
+            <div className="flex flex-col w-full gap-[24px] mt-[24px] lg:flex-1 lg:gap-0 lg:justify-between">
+              {features.map((f, i) => {
+                const message = f.query || f.text;
+                return (
+                  <button
+                    key={i}
+                    onClick={() => sendTextMessage(message)}
+                    className="w-full h-24 bg-gradient-to-l from-black/30 to-black/10 text-left overflow-hidden transition-opacity hover:opacity-90 animate-fade-in flex items-center"
+                    style={{ animationDelay: `${i * 60}ms` }}
+                  >
+                    <span className="w-72 text-white text-lg font-medium leading-6 ml-[8.22%]">
+                      {f.text}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
