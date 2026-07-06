@@ -5,7 +5,6 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ChevronLeft, ChevronRight, Mic } from 'lucide-react';
 import { BackNav } from './BackNav';
 import { PageFooter } from '@/components/shared/PageFooter';
-import { assetPath } from '@/lib/utils';
 
 const agentName = 'Catherine';
 
@@ -255,7 +254,7 @@ export function WelcomeLanding({
 function ThoughtworksLogo() {
   return (
     <img
-      src={assetPath('/thoughtworks_logo.svg')}
+      src="/thoughtworks_logo.svg"
       alt="Thoughtworks"
       className="h-6 sm:h-8 w-auto"
     />
