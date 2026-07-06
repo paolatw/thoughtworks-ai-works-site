@@ -101,6 +101,7 @@ export function SceneManager() {
                     title={currentScene.title}
                     subtitle={currentScene.subtitle}
                     image={currentScene.image}
+                    followupQuestions={currentScene.followupQuestions}
                   />
                 );
               })()}

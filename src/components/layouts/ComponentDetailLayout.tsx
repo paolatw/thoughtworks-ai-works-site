@@ -1,26 +1,30 @@
 'use client';
 
+import { useState, useCallback } from 'react';
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 
 /**
- * ComponentDetailLayout — Figma node 1043-6097 ("Developer experience in AI/works™").
+ * ComponentDetailLayout — Figma node 1043-6570.
  *
- * Title, then two columns: a hero image on the left and, on the right, a
- * sub-heading plus a stack of "feature" pill cards (the component's key points).
+ * Full-width title + subtitle, then a two-column grid:
+ *   Left col  — hero image (slightly narrower than half, aspect-square at desktop)
+ *   Right col — feature bullet list stretched to the full image height with
+ *               equal vertical space between items (justify-between)
  *
- * Driven by ===CARDS=== DSL:
- *   layout:component-detail
- *   title: / subtitle: / image:
- *   feature|text|query   (one per pill; every pill is clickable — query optional,
- *                         falls back to the pill's text as the agent message)
+ * Below the grid, when the DSL emits `followup|…` lines, an "Ask another
+ * question" section with a paginated carousel is shown.
+ *
+ * DSL fields:
+ *   title:          Main heading  (Bitter Bold 34px)
+ *   subtitle:       Page subtitle (Inter Regular 24px), full-width above grid
+ *   image:          Hero image URL
+ *   feature|t|q     Bullet items in the right column (clickable)
+ *   followup|q      Follow-up question cards in the bottom carousel
  */
 
 const DEFAULT_HERO = '/images/components/hero.jpg';
 
-// The only component hero asset that ships in /public/images/components is hero.jpg.
-// The LLM sometimes invents other names (e.g. "developer-experience.jpg") that
-// 404 — resolve any /components/* or /images/components/* path to the real hero.
 function resolveHeroImage(image?: string): string {
   if (!image) return DEFAULT_HERO;
   if (image.startsWith('http')) return image;
@@ -28,27 +32,48 @@ function resolveHeroImage(image?: string): string {
   return image;
 }
 
-export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutProps) {
-  // Use the same transport as the chat input (LiveKit "lk.chat" topic). This is
-  // the proven path that makes the agent search the knowledge base and render a
-  // new scene back. tellAgent's custom RPC does not reliably trigger that flow.
+function ChevronIcon({ flip }: { flip?: boolean }) {
+  return (
+    <svg
+      width="8.4" height="14" viewBox="0 0 8.4 14"
+      fill="none" xmlns="http://www.w3.org/2000/svg"
+      className={flip ? 'rotate-180' : ''}
+    >
+      <path d="M5.35135 6.9945L0 1.55067L1.52432 0L8.4 6.9945L1.52432 14L0 12.4493L5.35135 7.0055V6.9945Z" fill="white" />
+    </svg>
+  );
+}
+
+export function ComponentDetailLayout({ cards, title, subtitle, image, followupQuestions }: LayoutProps) {
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const features = cards.filter((c) => c.type === 'feature');
   const heroImage = resolveHeroImage(image);
 
-  // Note: the Back control is rendered once by SceneManager (BackNav), so this
-  // layout intentionally does NOT render its own.
+  const visibleCount = 3;
+  const [page, setPage] = useState(0);
+  const maxPage = followupQuestions ? Math.max(0, Math.ceil(followupQuestions.length / visibleCount) - 1) : 0;
+  const visibleFollowups = followupQuestions?.slice(page * visibleCount, page * visibleCount + visibleCount) ?? [];
+  const scrollPrev = useCallback(() => setPage((p) => (p > 0 ? p - 1 : maxPage)), [maxPage]);
+  const scrollNext = useCallback(() => setPage((p) => (p < maxPage ? p + 1 : 0)), [maxPage]);
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col pb-8">
+
+      {/* ── Full-width title ── */}
       {title && (
-        <h1 className="font-display text-2xl sm:text-3xl md:text-[36px] font-bold leading-tight text-white">
+        <h1 className="font-display text-[34px] font-bold leading-[40.8px] text-white mb-[24px]">
           {title}
         </h1>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-[var(--grid-gutter)] items-start">
-        {/* Hero image */}
+      {/* ── Two-column grid ──
+            Image col is 5/12 of content (~41 %) — slightly narrower so it reads
+            as "smaller" relative to the text column.
+            No items-start: both cells stretch to the tallest cell (the image),
+            which lets the right column fill the image height exactly. */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-[var(--grid-gutter)]">
+
+        {/* Hero image — natural ratio on mobile, square on desktop */}
         <div className="overflow-hidden border border-cyan-800/40 bg-cyan-950/50 w-full lg:relative lg:aspect-square">
           <img
             src={heroImage}
@@ -57,33 +82,86 @@ export function ComponentDetailLayout({ cards, title, subtitle, image }: LayoutP
           />
         </div>
 
-        {/* Right column: sub-heading + feature pills */}
-        <div className="flex flex-col gap-4">
+        {/* Right column — Figma node 1043-6114.
+              Subtitle + feature cards centered as a group within the image height.
+              Mobile: gap-[24px] stacked. Desktop: h-full justify-center gap-[24px]. */}
+        <div className="flex flex-col gap-[24px] items-start lg:h-full lg:justify-center">
           {subtitle && (
-            <p className="font-body text-lg md:text-xl text-white/80 leading-relaxed">{subtitle}</p>
+            <p className="font-body text-[20px] font-normal leading-[24px] text-white w-full">
+              {subtitle}
+            </p>
           )}
-          <div className="flex flex-col gap-3">
-            {features.map((f, i) => {
-              // Every feature pill is clickable so it always continues the
-              // conversation. Prefer the explicit query when present, otherwise
-              // fall back to the pill's own text as the message to the agent.
-              const message = f.query || f.text;
-              return (
-                <button
-                  key={i}
-                  onClick={() => sendTextMessage(message)}
-                  className="text-left border border-cyan-800/40 bg-[#0c2d3d]/50 px-5 py-4 transition-colors duration-200 animate-fade-in hover:border-cyan-400/60 hover:bg-[#0f3a4e]/60"
-                  style={{ animationDelay: `${i * 60}ms` }}
-                >
-                  <span className="font-body text-base md:text-lg font-medium text-white leading-snug">
-                    {f.text}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {features.map((f, i) => {
+            const message = f.query || f.text;
+            return (
+              <button
+                key={i}
+                onClick={() => sendTextMessage(message)}
+                className="w-full h-24 bg-gradient-to-l from-black/30 to-black/10 text-left overflow-hidden transition-opacity hover:opacity-90 animate-fade-in flex items-center"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
+                <span className="w-72 text-white text-lg font-medium leading-6 ml-[8.22%]">
+                  {f.text}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
+
+      {/* ── "Ask another question" + follow-up carousel ── */}
+      {followupQuestions && followupQuestions.length > 0 && (
+        <div className="mt-[13px] flex flex-col gap-[52px]">
+
+          <div className="flex flex-col gap-[16px]">
+            <h2 className="font-body text-[28px] font-bold leading-[34px] text-white">
+              Ask another question
+            </h2>
+            <p className="font-body text-[20px] font-normal leading-[32.5px] text-white">
+              Or pick a question below to continue conversation
+            </p>
+          </div>
+
+          <div>
+            <div className="flex items-center gap-[24px] overflow-hidden">
+              {visibleFollowups.map((q, i) => (
+                <button
+                  key={`${page}-${i}`}
+                  onClick={() => sendTextMessage(q)}
+                  className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start overflow-hidden bg-[#003d4f] animate-fade-in"
+                >
+                  <div
+                    className="absolute inset-0"
+                    style={{ backgroundImage: 'linear-gradient(89.25deg, rgba(0,0,0,0.3) 4.82%, rgba(0,0,0,0.1) 117.25%)' }}
+                  />
+                  <span className="relative text-left text-white font-body text-[20px] font-bold leading-[24px]">
+                    {q}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {followupQuestions.length > visibleCount && (
+              <div className="flex items-center gap-[24px] mt-[24px]">
+                <button
+                  onClick={scrollPrev}
+                  className="w-[32px] h-[32px] flex items-center justify-center text-white hover:opacity-60 transition-opacity"
+                  aria-label="Previous questions"
+                >
+                  <ChevronIcon flip />
+                </button>
+                <button
+                  onClick={scrollNext}
+                  className="w-[32px] h-[32px] flex items-center justify-center text-white hover:opacity-60 transition-opacity"
+                  aria-label="Next questions"
+                >
+                  <ChevronIcon />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
