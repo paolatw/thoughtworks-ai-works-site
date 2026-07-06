@@ -93,17 +93,17 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
             </p>
           )}
           {features.length > 0 && (
-            <div className="flex flex-col w-full gap-[24px] mt-[24px] lg:flex-1 lg:gap-0 lg:justify-between">
+            <div className="flex flex-col w-full gap-[24px] mt-[24px] pr-[var(--grid-gutter)] lg:flex-1 lg:gap-0 lg:justify-between">
               {features.map((f, i) => {
                 const message = f.query || f.text;
                 return (
                   <button
                     key={i}
                     onClick={() => sendTextMessage(message)}
-                    className="w-full h-24 bg-gradient-to-l from-black/30 to-black/10 text-left overflow-hidden transition-opacity hover:opacity-90 animate-fade-in flex items-center"
+                    className="w-full h-24 bg-[#003d4f] text-left flex items-center transition-opacity hover:opacity-90 animate-fade-in overflow-hidden"
                     style={{ animationDelay: `${i * 60}ms` }}
                   >
-                    <span className="w-72 text-white text-lg font-medium leading-6 ml-[8.22%]">
+                    <span className="w-72 text-white text-lg font-medium leading-6 ml-[34.85px]">
                       {f.text}
                     </span>
                   </button>

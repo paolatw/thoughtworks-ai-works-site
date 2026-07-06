@@ -163,20 +163,20 @@ body {
 }
 
 /* ── Scene content area column constraint ── */
-/* 3-of-4 cols below 768, 5-of-8 at 768–1023, 8-of-12 at 1024+.               */
+/* 4-of-4 cols below 768, 6-of-8 at 768–1023, 9-of-12 at 1024+.               */
 /* Defined in CSS (not Tailwind) because Tailwind JIT cannot reliably extract   */
 /* class names with nested calc()+var().                                        */
 .scene-content {
-  max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 3);
+  max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 4);
 }
 @media (min-width: 768px) {
   .scene-content {
-    max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 5);
+    max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 6);
   }
 }
 @media (min-width: 1024px) {
   .scene-content {
-    max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 8);
+    max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 9);
   }
 }
 
