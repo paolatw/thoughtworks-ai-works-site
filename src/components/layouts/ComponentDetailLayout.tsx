@@ -134,7 +134,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
                 <button
                   key={`${page}-${i}`}
                   onClick={() => sendTextMessage(q)}
-                  className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start overflow-hidden bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline"
+                  className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline"
                 >
                   <div
                     className="absolute inset-0"
