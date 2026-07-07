@@ -212,15 +212,14 @@ body {
 .chat-sleeping .telelabor-panel > :last-child { opacity: 0.2 !important; transition: opacity 800ms ease; }
 .telelabor-panel > :last-child { transition: opacity 800ms ease; }
 
-/* ── Global scrollbar theme (dark, transparent track) ── */
+/* ── Scrollbar theme.
+   scrollbar-width/color are CSS Standard — they style without switching
+   Chrome/Safari from overlay (auto-hide) to classic (always-visible) mode.
+   Never use ::-webkit-scrollbar globally; it forces classic mode everywhere. */
 * {
   scrollbar-width: thin;
   scrollbar-color: rgba(255,255,255,0.2) transparent;
 }
-*::-webkit-scrollbar { width: 6px; height: 6px; }
-*::-webkit-scrollbar-track { background: transparent; }
-*::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
-*::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.35); }
 
 /* ── Chat Messages Scroll + Fade ── */
 .chat-messages-container {

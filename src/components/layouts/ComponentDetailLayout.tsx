@@ -58,7 +58,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
   const scrollNext = useCallback(() => setPage((p) => (p < maxPage ? p + 1 : 0)), [maxPage]);
 
   return (
-    <div className="flex flex-col pb-8">
+    <div className="flex flex-col pb-2">
 
       {/* ── Full-width title ── */}
       {title && (
@@ -75,7 +75,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-[var(--grid-gutter)]">
 
         {/* Hero image — natural ratio on mobile, square on desktop */}
-        <div className="overflow-hidden border border-cyan-800/40 bg-cyan-950/50 w-full lg:relative lg:aspect-square">
+        <div className="overflow-hidden border border-cyan-800/40 bg-cyan-950/50 w-full lg:relative lg:aspect-square lg:max-h-[calc(100dvh-430px)]">
           <img
             src={heroImage}
             alt={title || 'AI/works component'}
