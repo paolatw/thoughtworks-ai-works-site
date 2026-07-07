@@ -1,5 +1,7 @@
 'use client';
 
+import { assetPath } from '@/lib/utils';
+
 const FOOTER_LINKS = [
   'Privacy Policy',
   'Modern slavery statement',
@@ -13,9 +15,9 @@ function AIWorksLogo() {
 
   return (
     <img
-      src="/images/logos/aiworks.png"
+      src={assetPath('/images/logos/aiworks.png')}
       alt="AI/works — Agentic Development Platform"
-      className="w-20 h-8 sm:w-24 sm:h-10 object-contain"
+      className="w-28 h-11 sm:w-24 sm:h-10 object-contain"
     />
   );
 }

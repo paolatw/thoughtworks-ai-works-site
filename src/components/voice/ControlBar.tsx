@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { playUISound } from '@/utils/soundGenerator';
+import { assetPath } from '@/lib/utils';
 
 // Safety net: if the avatar stream stalls and never reports a playing frame,
 // reveal the controls anyway after this delay so the user is never permanently
@@ -130,7 +131,7 @@ export function ControlBar() {
       >
         <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
           <img
-            src="/images/logos/thoughtworks.svg"
+            src={assetPath('/images/logos/thoughtworks.svg')}
             alt="Thoughtworks"
             className="h-6 sm:h-8 w-auto"
           />
