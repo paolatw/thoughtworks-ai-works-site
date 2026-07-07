@@ -10,6 +10,7 @@ version: 1.1
 site:
   name: AI Works
   active: true
+  pathPrefix: /ai/works/ai-expert
   greeting: Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
     to know?
 agent:

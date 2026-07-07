@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { BackNav } from './BackNav';
@@ -165,7 +165,10 @@ export function WelcomeLanding({
 
   // Pre-connection state
   return (
-    <div className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col">
+    <div
+      className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col"
+      style={{ '--welcome-bg-image': `url(${assetPath('/images/avatar/catherine.png')})` } as React.CSSProperties}
+    >
       {/* Header bar — hidden once connected because ControlBar takes over the fixed header */}
       {isConnected ? (
         <div className="h-16 md:h-20 shrink-0" />
