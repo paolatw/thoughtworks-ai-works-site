@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { assetPath } from '@/lib/utils';
 
 /**
  * ComponentDetailLayout — Figma node 1043-6570.
@@ -23,7 +24,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
  *   followup|q      Follow-up question cards in the bottom carousel
  */
 
-const DEFAULT_HERO = '/images/components/hero.jpg';
+const DEFAULT_HERO = assetPath('/images/components/hero.jpg');
 
 function resolveHeroImage(image?: string): string {
   if (!image) return DEFAULT_HERO;
@@ -100,7 +101,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
                   <button
                     key={i}
                     onClick={() => sendTextMessage(message)}
-                    className="w-full h-24 bg-[#003d4f] text-left flex items-center transition-opacity hover:opacity-90 animate-fade-in overflow-hidden"
+                    className="w-full h-24 bg-[#003d4f] text-left flex items-center transition-opacity hover:opacity-90 hover:underline animate-fade-in overflow-hidden"
                     style={{ animationDelay: `${i * 60}ms` }}
                   >
                     <span className="w-72 text-white text-lg font-medium leading-6 ml-[34.85px]">
@@ -133,7 +134,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
                 <button
                   key={`${page}-${i}`}
                   onClick={() => sendTextMessage(q)}
-                  className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start overflow-hidden bg-[#003d4f] animate-fade-in"
+                  className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start overflow-hidden bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline"
                 >
                   <div
                     className="absolute inset-0"

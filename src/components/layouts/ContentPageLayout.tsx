@@ -3,6 +3,7 @@
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { PromptCarousel } from '@/components/cards/PromptCarousel';
+import { assetPath } from '@/lib/utils';
 
 /**
  * ContentPageLayout — Figma node 1043-6570 ("Developer experience in AI/works™").
@@ -20,7 +21,7 @@ import { PromptCarousel } from '@/components/cards/PromptCarousel';
  *   section|heading|summary|body   (body: "a;b;c" → three bullets)
  *   followup|question              (one per follow-up card)
  */
-const DEFAULT_HERO = '/images/components/hero.jpg';
+const DEFAULT_HERO = assetPath('/images/components/hero.jpg');
 
 export function ContentPageLayout({
   cards,
