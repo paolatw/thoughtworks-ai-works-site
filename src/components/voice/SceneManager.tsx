@@ -79,7 +79,7 @@ export function SceneManager() {
           isPlatformSidebarOpen ? 'lg:pl-[calc(317px+var(--grid-gutter))]' : ''
         }`}
       >
-        <BackNav className="relative z-10 pr-4 sm:pr-6 md:pr-10 pt-3 pb-4 shrink-0" />
+        <BackNav className="relative z-10 pr-[var(--grid-margin)] pt-3 pb-4 shrink-0" />
 
         <main className="relative z-10 flex-1 pb-4 overflow-auto min-h-0">
           {skeletonLayout ? (
@@ -115,7 +115,7 @@ export function SceneManager() {
 
         {/* Scene data footer (footerLeft / footerRight from DSL) */}
         {(currentScene?.footerLeft || currentScene?.footerRight) && (
-          <footer className="relative z-10 flex items-center justify-between pr-6 py-3 text-xs text-white/40 shrink-0 font-data">
+          <footer className="relative z-10 flex items-center justify-between pr-[var(--grid-margin)] py-3 text-xs text-white/40 shrink-0 font-data">
             <span>{currentScene.footerLeft || ''}</span>
             <span>{currentScene.footerRight || ''}</span>
           </footer>
