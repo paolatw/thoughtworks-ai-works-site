@@ -114,6 +114,13 @@ Only two card types exist. Do not emit any other card type — `stat`, `callout`
 - `text` — the pill's text (a key capability — keep it to one short line).
 - `query` — optional: if present, the pill becomes clickable and sends that phrase to Catherine when tapped. Use `—` for a non-clickable pill.
 
+  **CRITICAL — the `query` must be about the specific sub-feature described in `text`, NOT a generic reference to the parent component.** The user is already on the parent component's page; tapping a pill should drill deeper into THAT specific capability.
+
+  Correct: `feature|Comprehensive reference materials for AI agents|Tell me more about the reference materials for AI agents`
+  Wrong:   `feature|Comprehensive reference materials for AI agents|show me more about the context library`
+
+  Every pill query must be uniquely derived from its own `text`. Never reuse the same query across pills, and never use a generic "show me more about [component name]" phrase as a feature pill query.
+
 ### Meta directives (each on its own line, before any card lines)
 
 | Directive | Meaning | Used by |
@@ -176,11 +183,13 @@ badge:Developer Experience
 title:Developer experience in AI/works™
 subtitle:Learn more about developer workflow and environments
 image:/components/hero.jpg
-feature|Central developer portal for all capabilities|Tell me about the developer portal
-feature|IDE environment for capturing requirements and generating code|How does the AI/works IDE work?
-feature|Operations environment for monitoring and incident response|Show me Runtime Operations
+feature|Central developer portal for all capabilities|How does the AI/works developer portal work?
+feature|IDE environment for capturing requirements and generating code|Tell me how the AI/works IDE captures requirements and generates code
+feature|Operations environment for monitoring and incident response|How does the operations environment handle monitoring and incidents?
 ===END===
 ```
+
+> Note: each `query` is about THAT specific feature, not "show me more about Developer Experience". If the pill says "IDE environment for capturing requirements", the query asks about capturing requirements in the IDE — not about the parent component.
 
 ### Layout B — an overview answer (e.g. "What is AI/works?")
 
