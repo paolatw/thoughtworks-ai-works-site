@@ -45,7 +45,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
               key={i}
               onClick={clickable ? () => tellAgent(c.query) : undefined}
               disabled={!clickable}
-              className="group flex flex-col text-left overflow-hidden rounded-xl border border-cyan-800/40 bg-[#0c2d3d]/40 hover:border-cyan-400/60 hover:bg-[#0f3a4e]/50 transition-colors duration-200 animate-fade-in disabled:cursor-default"
+              className="group flex flex-col text-left overflow-hidden rounded-xl border border-cyan-800/40 bg-[#0c2d3d]/40 hover:border-cyan-400/60 hover:bg-[#0f3a4e]/50 hover:underline transition-colors duration-200 animate-fade-in disabled:cursor-default"
               style={{ animationDelay: `${i * 60}ms` }}
             >
               <div className="relative w-full aspect-[16/10] overflow-hidden bg-cyan-950/60">
@@ -56,7 +56,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
                 />
               </div>
               <div className="flex flex-col gap-1 px-4 py-3">
-                <h3 className="font-display text-base md:text-lg font-bold text-white leading-snug group-hover:underline decoration-solid [text-underline-position:from-font]">
+                <h3 className="font-display text-base md:text-lg font-bold text-white leading-snug">
                   {c.name}
                 </h3>
                 {c.desc && (

@@ -120,7 +120,7 @@ export function WelcomeLanding({
                     <button
                       key={`${page}-${idx}`}
                       onClick={() => tellAgent(card.actionPhrase)}
-                      className="relative shrink-0 w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start overflow-hidden bg-[#003d4f] animate-fade-in"
+                      className="relative shrink-0 w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline"
                     >
                       <div
                         className="absolute inset-0"
