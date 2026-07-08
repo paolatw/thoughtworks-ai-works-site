@@ -56,7 +56,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
                 />
               </div>
               <div className="flex flex-col gap-1 px-4 py-3">
-                <h3 className="font-display text-base md:text-lg font-bold text-white leading-snug">
+                <h3 className="font-display text-base md:text-lg font-bold text-white leading-snug group-hover:underline decoration-solid [text-underline-position:from-font]">
                   {c.name}
                 </h3>
                 {c.desc && (

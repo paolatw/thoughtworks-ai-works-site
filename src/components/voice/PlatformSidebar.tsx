@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 
 const AVATAR_READY_FALLBACK_MS = 8000;
@@ -51,7 +50,9 @@ export function PlatformSidebar() {
           onClick={() => setOpen(true)}
           className="hidden lg:flex fixed left-0 top-[156px] z-[70] bg-[#002a36] rounded-br-[6px] rounded-tr-[6px] px-[10px] py-[16px] flex-col items-end gap-[8px] cursor-pointer hover:bg-[#003347] transition-colors"
         >
-          <ChevronRight className="shrink-0 text-white" style={{ width: '8.4px', height: '14px', strokeWidth: 2.5 }} />
+          <svg width="8.4" height="14" viewBox="0 0 8.4 14" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
+            <path d="M5.35135 6.9945L0 1.55067L1.52432 0L8.4 6.9945L1.52432 14L0 12.4493L5.35135 7.0055V6.9945Z" fill="white" />
+          </svg>
           <div className="flex h-[183px] items-center justify-center w-[18px]">
             <span className="font-body font-bold text-[18px] text-white tracking-[0.198px] whitespace-nowrap -rotate-90">
               Explore the platform
@@ -75,7 +76,11 @@ export function PlatformSidebar() {
             <span className="font-body text-[20px] font-bold leading-none tracking-[0.22px] whitespace-nowrap">
               Explore the platform
             </span>
-            <ChevronLeft style={{ width: '8.4px', height: '14px', strokeWidth: 2.5 }} />
+            <div className="rotate-180 shrink-0">
+              <svg width="8.4" height="14" viewBox="0 0 8.4 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M5.35135 6.9945L0 1.55067L1.52432 0L8.4 6.9945L1.52432 14L0 12.4493L5.35135 7.0055V6.9945Z" fill="white" />
+              </svg>
+            </div>
           </button>
 
           {/* Nav list */}
