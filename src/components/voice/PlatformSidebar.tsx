@@ -1,7 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+
+const AVATAR_READY_FALLBACK_MS = 8000;
 
 const platformNavItems = [
   { label: 'Developer experience', teleQuery: 'Show me about the developer experience' },
@@ -20,8 +23,25 @@ export function PlatformSidebar() {
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
   const open = useVoiceSessionStore((s) => s.isPlatformSidebarOpen);
   const setOpen = useVoiceSessionStore((s) => s.setPlatformSidebarOpen);
+  const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
+  const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
+  const avatarVideoReady = useVoiceSessionStore((s) => s.avatarVideoReady);
 
-  if (sessionState !== 'connected') return null;
+  const isConnected = sessionState === 'connected';
+  const avatarPending = isConnected && avatarEnabled && avatarVisible && !avatarVideoReady;
+
+  const [fallbackReady, setFallbackReady] = useState(false);
+  useEffect(() => {
+    if (!avatarPending) {
+      setFallbackReady(false);
+      return;
+    }
+    const timer = setTimeout(() => setFallbackReady(true), AVATAR_READY_FALLBACK_MS);
+    return () => clearTimeout(timer);
+  }, [avatarPending]);
+
+  if (!isConnected) return null;
+  if (avatarPending && !fallbackReady) return null;
 
   return (
     <>
