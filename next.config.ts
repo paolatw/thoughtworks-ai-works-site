@@ -6,6 +6,7 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 const nextConfig: NextConfig = {
   output: 'export',
   skipTrailingSlashRedirect: true,
+  trailingSlash: false,
   ...(basePath ? { basePath, assetPrefix: basePath } : {}),
   // Pin the workspace root to this project so Next.js doesn't infer a parent
   // directory when multiple lockfiles are present on the machine.
