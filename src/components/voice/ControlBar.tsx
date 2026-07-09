@@ -127,7 +127,7 @@ export function ControlBar() {
               {/* Volume toggle */}
               <button
                 onClick={handleToggleVolume}
-                className="w-[35px] h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity"
+                className="w-[35px] h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity hover:bg-[#002c39]"
                 title={isVolumeMuted ? 'Unmute volume' : 'Mute volume'}
               >
                 <img
@@ -141,7 +141,7 @@ export function ControlBar() {
               {/* Mic toggle */}
               <button
                 onClick={handleToggleMute}
-                className="w-[33px] h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity"
+                className="w-[33px] h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity hover:bg-[#002c39]"
                 title={isMuted ? 'Unmute mic' : 'Mute mic'}
               >
                 <img

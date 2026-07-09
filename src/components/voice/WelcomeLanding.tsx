@@ -140,13 +140,13 @@ export function WelcomeLanding({
                   <div className="flex justify-end gap-4 mt-6">
                     <button
                       onClick={scrollPrev}
-                      className="w-8 h-8 flex items-center justify-center text-white hover:opacity-60 transition-opacity"
+                      className="w-8 h-8 flex items-center justify-center text-white hover:bg-[#002c39] transition-colors"
                     >
                       <ChevronLeft className="w-8 h-8 stroke-[2]" />
                     </button>
                     <button
                       onClick={scrollNext}
-                      className="w-8 h-8 flex items-center justify-center text-white hover:opacity-60 transition-opacity"
+                      className="w-8 h-8 flex items-center justify-center text-white hover:bg-[#002c39] transition-colors"
                     >
                       <ChevronRight className="w-8 h-8 stroke-[2]" />
                     </button>
