@@ -117,8 +117,19 @@ body {
 :root {
   --glass-chat-width: 32rem;
 }
-@media (max-width: 1279px) {
+/* Mobile: full-screen */
+@media (max-width: 767px) {
   :root { --glass-chat-width: 100vw; }
+}
+/* Tablet → small desktop (768–1279px): 3 grid columns */
+@media (min-width: 768px) and (max-width: 1279px) {
+  :root {
+    --glass-chat-width: calc(
+      var(--grid-margin) +
+      (100vw - 2 * var(--grid-margin) + var(--grid-gutter)) /
+      var(--grid-columns) * 3
+    );
+  }
 }
 
 /* ── Figma Grid System ── */
@@ -169,6 +180,14 @@ body {
 .scene-content {
   max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 4);
 }
+
+/* ── Mobile: scene <main> capped at 3-of-4 columns; children fill that width ── */
+@media (max-width: 767px) {
+  .scene-content > main {
+    max-width: calc((100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 3);
+    width: 100%;
+  }
+}
 @media (min-width: 768px) {
   .scene-content {
     max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 6);
@@ -211,6 +230,11 @@ body {
 .chat-sleeping .chat-icon { opacity: 0.4 !important; }
 .chat-sleeping .telelabor-panel > :last-child { opacity: 0.2 !important; transition: opacity 800ms ease; }
 .telelabor-panel > :last-child { transition: opacity 800ms ease; }
+
+/* ── Mobile: hide scene content when chat is open ── */
+@media (max-width: 767px) {
+  body.mobile-chat-open #scene-root { display: none; }
+}
 
 /* ── Scrollbar theme.
    scrollbar-width/color are CSS Standard — they style without switching

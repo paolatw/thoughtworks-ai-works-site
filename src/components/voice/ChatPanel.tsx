@@ -66,6 +66,17 @@ export function ChatPanel() {
     };
   }, [isSleeping]);
 
+  useEffect(() => {
+    if (isChatPanelOpen) {
+      document.body.classList.add('mobile-chat-open');
+    } else {
+      document.body.classList.remove('mobile-chat-open');
+    }
+    return () => {
+      document.body.classList.remove('mobile-chat-open');
+    };
+  }, [isChatPanelOpen]);
+
   const handleSend = async () => {
     const message = textInput.trim();
     if (!message) return;
@@ -86,7 +97,7 @@ export function ChatPanel() {
       className={`fixed telelabor-panel top-16 md:top-20 h-[calc(100dvh-4rem)] md:h-[calc(100dvh-5rem)] z-50 flex flex-col
         border-l border-cyan-800/50
         transition-[right,opacity] duration-500 ease-out
-        max-xl:left-0 max-xl:right-0 max-xl:w-full
+        max-md:left-0 max-md:right-0 max-md:w-full
       `}
       style={{
         width: 'var(--glass-chat-width)',
