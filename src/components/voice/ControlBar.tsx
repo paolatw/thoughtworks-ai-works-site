@@ -115,9 +115,9 @@ export function ControlBar() {
           {/* Interactive controls — hidden entirely until the avatar is fully
               loaded. Only the Thoughtworks logo shows while we wait. */}
           {controlsReady && (
-            <div className="flex items-center gap-[12px]">
-              {/* Mic status indicator */}
-              <div className="h-[33px] px-[17px] py-[9px] border border-white/0 backdrop-blur-[2px] flex items-center gap-[8px]">
+            <div className="flex items-center gap-[8px] md:gap-[12px]">
+              {/* Mic status indicator — desktop only */}
+              <div className="hidden md:flex h-[33px] px-[17px] py-[9px] border border-white/0 backdrop-blur-[2px] items-center gap-[8px]">
                 <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isMuted ? 'bg-gray-400' : 'bg-[#f16079]'}`} />
                 <span className="font-['Inter'] text-[12px] font-normal leading-[16px] text-white whitespace-nowrap">
                   {isMuted ? 'Mic Muted' : 'Mic Active'}
@@ -127,7 +127,7 @@ export function ControlBar() {
               {/* Volume toggle */}
               <button
                 onClick={handleToggleVolume}
-                className="w-[35px] h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity hover:bg-[#002c39]"
+                className="w-6 h-6 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#002c39]"
                 title={isVolumeMuted ? 'Unmute volume' : 'Mute volume'}
               >
                 <img
@@ -141,7 +141,7 @@ export function ControlBar() {
               {/* Mic toggle */}
               <button
                 onClick={handleToggleMute}
-                className="w-[33px] h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity hover:bg-[#002c39]"
+                className="w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#002c39]"
                 title={isMuted ? 'Unmute mic' : 'Mute mic'}
               >
                 <img
@@ -155,7 +155,7 @@ export function ControlBar() {
               {/* Chat / waveform toggle */}
               <button
                 onClick={handleToggleChat}
-                className={`w-[33px] h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity ${isChatPanelOpen ? 'opacity-40' : ''}`}
+                className={`w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity ${isChatPanelOpen ? 'opacity-40' : ''}`}
                 title={isChatPanelOpen ? 'Close chat' : 'Open chat'}
               >
                 <IconChat />
@@ -164,12 +164,13 @@ export function ControlBar() {
               {/* End Conversation */}
               <button
                 onClick={handleDisconnect}
-                className="h-[33px] px-[21px] py-[11px] border border-white/0 backdrop-blur-[2px] flex items-center gap-[8px] transition-opacity hover:opacity-70"
+                className="h-6 md:h-[33px] px-[9px] md:px-[21px] py-[11px] border border-white/0 backdrop-blur-[2px] flex items-center gap-[8px] transition-opacity hover:opacity-70"
                 title="End Conversation"
               >
                 <IconEnd />
                 <span className="font-['Inter'] text-[14px] font-normal leading-[20px] text-white whitespace-nowrap">
-                  End Conversation
+                  <span className="hidden md:inline">End Conversation</span>
+                  <span className="md:hidden">End</span>
                 </span>
               </button>
             </div>

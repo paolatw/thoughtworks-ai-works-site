@@ -31,10 +31,13 @@ export function BackNav({ className }: BackNavProps) {
   const navigateSceneBack = useVoiceSessionStore((s) => s.navigateSceneBack);
   const currentScene = useVoiceSessionStore((s) => s.currentScene);
   const sceneActive = useVoiceSessionStore((s) => s.sceneActive);
+  const sessionState = useVoiceSessionStore((s) => s.sessionState);
+  const isMuted = useVoiceSessionStore((s) => s.isMuted);
 
   const [showLeaveModal, setShowLeaveModal] = useState(false);
 
   const hasScene = sceneActive || !!currentScene;
+  const isConnected = sessionState === 'connected';
 
   const handleBack = () => {
     if (hasScene) {
@@ -49,7 +52,7 @@ export function BackNav({ className }: BackNavProps) {
 
   return (
     <>
-      <nav className={className ?? DEFAULT_NAV_CLASS}>
+      <nav className={`flex items-center justify-between ${className ?? DEFAULT_NAV_CLASS}`}>
         <button
           onClick={handleBack}
           className="inline-flex items-center gap-[11px] text-white font-bold font-body text-[18px] leading-[27px] hover:text-white/70 transition-colors"
@@ -61,6 +64,15 @@ export function BackNav({ className }: BackNavProps) {
           </div>
           Back
         </button>
+
+        {isConnected && (
+          <div className="md:hidden flex items-center gap-[8px]">
+            <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isMuted ? 'bg-gray-400' : 'bg-[#f16079]'}`} />
+            <span className="font-['Inter'] text-[12px] font-normal leading-[16px] text-white whitespace-nowrap">
+              {isMuted ? 'Mic Muted' : 'Mic Active'}
+            </span>
+          </div>
+        )}
       </nav>
 
       <BeforeYouGoModal
