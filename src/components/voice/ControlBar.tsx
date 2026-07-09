@@ -10,30 +10,6 @@ import { assetPath } from '@/lib/utils';
 // locked out. Mirrors the greeting-trigger fallback in the session store.
 const AVATAR_READY_FALLBACK_MS = 8000;
 
-/* ── Figma icons (node 1043-6291) ── */
-function IconVolume() {
-  return (
-    <svg width="20" height="16" viewBox="0 0 20 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-      {/* speaker cone */}
-      <path d="M9.41 1.09C9.77 1.25 10 1.61 10 2V14C10 14.39 9.77 14.75 9.41 14.91C9.05 15.08 8.63 15.01 8.33 14.75L4.12 11H2C0.9 11 0 10.1 0 9V7C0 5.9 0.9 5 2 5H4.12L8.33 1.25C8.63 0.99 9.05 0.93 9.41 1.09Z" fill="white" />
-      {/* outer arc */}
-      <path d="M16.68 1.02C18.7 2.67 20 5.18 20 8C20 10.82 18.7 13.34 16.68 14.98C16.35 15.25 15.88 15.2 15.62 14.88C15.36 14.55 15.41 14.08 15.73 13.82C17.42 12.44 18.5 10.35 18.5 8C18.5 5.65 17.42 3.56 15.73 2.18C15.41 1.92 15.36 1.44 15.62 1.12C15.88 0.8 16.35 0.75 16.68 1.02Z" fill="white" />
-      {/* middle arc */}
-      <path d="M14.78 3.34C16.13 4.44 17 6.12 17 8C17 9.88 16.13 11.56 14.78 12.66C14.46 12.92 13.99 12.87 13.73 12.55C13.47 12.23 13.52 11.75 13.84 11.49C14.85 10.67 15.5 9.41 15.5 8C15.5 6.59 14.85 5.33 13.84 4.51C13.52 4.24 13.47 3.77 13.73 3.45C13.99 3.13 14.46 3.08 14.78 3.34Z" fill="white" />
-      {/* inner arc */}
-      <path d="M12.89 5.67C13.57 6.22 14 7.06 14 8C14 8.94 13.57 9.78 12.89 10.33C12.57 10.59 12.1 10.54 11.84 10.22C11.58 9.9 11.63 9.43 11.95 9.16C12.28 8.89 12.5 8.47 12.5 8C12.5 7.53 12.28 7.11 11.95 6.84C11.63 6.57 11.58 6.1 11.84 5.78C12.1 5.46 12.57 5.41 12.89 5.67Z" fill="white" />
-    </svg>
-  );
-}
-
-function IconMic() {
-  return (
-    <svg width="12" height="16" viewBox="0 0 12 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M6 0C4.34375 0 3 1.34375 3 3V8C3 9.65625 4.34375 11 6 11C7.65625 11 9 9.65625 9 8V3C9 1.34375 7.65625 0 6 0ZM2 6.75C2 6.33437 1.66563 6 1.25 6C0.834375 6 0.5 6.33437 0.5 6.75V8C0.5 10.7844 2.56875 13.0844 5.25 13.45V14.5H3.75C3.33437 14.5 3 14.8344 3 15.25C3 15.6656 3.33437 16 3.75 16H6H8.25C8.66563 16 9 15.6656 9 15.25C9 14.8344 8.66563 14.5 8.25 14.5H6.75V13.45C9.43125 13.0844 11.5 10.7844 11.5 8V6.75C11.5 6.33437 11.1656 6 10.75 6C10.3344 6 10 6.33437 10 6.75V8C10 10.2094 8.20937 12 6 12C3.79063 12 2 10.2094 2 8V6.75Z" fill="white" />
-    </svg>
-  );
-}
-
 function IconChat() {
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -151,19 +127,29 @@ export function ControlBar() {
               {/* Volume toggle */}
               <button
                 onClick={handleToggleVolume}
-                className={`w-[35px] h-[35px] bg-[#002c39] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity ${isVolumeMuted ? 'opacity-40' : ''}`}
+                className="w-[35px] h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity"
                 title={isVolumeMuted ? 'Unmute volume' : 'Mute volume'}
               >
-                <IconVolume />
+                <img
+                  src={assetPath(isVolumeMuted ? '/images/icons/sound_off.png' : '/images/icons/sound_on.png')}
+                  alt=""
+                  width={20}
+                  height={16}
+                />
               </button>
 
               {/* Mic toggle */}
               <button
                 onClick={handleToggleMute}
-                className={`w-[33px] h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity ${isMuted ? 'opacity-40' : ''}`}
+                className="w-[33px] h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity"
                 title={isMuted ? 'Unmute mic' : 'Mute mic'}
               >
-                <IconMic />
+                <img
+                  src={assetPath(isMuted ? '/images/icons/mic_off.png' : '/images/icons/mic_on.png')}
+                  alt=""
+                  width={12}
+                  height={16}
+                />
               </button>
 
               {/* Chat / waveform toggle */}
