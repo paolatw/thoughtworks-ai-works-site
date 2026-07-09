@@ -133,12 +133,13 @@ export function WelcomeLanding({
               </p>
 
               <div className="mt-6 sm:mt-7 lg:mt-[28px] w-full lg:max-w-[1000px]">
-                <div className="flex justify-start items-center gap-6 overflow-hidden">
+                <div className="flex justify-start items-center gap-[var(--grid-gutter)] overflow-hidden">
                   {visibleCards.map((card, idx) => (
                     <button
                       key={`${page}-${idx}`}
                       onClick={() => tellAgent(card.actionPhrase)}
-                      className="relative shrink-0 w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline"
+                      className="relative flex-none h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline"
+                      style={{ width: 'calc(3 * (100% + var(--grid-gutter)) / var(--grid-columns) - var(--grid-gutter))' }}
                     >
                       <div
                         className="absolute inset-0"
