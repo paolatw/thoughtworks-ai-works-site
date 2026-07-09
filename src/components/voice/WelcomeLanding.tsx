@@ -132,13 +132,13 @@ export function WelcomeLanding({
                 Or pick a question below to get started.
               </p>
 
-              <div className="mt-6 sm:mt-7 lg:mt-[28px] w-full lg:max-w-[1000px]">
+              <div className="welcome-cards-row mt-6 sm:mt-7 lg:mt-[28px] w-full lg:max-w-[1000px]">
                 <div className="flex justify-start items-center gap-[var(--grid-gutter)] overflow-hidden">
                   {visibleCards.map((card, idx) => (
                     <button
                       key={`${page}-${idx}`}
                       onClick={() => tellAgent(card.actionPhrase)}
-                      className="relative flex-none w-[var(--card-width)] md:w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline active:opacity-90 active:underline"
+                      className="welcome-card relative flex-none w-[var(--card-width)] lg:w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline active:opacity-90 active:underline"
                       style={{ '--card-width': 'calc(3 * (100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) - var(--grid-gutter))' } as React.CSSProperties}
                     >
                       <div

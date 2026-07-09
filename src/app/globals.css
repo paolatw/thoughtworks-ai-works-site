@@ -181,10 +181,35 @@ body {
   max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 4);
 }
 
-/* ── Mobile: scene <main> capped at 3-of-4 columns; children fill that width ── */
+/* ── WelcomeLanding cards: narrower at 768–1023px (2 col tracks ≈ 244px @ 1016) ── */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .welcome-card {
+    width: calc((100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 2);
+  }
+}
+
+/* ── WelcomeLanding cards row: 5-of-8 cols at 768–1023px ── */
+/* Parent already has px-[var(--grid-margin)] on both sides,   */
+/* so 100% = 100vw - 2*margin.                                  */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .welcome-cards-row {
+    max-width: calc(100vw - var(--glass-chat-width) - var(--grid-margin) - var(--grid-gutter));
+    overflow: hidden;
+  }
+}
+
+/* ── Scene <main> column constraints; children fill that width ── */
+/* 3-of-4 cols below 768, 5-of-8 at 768–1023                      */
 @media (max-width: 767px) {
   .scene-content > main {
     max-width: calc((100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 3);
+    width: 100%;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .scene-content > main {
+    /* Stop exactly at col-5 right edge — track formula overshoots by 1 gutter */
+    max-width: calc(100vw - var(--glass-chat-width) - var(--grid-margin) - var(--grid-gutter));
     width: 100%;
   }
 }
