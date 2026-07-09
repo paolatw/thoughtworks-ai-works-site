@@ -42,17 +42,35 @@ export function PlatformSidebar() {
   if (!isConnected) return null;
   if (avatarPending && !fallbackReady) return null;
 
+  const ArrowSvg = ({ className }: { className?: string }) => (
+    <svg width="8.4" height="14" viewBox="0 0 8.4 14" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+      <path d="M5.35135 6.9945L0 1.55067L1.52432 0L8.4 6.9945L1.52432 14L0 12.4493L5.35135 7.0055V6.9945Z" fill="white" />
+    </svg>
+  );
+
+  const NavList = () => (
+    <nav className="flex flex-col gap-[13px] overflow-y-auto flex-1">
+      {platformNavItems.map((item) => (
+        <button
+          key={item.label}
+          onClick={() => { tellAgent(item.teleQuery); setOpen(false); }}
+          className="text-left font-body text-[18px] font-normal text-white hover:text-white/70 min-h-[39px] flex items-center transition-colors leading-snug"
+        >
+          {item.label}
+        </button>
+      ))}
+    </nav>
+  );
+
   return (
     <>
-      {/* Collapsed tab */}
+      {/* ── Desktop collapsed tab ── */}
       {!open && (
         <button
           onClick={() => setOpen(true)}
           className="hidden lg:flex fixed left-0 top-[156px] z-[70] bg-[#002a36] rounded-br-[6px] rounded-tr-[6px] px-[10px] py-[16px] flex-col items-end gap-[8px] cursor-pointer hover:bg-[#003347] transition-colors"
         >
-          <svg width="8.4" height="14" viewBox="0 0 8.4 14" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
-            <path d="M5.35135 6.9945L0 1.55067L1.52432 0L8.4 6.9945L1.52432 14L0 12.4493L5.35135 7.0055V6.9945Z" fill="white" />
-          </svg>
+          <ArrowSvg className="shrink-0" />
           <div className="flex h-[183px] items-center justify-center w-[18px]">
             <span className="font-body font-bold text-[18px] text-white tracking-[0.198px] whitespace-nowrap -rotate-90">
               Explore the platform
@@ -61,14 +79,13 @@ export function PlatformSidebar() {
         </button>
       )}
 
-      {/* Expanded panel — stretches from top-[149px] to the bottom of the viewport */}
+      {/* ── Desktop expanded panel ── */}
       <div
         className={`hidden lg:flex flex-col fixed left-0 top-[149px] bottom-0 z-[70] bg-[#002a36] rounded-tr-[6px] transition-all duration-300 ease-in-out overflow-hidden ${
           open ? 'w-[317px] opacity-100' : 'w-0 opacity-0 pointer-events-none'
         }`}
       >
         <div className="flex flex-col gap-[31px] pl-[29px] pr-[25px] pt-[34px] pb-[46px] h-full min-h-0">
-          {/* Header row */}
           <button
             onClick={() => setOpen(false)}
             className="flex items-center justify-between shrink-0 text-white hover:text-white/70 transition-colors"
@@ -77,26 +94,32 @@ export function PlatformSidebar() {
               Explore the platform
             </span>
             <div className="rotate-180 shrink-0">
-              <svg width="8.4" height="14" viewBox="0 0 8.4 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M5.35135 6.9945L0 1.55067L1.52432 0L8.4 6.9945L1.52432 14L0 12.4493L5.35135 7.0055V6.9945Z" fill="white" />
-              </svg>
+              <ArrowSvg />
             </div>
           </button>
-
-          {/* Nav list */}
-          <nav className="flex flex-col gap-[13px] overflow-y-auto flex-1">
-            {platformNavItems.map((item) => (
-              <button
-                key={item.label}
-                onClick={() => tellAgent(item.teleQuery)}
-                className="text-left font-body text-[18px] font-normal text-white hover:text-white/70 min-h-[39px] flex items-center transition-colors leading-snug"
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
+          <NavList />
         </div>
       </div>
+
+      {/* ── Mobile expanded overlay ── */}
+      {open && (
+        <div className="lg:hidden fixed left-0 right-0 top-16 bottom-0 z-[70] bg-[#002a36] flex flex-col overflow-hidden">
+          <div className="flex flex-col gap-[31px] px-[var(--grid-margin)] pt-[34px] pb-[46px] h-full min-h-0">
+            <button
+              onClick={() => setOpen(false)}
+              className="flex items-center justify-between shrink-0 text-white hover:text-white/70 transition-colors"
+            >
+              <span className="font-body text-[20px] font-bold leading-none tracking-[0.22px] whitespace-nowrap">
+                Explore the platform
+              </span>
+              <div className="-rotate-90 shrink-0">
+                <ArrowSvg />
+              </div>
+            </button>
+            <NavList />
+          </div>
+        </div>
+      )}
     </>
   );
 }
