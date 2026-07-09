@@ -75,13 +75,15 @@ export function SceneManager() {
       id="scene-root"
       className="relative flex flex-col w-full h-full min-h-0 pt-16 md:pt-20 text-white"
     >
+      {/* BackNav sits outside scene-content so it never shifts when the sidebar opens */}
+      <BackNav className="relative z-[80] px-[var(--grid-margin)] pt-3 pb-4 shrink-0" />
+
       {/* Content area — column width controlled by .scene-content in globals.css */}
       <div
         className={`scene-content flex flex-col flex-1 min-h-0 pl-[var(--grid-margin)] transition-all duration-300 ease-in-out ${
           isPlatformSidebarOpen ? 'lg:pl-[calc(317px+var(--grid-gutter))]' : ''
         }`}
       >
-        <BackNav className="relative z-10 pr-[var(--grid-margin)] pt-3 pb-4 shrink-0" />
 
         {/* Mobile "Explore the platform" tab — inline in flow, not fixed */}
         {sessionState === 'connected' && !isPlatformSidebarOpen && (
