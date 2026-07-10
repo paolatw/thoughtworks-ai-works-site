@@ -1139,11 +1139,6 @@ function setupRoomEventListeners(
         }
       });
 
-      // Trigger the agent's greeting (invisible prompt, agent reply will appear in transcript).
-      // Wait until the avatar video is actually playing so the agent doesn't start
-      // talking over a blank/loading background. Falls back after a max wait if the
-      // avatar never loads (or no avatar is enabled).
-      void triggerGreetingWhenReady(participant.identity, get);
     }
   });
 
@@ -1495,38 +1490,7 @@ function waitForAvatarReady(get: () => VoiceSessionState, maxWaitMs: number): Pr
   });
 }
 
-// Helper: Trigger the agent greeting once the avatar (and background) are loaded.
-async function triggerGreetingWhenReady(
-  agentIdentity: string,
-  get: () => VoiceSessionState,
-) {
-  // Give the avatar up to 4s to start playing; otherwise greet regardless.
-  // The avatar <video> reports readiness via onLoadedData/onPlaying (fires on the
-  // first decoded frame), so this cap is only a safety net for a stalled stream.
-  // Keeping it short avoids a long, perceived delay before the first reply.
-  await waitForAvatarReady(get, 4000);
 
-
-  const { room: currentRoom, sessionState } = get();
-  if (sessionState !== 'connected' || !currentRoom?.localParticipant) return;
-
-  try {
-    // Longer responseTimeout: the agent's first reply is LLM-bound and routinely
-    // exceeds LiveKit's 10s default. A late reply against a timed-out request is
-    // what produces "Response received for unexpected RPC request".
-    const res = await currentRoom.localParticipant.performRpc({
-      destinationIdentity: agentIdentity,
-      method: 'tellAgent',
-      payload: JSON.stringify({ message: 'Hello!' }),
-      responseTimeout: AGENT_REPLY_RPC_TIMEOUT_MS,
-    });
-    logSiteToAgent('tellAgent (greeting trigger)', { triggered: true }, res);
-
-  } catch (err) {
-    logSiteToAgent('tellAgent (greeting trigger)', { triggered: true }, undefined, err);
-    console.warn('Greeting trigger failed:', err);
-  }
-}
 
 // Helper: Start timeout check interval
 // Hard 10-minute timeout - session expires regardless of activity
