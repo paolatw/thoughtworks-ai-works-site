@@ -357,8 +357,15 @@ body {
   background-color: #003d4f;
   background-image: var(--welcome-bg-image);
   background-size: cover;
-  background-position: right top;
+  /* push image down by mobile header height (h-16 = 64px) so the avatar head clears the header */
+  background-position: right 64px;
   background-repeat: no-repeat;
+}
+@media (min-width: 768px) {
+  .welcome-landing {
+    /* push image down by desktop header height (h-20 = 80px) */
+    background-position: right 20px;
+  }
 }
 
 /* ── Connecting Pulse (ripple effect while connecting) ── */
