@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
 import { assetPath } from '@/lib/utils';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { MarketoContactForm } from '@/components/voice/MarketoContactForm';
 
 const FOOTER_LINKS = [
   'Privacy Policy',
@@ -42,6 +44,7 @@ interface PageFooterProps {
 export function PageFooter({ variant = 'full' }: PageFooterProps) {
   const sessionStartTime = useVoiceSessionStore((s) => s.sessionStartTime);
   const [ctaVisible, setCtaVisible] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   useEffect(() => {
     if (!sessionStartTime) {
@@ -64,13 +67,13 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
         <p className="font-body text-xl font-normal leading-[1.625] text-white">
           Take this further with the AI/works&#8482; team.
         </p>
-        <a
-          href="mailto:aiworks@thoughtworks.com"
+        <button
+          onClick={() => setContactOpen(true)}
           className="shrink-0 inline-flex items-center justify-center px-8 h-[34px] font-body text-base font-bold text-white tracking-[0.011em] text-center"
           style={{ background: '#bd4257' }}
         >
           Contact
-        </a>
+        </button>
       </div>}
       <p
         className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50"
@@ -99,6 +102,29 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
             <span className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white">
               &copy; 2025 Thoughtworks, Inc.
             </span>
+          </div>
+        </div>
+      )}
+      {contactOpen && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setContactOpen(false)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div
+            className="relative w-full max-w-[640px] max-h-[85vh] overflow-y-auto rounded-xl bg-[#0c2127] px-10 py-11 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setContactOpen(false)}
+              aria-label="Close"
+              className="absolute right-[18px] top-3 flex items-center justify-center text-white transition-colors hover:text-[#bd4257]"
+            >
+              <X className="h-7 w-7" strokeWidth={1.5} />
+            </button>
+            <MarketoContactForm />
           </div>
         </div>
       )}
