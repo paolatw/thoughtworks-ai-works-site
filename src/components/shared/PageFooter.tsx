@@ -63,18 +63,23 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
   return (
     <footer className="relative z-10 px-[var(--grid-margin)] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
       <AIWorksLogo />
-      {ctaVisible && <div className="flex items-center justify-between w-full" style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}>
-        <p className="font-body text-xl font-normal leading-[1.625] text-white">
-          Take this further with the AI/works&#8482; team.
-        </p>
-        <button
-          onClick={() => setContactOpen(true)}
-          className="shrink-0 inline-flex items-center justify-center px-8 h-[34px] font-body text-base font-bold text-white tracking-[0.011em] text-center"
-          style={{ background: '#bd4257' }}
+      {ctaVisible && (
+        <div
+          className="flex flex-col gap-6 items-start md:flex-row md:items-center md:justify-between w-full"
+          style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
         >
-          Contact
-        </button>
-      </div>}
+          <p className="font-body text-base font-normal leading-6 text-white">
+            Take this further with the AI/works&#8482; team.
+          </p>
+          <button
+            onClick={() => setContactOpen(true)}
+            className="shrink-0 inline-flex items-center justify-center px-8 h-[34px] font-body text-base font-bold text-white tracking-[0.011em]"
+            style={{ background: '#bd4257' }}
+          >
+            Contact
+          </button>
+        </div>
+      )}
       <p
         className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50"
         style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
