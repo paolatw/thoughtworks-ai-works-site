@@ -174,7 +174,10 @@ body {
 }
 
 /* ── Scene content area column constraint ── */
-/* 4-of-4 cols below 768, 6-of-8 at 768–1023, 9-of-12 at 1024+.               */
+/* Right edge aligns with the LEFT edge (beginning) of the named column:        */
+/*   4-of-4 cols below 768  → right edge at start of col 5 (full width)        */
+/*   6-of-8 at 768–1023     → right edge at start of col 7                     */
+/*   start of col 9 at 1024+  (8 tracks × 112px + margin)                      */
 /* Defined in CSS (not Tailwind) because Tailwind JIT cannot reliably extract   */
 /* class names with nested calc()+var().                                        */
 .scene-content {
@@ -220,7 +223,7 @@ body {
 }
 @media (min-width: 1024px) {
   .scene-content {
-    max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 9);
+    max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 8);
   }
 }
 

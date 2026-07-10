@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "Running UI tests...",
+            "command": "FILE=$(jq -r '.tool_input.file_path // empty' 2>/dev/null); if [ -n \"$FILE\" ] && echo \"$FILE\" | grep -qE 'src/.*\\.(tsx?|css)$'; then cd /Users/paolareyes/Desktop/TW/CXPD/thoughtworks-ai-works-site && if ! npx vitest run --reporter=dot 2>&1; then echo '{\"systemMessage\": \"Tests are failing after this UI change — run: npm test\"}'; fi; fi"
+          }
+        ]
+      }
+    ]
+  }
+}
