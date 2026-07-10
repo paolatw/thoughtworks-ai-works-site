@@ -38,7 +38,7 @@ export function BackgroundLayer() {
           zIndex: -1,
           pointerEvents: 'none',
           backgroundImage: `url(${bgImage})`,
-          backgroundPosition: 'right top',
+          backgroundPosition: 'var(--avatar-bg-pos)',
           backgroundRepeat: 'no-repeat',
           backgroundSize: 'cover',
           minWidth: '100vw',
@@ -70,7 +70,7 @@ export function BackgroundLayer() {
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              objectPosition: 'right top',
+              objectPosition: 'var(--avatar-bg-pos)',
               filter: `brightness(var(--theme-video-brightness)) saturate(var(--theme-video-saturate))`,
             }}
           />
@@ -87,7 +87,7 @@ export function BackgroundLayer() {
             zIndex: -1,
             pointerEvents: 'none',
             backgroundImage: `url(${bgImage})`,
-            backgroundPosition: 'right top',
+            backgroundPosition: 'var(--avatar-bg-pos)',
             backgroundRepeat: 'no-repeat',
             backgroundSize: 'cover',
             minWidth: '100vw',

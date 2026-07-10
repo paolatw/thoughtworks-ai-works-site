@@ -137,12 +137,15 @@ body {
   --grid-columns: 4;
   --grid-margin: 16px;
   --grid-gutter: 16px;
+  /* avatar background offset = header height, so head always clears the nav bar */
+  --avatar-bg-pos: right 64px; /* h-16 */
 }
 @media (min-width: 768px) {
   :root {
     --grid-columns: 8;
     --grid-margin: 32px;
     --grid-gutter: 24px;
+    --avatar-bg-pos: right 20px; /* h-20 */
   }
 }
 @media (min-width: 1024px) {
@@ -357,15 +360,8 @@ body {
   background-color: #003d4f;
   background-image: var(--welcome-bg-image);
   background-size: cover;
-  /* push image down by mobile header height (h-16 = 64px) so the avatar head clears the header */
-  background-position: right 64px;
+  background-position: var(--avatar-bg-pos);
   background-repeat: no-repeat;
-}
-@media (min-width: 768px) {
-  .welcome-landing {
-    /* push image down by desktop header height (h-20 = 80px) */
-    background-position: right 20px;
-  }
 }
 
 /* ── Connecting Pulse (ripple effect while connecting) ── */
