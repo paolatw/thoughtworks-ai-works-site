@@ -616,7 +616,7 @@ export function parseDSL(raw: string): ParsedDSL {
         if (prefix === 'section') {
             flush();
             const [heading, summary, ...rest] = fields;
-            result.cards.push({ type: 'section', heading: n(heading) ?? '', summary: n(summary), body: n(rest.join('|')) });
+            result.cards.push({ type: 'section', heading: n(heading) ?? '', summary: n(summary) ?? '', body: n(rest.join('|')) ?? '' });
             continue;
         }
         if (prefix === 'followup') {

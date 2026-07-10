@@ -187,7 +187,7 @@ export function WelcomeLanding({
   return (
     <div
       className="welcome-landing min-h-dvh relative overflow-hidden flex flex-col"
-      style={{ '--welcome-bg-image': `url(${assetPath('/images/avatar/catherine.png')})` } as React.CSSProperties}
+      style={{ '--welcome-bg-image': `url(${assetPath('/images/avatar/background-hero.png')})` } as React.CSSProperties}
     >
       {/* Header bar — hidden once connected because ControlBar takes over the fixed header */}
       {isConnected ? (

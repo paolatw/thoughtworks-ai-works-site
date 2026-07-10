@@ -354,21 +354,11 @@ body {
 /* ── Welcome Landing — covers BackgroundLayer ── */
 .welcome-landing {
   isolation: isolate;
-  /* Mobile: Catherine portrait, upper-right on teal (matches Figma node 1079-5643) */
   background-color: #003d4f;
   background-image: var(--welcome-bg-image);
-  background-size: 230vw auto;
-  background-position: 32% 56px;
+  background-size: cover;
+  background-position: right top;
   background-repeat: no-repeat;
-}
-@media (min-width: 768px) {
-  .welcome-landing {
-    /* Desktop: Catherine portrait, right on teal (matches Figma node 989-4214) */
-    background-color: #003d4f;
-    background-image: var(--welcome-bg-image);
-    background-size: 94.31vw auto;
-    background-position: 37.36vw top;
-  }
 }
 
 /* ── Connecting Pulse (ripple effect while connecting) ── */
