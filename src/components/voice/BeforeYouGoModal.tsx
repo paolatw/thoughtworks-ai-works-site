@@ -40,7 +40,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
       aria-labelledby="before-you-go-title"
     >
       <div
-        className={`relative w-full rounded-xl px-10 py-11 shadow-2xl ${
+        className={`relative w-full px-10 py-11 shadow-2xl ${
           showContactForm
             ? 'max-w-[640px] max-h-[85vh] overflow-y-auto bg-[#0c2127]'
             : 'max-w-[564px] bg-white'

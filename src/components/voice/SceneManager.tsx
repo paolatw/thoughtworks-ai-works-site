@@ -89,16 +89,16 @@ export function SceneManager() {
         {sessionState === 'connected' && !isPlatformSidebarOpen && (
           <button
             onClick={() => setPlatformSidebarOpen(true)}
-            className="lg:hidden flex items-center gap-[8px] bg-[#002a36] rounded-br-[6px] px-[12px] h-[43px] w-[236px] shrink-0 hover:bg-[#003347] transition-colors relative z-10"
+            className="lg:hidden flex items-center justify-between gap-[8px] bg-[#002a36] rounded-br-[6px] px-[12px] h-[43px] w-[236px] shrink-0 hover:bg-[#003347] transition-colors relative z-10"
           >
+            <span className="font-body font-bold text-[18px] text-white tracking-[0.198px] whitespace-nowrap">
+              Explore the platform
+            </span>
             <div className="rotate-90 shrink-0">
               <svg width="8.4" height="14" viewBox="0 0 8.4 14" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M5.35135 6.9945L0 1.55067L1.52432 0L8.4 6.9945L1.52432 14L0 12.4493L5.35135 7.0055V6.9945Z" fill="white" />
               </svg>
             </div>
-            <span className="font-body font-bold text-[18px] text-white tracking-[0.198px] whitespace-nowrap">
-              Explore the platform
-            </span>
           </button>
         )}
 

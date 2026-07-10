@@ -10,6 +10,51 @@ import { assetPath } from '@/lib/utils';
 // locked out. Mirrors the greeting-trigger fallback in the session store.
 const AVATAR_READY_FALLBACK_MS = 8000;
 
+function IconMicOn() {
+  return (
+    <svg width="12" height="16" viewBox="0 0 12 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M6 0C4.34375 0 3 1.34375 3 3V8C3 9.65625 4.34375 11 6 11C7.65625 11 9 9.65625 9 8V3C9 1.34375 7.65625 0 6 0Z" fill="white"/>
+      <path d="M2 6.75C2 6.33437 1.66563 6 1.25 6C0.83437 6 0.5 6.33437 0.5 6.75V8C0.5 10.7844 2.56875 13.0844 5.25 13.45V14.5H3.75C3.33437 14.5 3 14.8344 3 15.25C3 15.6656 3.33437 16 3.75 16H8.25C8.66563 16 9 15.6656 9 15.25C9 14.8344 8.66563 14.5 8.25 14.5H6.75V13.45C9.43125 13.0844 11.5 10.7844 11.5 8V6.75C11.5 6.33437 11.1656 6 10.75 6C10.3344 6 10 6.33437 10 6.75V8C10 10.2094 8.20937 12 6 12C3.79063 12 2 10.2094 2 8V6.75Z" fill="white"/>
+    </svg>
+  );
+}
+
+function IconMicOff() {
+  return (
+    <svg width="12" height="16" viewBox="0 0 12 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M6 0C4.34375 0 3 1.34375 3 3V8C3 9.65625 4.34375 11 6 11C7.65625 11 9 9.65625 9 8V3C9 1.34375 7.65625 0 6 0Z" fill="white"/>
+      <path d="M2 6.75C2 6.33437 1.66563 6 1.25 6C0.83437 6 0.5 6.33437 0.5 6.75V8C0.5 10.7844 2.56875 13.0844 5.25 13.45V14.5H3.75C3.33437 14.5 3 14.8344 3 15.25C3 15.6656 3.33437 16 3.75 16H8.25C8.66563 16 9 15.6656 9 15.25C9 14.8344 8.66563 14.5 8.25 14.5H6.75V13.45C9.43125 13.0844 11.5 10.7844 11.5 8V6.75C11.5 6.33437 11.1656 6 10.75 6C10.3344 6 10 6.33437 10 6.75V8C10 10.2094 8.20937 12 6 12C3.79063 12 2 10.2094 2 8V6.75Z" fill="white"/>
+      <line x1="1" y1="15" x2="11" y2="1" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
+function IconSoundOn() {
+  return (
+    <svg width="20" height="16" viewBox="0 0 20 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Outer arc */}
+      <path d="M16.675 1.01604C18.7031 2.66604 20 5.18166 20 8.00041C20 10.8192 18.7031 13.3379 16.675 14.9848C16.3531 15.2473 15.8812 15.1973 15.6187 14.8754C15.3562 14.5535 15.4062 14.0817 15.7281 13.8192C17.4219 12.4442 18.5 10.3504 18.5 8.00041C18.5 5.65041 17.4219 3.55666 15.7281 2.17854C15.4062 1.91604 15.3594 1.44416 15.6187 1.12229C15.8781 0.800413 16.3531 0.753538 16.675 1.01291Z" fill="white"/>
+      {/* Middle arc */}
+      <path d="M14.7844 3.34416C16.1344 4.44416 17 6.12229 17 8.00041C17 9.87853 16.1344 11.5567 14.7844 12.6567C14.4625 12.9192 13.9906 12.8692 13.7281 12.5473C13.4656 12.2254 13.5156 11.7535 13.8375 11.491C14.8531 10.666 15.5 9.40979 15.5 8.00041C15.5 6.59104 14.8531 5.33479 13.8375 4.50666C13.5156 4.24416 13.4687 3.77229 13.7281 3.45041C13.9875 3.12853 14.4625 3.08166 14.7844 3.34104Z" fill="white"/>
+      {/* Inner arc */}
+      <path d="M12.8938 5.67229C13.5656 6.22229 14 7.05979 14 8.00041C14 8.94104 13.5656 9.77854 12.8938 10.3285C12.5719 10.591 12.1 10.541 11.8375 10.2192C11.575 9.8974 11.625 9.42541 11.9469 9.16291C12.2844 8.88791 12.5 8.46916 12.5 8.00041C12.5 7.53166 12.2844 7.11291 11.9469 6.83479C11.625 6.57229 11.5781 6.10041 11.8375 5.77854C12.0969 5.45667 12.5719 5.40979 12.8938 5.66916Z" fill="white"/>
+      {/* Speaker body */}
+      <path d="M9.40938 1.08791C9.76875 1.25041 10 1.60666 10 2.00041V14.0004C10 14.3942 9.76875 14.7504 9.40938 14.9129C9.05001 15.0754 8.62813 15.0098 8.33438 14.7473L4.11875 11.0004H2C0.896875 11.0004 0 10.1035 0 9.00041V7.00041C0 5.89729 0.896875 5.00041 2 5.00041H4.11875L8.33438 1.25354C8.62813 0.991038 9.05 0.928538 9.40938 1.08791Z" fill="white"/>
+    </svg>
+  );
+}
+
+function IconSoundOff() {
+  return (
+    <svg width="20" height="16" viewBox="0 0 20 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Speaker body */}
+      <path d="M9.40938 1.08791C9.76875 1.25041 10 1.60666 10 2.00041V14.0004C10 14.3942 9.76875 14.7504 9.40938 14.9129C9.05001 15.0754 8.62813 15.0098 8.33438 14.7473L4.11875 11.0004H2C0.896875 11.0004 0 10.1035 0 9.00041V7.00041C0 5.89729 0.896875 5.00041 2 5.00041H4.11875L8.33438 1.25354C8.62813 0.991038 9.05 0.928538 9.40938 1.08791Z" fill="white"/>
+      {/* Slash through the wave area */}
+      <line x1="12" y1="13" x2="19.5" y2="3" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
+  );
+}
+
 function IconChat() {
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -130,12 +175,7 @@ export function ControlBar() {
                 className="w-6 h-6 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#002c39]"
                 title={isVolumeMuted ? 'Unmute volume' : 'Mute volume'}
               >
-                <img
-                  src={assetPath(isVolumeMuted ? '/images/icons/sound_off.png' : '/images/icons/sound_on.png')}
-                  alt=""
-                  width={20}
-                  height={16}
-                />
+                {isVolumeMuted ? <IconSoundOff /> : <IconSoundOn />}
               </button>
 
               {/* Mic toggle */}
@@ -144,12 +184,7 @@ export function ControlBar() {
                 className="w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#002c39]"
                 title={isMuted ? 'Unmute mic' : 'Mute mic'}
               >
-                <img
-                  src={assetPath(isMuted ? '/images/icons/mic_off.png' : '/images/icons/mic_on.png')}
-                  alt=""
-                  width={12}
-                  height={16}
-                />
+                {isMuted ? <IconMicOff /> : <IconMicOn />}
               </button>
 
               {/* Chat / waveform toggle */}
