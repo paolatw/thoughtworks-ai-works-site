@@ -192,12 +192,11 @@ export function WelcomeLanding({
                         });
                         tellAgent(card.actionPhrase);
                       }}
-                      className="welcome-card relative flex-none w-[var(--card-width)] lg:w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline active:opacity-90 active:underline"
+                      className="welcome-card relative flex-none w-[var(--card-width)] lg:w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-wave active:underline"
                       style={{ '--card-width': 'calc(3 * (100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) - var(--grid-gutter))' } as React.CSSProperties}
                     >
                       <div
                         className="absolute inset-0"
-                        style={{ backgroundImage: 'linear-gradient(89.25deg, rgba(0,0,0,0.3) 4.82%, rgba(0,0,0,0.1) 117.25%)' }}
                       />
                       <span className="relative text-left text-white text-[20px] font-bold font-['Inter'] leading-6">
                         {card.question}
