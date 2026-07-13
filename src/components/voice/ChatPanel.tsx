@@ -105,6 +105,7 @@ export function ChatPanel() {
         right: isChatPanelOpen ? '0' : 'calc(-1 * var(--glass-chat-width))',
         opacity: isChatPanelOpen ? 1 : 0,
         pointerEvents: isChatPanelOpen ? 'auto' : 'none',
+        boxShadow: '0px 4px 15px 0px rgba(0, 14, 18, 0.80)',
       }}
     >
       {/* Chat messages area */}
