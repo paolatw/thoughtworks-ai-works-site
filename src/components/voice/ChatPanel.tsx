@@ -11,6 +11,7 @@ const SLEEP_TIMEOUT = 5000;
 
 export function ChatPanel() {
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
+  const agentState = useVoiceSessionStore((s) => s.agentState);
   const transcripts = useVoiceSessionStore((s) => s.transcripts);
   const toolActivity = useVoiceSessionStore((s) => s.toolActivity);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
@@ -28,7 +29,7 @@ export function ChatPanel() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [transcripts, toolActivity]);
+  }, [transcripts, toolActivity, agentState]);
 
   const resetSleep = useCallback(() => {
     setIsSleeping(false);
@@ -90,6 +91,10 @@ export function ChatPanel() {
     if (t.participant === 'tool') return true;
     return t.isFinal || t.isAgent;
   });
+
+  const lastEntry = visibleTranscripts[visibleTranscripts.length - 1];
+  const isThinking =
+    agentState === 'thinking' && lastEntry?.participant !== 'agent';
 
   return (
     <div
@@ -209,6 +214,24 @@ export function ChatPanel() {
             </div>
           );
         })}
+
+        {/* Typing indicator */}
+        {isThinking && (
+          <div className="animate-chat-bubble-enter self-stretch inline-flex justify-start items-start gap-3.5">
+            <div className="w-6 h-6 shrink-0 overflow-hidden">
+              <img
+                src={typeof avatarMessageIcon === 'string' ? avatarMessageIcon : avatarMessageIcon.src}
+                alt=""
+                className="w-6 h-6 object-contain"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 py-1">
+              <span className="typing-dot w-2 h-2 rounded-full bg-white inline-block" />
+              <span className="typing-dot w-2 h-2 rounded-full bg-white inline-block" />
+              <span className="typing-dot w-2 h-2 rounded-full bg-white inline-block" />
+            </div>
+          </div>
+        )}
 
         <div ref={messagesEndRef} />
       </div>

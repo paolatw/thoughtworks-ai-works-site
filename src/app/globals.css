@@ -267,6 +267,17 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   animation: chat-bubble-enter 0.4s ease-out forwards;
 }
 
+/* ── Typing Indicator Dots ── */
+@keyframes typing-dot {
+  0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-4px); }
+}
+.typing-dot {
+  animation: typing-dot 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
 /* ── Sleep Mode (dim after mouse idle) ── */
 .telelabor-panel .chat-message-bubble,
 .telelabor-panel .chat-avatar,
