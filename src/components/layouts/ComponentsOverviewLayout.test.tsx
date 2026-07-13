@@ -49,10 +49,68 @@ describe('ComponentsOverviewLayout — card hover underline', () => {
 
     for (const name of ['Developer experience', 'Reverse engineering']) {
       const h3 = screen.getByText(name);
-      // h3 must be a descendant of the button that owns hover:underline
       const btn = h3.closest('button');
       expect(btn).not.toBeNull();
       expect(btn!.className).toContain('hover:underline');
     }
+  });
+});
+
+describe('ComponentsOverviewLayout — card info section style (Figma 1043-6809)', () => {
+  it('info section has min-h-[111px] so all cards share the same height', () => {
+    render(<ComponentsOverviewLayout cards={MOCK_CARDS} title="Explore" />);
+
+    const infoSections = screen.getAllByTestId('component-card-info');
+    infoSections.forEach((el) => {
+      expect(el.className).toContain('min-h-[111px]');
+    });
+  });
+
+  it('info section uses bg-wave token', () => {
+    render(<ComponentsOverviewLayout cards={MOCK_CARDS} title="Explore" />);
+
+    const infoSections = screen.getAllByTestId('component-card-info');
+    infoSections.forEach((el) => {
+      expect(el.className).toContain('bg-wave');
+    });
+  });
+
+  it('info section has no gradient overlay', () => {
+    render(<ComponentsOverviewLayout cards={MOCK_CARDS} title="Explore" />);
+
+    const infoSections = screen.getAllByTestId('component-card-info');
+    infoSections.forEach((el) => {
+      const overlay = el.querySelector('div[style*="linear-gradient"]');
+      expect(overlay).toBeNull();
+    });
+  });
+
+  it('card wrapper has no border classes', () => {
+    render(<ComponentsOverviewLayout cards={MOCK_CARDS} title="Explore" />);
+
+    const cards = screen.getAllByTestId('component-card');
+    cards.forEach((card) => {
+      expect(card.className).not.toContain('border-cyan');
+      expect(card.className).not.toContain('border border');
+    });
+  });
+
+  it('card title and description have no relative positioning needed (no overlay)', () => {
+    render(<ComponentsOverviewLayout cards={MOCK_CARDS} title="Explore" />);
+
+    for (const text of ['Developer experience', 'Reverse engineering']) {
+      const el = screen.getByText(text);
+      expect(el.className).not.toContain('relative');
+    }
+  });
+
+  it('card wrapper has no border or bg hover classes', () => {
+    render(<ComponentsOverviewLayout cards={MOCK_CARDS} title="Explore" />);
+
+    const cards = screen.getAllByTestId('component-card');
+    cards.forEach((card) => {
+      expect(card.className).not.toContain('hover:border');
+      expect(card.className).not.toContain('hover:bg-');
+    });
   });
 });

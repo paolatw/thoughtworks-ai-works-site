@@ -45,18 +45,19 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
               key={i}
               onClick={clickable ? () => tellAgent(c.query) : undefined}
               disabled={!clickable}
-              className="group flex flex-col text-left overflow-hidden rounded-xl border border-cyan-800/40 bg-[#0c2d3d]/40 hover:border-cyan-400/60 hover:bg-[#0f3a4e]/50 hover:underline transition-colors duration-200 animate-fade-in disabled:cursor-default"
+              className="group flex flex-col text-left overflow-hidden hover:underline disabled:cursor-default"
               style={{ animationDelay: `${i * 60}ms` }}
+              data-testid="component-card"
             >
-              <div className="relative w-full aspect-[16/10] overflow-hidden bg-cyan-950/60">
+              <div className="relative w-full aspect-[16/10] overflow-hidden bg-wave">
                 <img
                   src={THUMBS[i % THUMBS.length]}
                   alt={c.name || ''}
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                 />
               </div>
-              <div className="flex flex-col gap-1 px-4 py-3">
-                <h3 className="font-display text-base md:text-lg font-bold text-white leading-snug">
+              <div className="flex flex-col gap-1 px-4 py-3 bg-wave min-h-[111px]" data-testid="component-card-info">
+                <h3 className="font-display text-base md:text-lg font-bold text-white leading-snug line-clamp-2">
                   {c.name}
                 </h3>
                 {c.desc && (
@@ -66,23 +67,6 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
             </button>
           );
         })}
-      </div>
-
-      {/* Closing CTA — "Take this further with the AI/works™ team."
-          The AI/works logo + disclaimer + links are rendered once by the shared
-          PageFooter (SceneManager), so this strip is just the CTA row. */}
-      <div className="mt-2 flex flex-col gap-4 border-t border-white/10 pt-5">
-        <div className="flex items-center justify-between gap-4 flex-wrap">
-          <span className="font-display text-lg md:text-xl font-bold text-white">
-            Take this further with the AI/works&trade; team.
-          </span>
-          <button
-            onClick={() => tellAgent('I want to schedule an Orientation')}
-            className="tw-cta-button"
-          >
-            Contact
-          </button>
-        </div>
       </div>
     </div>
   );
