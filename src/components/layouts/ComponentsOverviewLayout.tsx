@@ -50,7 +50,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
             >
               <div className="relative w-full aspect-[16/10] overflow-hidden bg-cyan-950/60">
                 <img
-                  src={c.image || THUMBS[i % THUMBS.length]}
+                  src={THUMBS[i % THUMBS.length]}
                   alt={c.name || ''}
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                 />

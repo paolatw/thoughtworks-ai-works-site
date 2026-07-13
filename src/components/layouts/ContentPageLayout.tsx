@@ -38,7 +38,8 @@ export function ContentPageLayout({
   const followups = followupQuestions ?? [];
   // image:— resolves to undefined in the parser; pair sections with an on-brand
   // placeholder so the two-column image+text block (Figma) is preserved.
-  const heroImage = image || (sections.length > 0 ? DEFAULT_HERO : undefined);
+  const resolvedImage = image && (image.startsWith('http') || image.startsWith('/images/')) ? image : undefined;
+  const heroImage = resolvedImage || (sections.length > 0 ? DEFAULT_HERO : undefined);
 
   return (
     <div className="flex flex-col gap-10 pb-8">

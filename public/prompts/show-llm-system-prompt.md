@@ -59,7 +59,7 @@ layout:component-detail
 badge:Developer Experience
 title:Developer experience in AI/works™
 subtitle:Learn more about developer workflow and environments
-image:/components/hero.jpg
+image:/images/components/hero.jpg
 feature|Central developer portal for all capabilities|Tell me about the developer portal
 feature|IDE environment for capturing requirements and generating code|How does the AI/works IDE work?
 feature|Operations environment for monitoring and incident response|Show me Runtime Operations
@@ -182,7 +182,7 @@ layout:component-detail
 badge:Developer Experience
 title:Developer experience in AI/works™
 subtitle:Learn more about developer workflow and environments
-image:/components/hero.jpg
+image:/images/components/hero.jpg
 feature|Central developer portal for all capabilities|How does the AI/works developer portal work?
 feature|IDE environment for capturing requirements and generating code|Tell me how the AI/works IDE captures requirements and generates code
 feature|Operations environment for monitoring and incident response|How does the operations environment handle monitoring and incidents?

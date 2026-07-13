@@ -29,8 +29,8 @@ const DEFAULT_HERO = assetPath('/images/components/hero.jpg');
 function resolveHeroImage(image?: string): string {
   if (!image) return DEFAULT_HERO;
   if (image.startsWith('http')) return image;
-  if (image.startsWith('/components/') || image.startsWith('/images/components/')) return DEFAULT_HERO;
-  return image;
+  if (image.startsWith('/images/')) return image;
+  return DEFAULT_HERO;
 }
 
 function ChevronIcon({ flip }: { flip?: boolean }) {
