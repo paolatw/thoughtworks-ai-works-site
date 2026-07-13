@@ -167,7 +167,14 @@ export function WelcomeLanding({
                 Or pick a question below to get started.
               </p>
 
-              <div className="welcome-cards-row mt-6 sm:mt-7 lg:mt-[28px] w-full lg:max-w-[1000px]">
+              <div
+                className="welcome-cards-row mt-6 sm:mt-7 lg:mt-[28px] w-full lg:max-w-[1000px] overflow-hidden"
+                style={
+                  isPlatformSidebarOpen
+                    ? { maxWidth: 'calc(100vw - var(--glass-chat-width) - 317px - var(--grid-gutter))' }
+                    : undefined
+                }
+              >
                 <div className="flex justify-start items-center gap-[var(--grid-gutter)] overflow-hidden">
                   {visibleCards.map((card, idx) => (
                     <button
