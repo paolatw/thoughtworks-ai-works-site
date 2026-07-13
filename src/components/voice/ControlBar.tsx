@@ -49,8 +49,9 @@ function IconSoundOff() {
     <svg width="20" height="16" viewBox="0 0 20 16" fill="none" xmlns="http://www.w3.org/2000/svg">
       {/* Speaker body */}
       <path d="M9.40938 1.08791C9.76875 1.25041 10 1.60666 10 2.00041V14.0004C10 14.3942 9.76875 14.7504 9.40938 14.9129C9.05001 15.0754 8.62813 15.0098 8.33438 14.7473L4.11875 11.0004H2C0.896875 11.0004 0 10.1035 0 9.00041V7.00041C0 5.89729 0.896875 5.00041 2 5.00041H4.11875L8.33438 1.25354C8.62813 0.991038 9.05 0.928538 9.40938 1.08791Z" fill="white"/>
-      {/* Slash through the wave area */}
-      <line x1="12" y1="13" x2="19.5" y2="3" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
+      {/* X mark where waves would be */}
+      <line x1="12" y1="4.5" x2="19" y2="11.5" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
+      <line x1="19" y1="4.5" x2="12" y2="11.5" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
     </svg>
   );
 }
@@ -139,6 +140,16 @@ export function ControlBar() {
   };
 
   const handleDisconnect = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (window as any).adobeDataLayer?.push({
+      event: 'link click',
+      content: {
+        eventAction: 'Control Bar',
+        eventCategory: 'Navigation',
+        eventDestination: '',
+        eventLabel: 'End Conversation',
+      },
+    });
     playUISound('off', 'avatar');
     disconnect();
   };

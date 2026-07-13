@@ -72,7 +72,19 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
             Take this further with the AI/works&#8482; team.
           </p>
           <button
-            onClick={() => setContactOpen(true)}
+            onClick={() => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (window as any).adobeDataLayer?.push({
+                event: 'link click',
+                content: {
+                  eventAction: 'Footer CTA',
+                  eventCategory: 'Footer',
+                  eventDestination: '',
+                  eventLabel: 'Contact',
+                },
+              });
+              setContactOpen(true);
+            }}
             className="shrink-0 inline-flex items-center justify-center px-8 h-[34px] font-body text-base font-bold text-white tracking-[0.011em]"
             style={{ background: '#bd4257' }}
           >

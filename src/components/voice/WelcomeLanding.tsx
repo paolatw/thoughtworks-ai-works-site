@@ -68,6 +68,29 @@ export function WelcomeLanding({
   const startIdx = page * visibleCount;
   const visibleCards = connectedCards.slice(startIdx, startIdx + visibleCount);
 
+  useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (window as any).adobeDataLayer?.push({
+      page: {
+        pageInfo: {
+          pageName: 'en',
+          country: 'global',
+          language: 'en-global|ai|works|ai-expert',
+          server: 'www.thoughtworks.com',
+          url: 'https://www.thoughtworks.com/ai/works/ai-expert',
+        },
+        category: {
+          pageTemplateType: 'AI expert page',
+          serviceLine: '',
+          subServiceLine: '',
+          sitesection1: 'ai',
+          sitesection2: 'works',
+          sitesection3: 'ai-expert',
+        },
+      },
+    });
+  }, []);
+
   // Keep the current page in range when visibleCount changes (sidebar toggled).
   useEffect(() => {
     setPage((p) => Math.min(p, maxPage));
@@ -109,7 +132,19 @@ export function WelcomeLanding({
             {/* Mobile "Explore the platform" tab — matches SceneManager pattern */}
             {isConnected && !isPlatformSidebarOpen && (
               <button
-                onClick={() => setPlatformSidebarOpen(true)}
+                onClick={() => {
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  (window as any).adobeDataLayer?.push({
+                    event: 'link click',
+                    content: {
+                      eventAction: 'Ask me anything about AI/works™',
+                      eventCategory: 'Platform Sidebar',
+                      eventDestination: '',
+                      eventLabel: 'Explore the platform',
+                    },
+                  });
+                  setPlatformSidebarOpen(true);
+                }}
                 className="lg:hidden flex items-center justify-between gap-[8px] bg-[#002a36] rounded-br-[6px] px-[12px] h-[43px] w-[236px] shrink-0 hover:bg-[#003347] transition-colors relative z-10 mt-3"
               >
                 <span className="font-body font-bold text-[18px] text-white tracking-[0.198px] whitespace-nowrap">
@@ -137,7 +172,19 @@ export function WelcomeLanding({
                   {visibleCards.map((card, idx) => (
                     <button
                       key={`${page}-${idx}`}
-                      onClick={() => tellAgent(card.actionPhrase)}
+                      onClick={() => {
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        (window as any).adobeDataLayer?.push({
+                          event: 'link click',
+                          content: {
+                            eventAction: 'Ask me anything about AI/works™',
+                            eventCategory: 'Question Cards',
+                            eventDestination: '',
+                            eventLabel: card.question,
+                          },
+                        });
+                        tellAgent(card.actionPhrase);
+                      }}
                       className="welcome-card relative flex-none w-[var(--card-width)] lg:w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline active:opacity-90 active:underline"
                       style={{ '--card-width': 'calc(3 * (100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) - var(--grid-gutter))' } as React.CSSProperties}
                     >
@@ -235,7 +282,19 @@ export function WelcomeLanding({
           style={{ animationDelay: '0.45s' }}
         >
           <button
-            onClick={connect}
+            onClick={() => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (window as any).adobeDataLayer?.push({
+                event: 'link click',
+                content: {
+                  eventAction: 'Welcome',
+                  eventCategory: 'Hero',
+                  eventDestination: '',
+                  eventLabel: 'Start conversation',
+                },
+              });
+              connect();
+            }}
             disabled={isConnecting || isConnected}
             className="tw-cta-button disabled:opacity-60"
           >

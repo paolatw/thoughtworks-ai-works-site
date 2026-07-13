@@ -77,13 +77,37 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
 
             <div className="flex items-center gap-[21px]">
               <button
-                onClick={onLeave}
+                onClick={() => {
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  (window as any).adobeDataLayer?.push({
+                    event: 'link click',
+                    content: {
+                      eventAction: 'Before you go',
+                      eventCategory: 'Exit Modal',
+                      eventDestination: 'https://www.thoughtworks.com/ai/works',
+                      eventLabel: 'Back to AI/works™',
+                    },
+                  });
+                  onLeave();
+                }}
                 className="flex h-[34px] items-center justify-center border border-[#bd4257] px-8 py-[13px] font-body text-[16px] font-bold leading-none tracking-[0.176px] text-black whitespace-nowrap transition-colors hover:bg-[#bd4257]/10"
               >
                 Back to AI/works&trade;
               </button>
               <button
-                onClick={() => setShowContactForm(true)}
+                onClick={() => {
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  (window as any).adobeDataLayer?.push({
+                    event: 'link click',
+                    content: {
+                      eventAction: 'Before you go',
+                      eventCategory: 'Exit Modal',
+                      eventDestination: '',
+                      eventLabel: 'Contact',
+                    },
+                  });
+                  setShowContactForm(true);
+                }}
                 className="flex h-[34px] items-center justify-center bg-[#bd4257] px-8 py-[13px] font-body text-[16px] font-bold leading-none tracking-[0.176px] text-white whitespace-nowrap transition-colors hover:bg-[#bd4257]/90"
               >
                 Contact

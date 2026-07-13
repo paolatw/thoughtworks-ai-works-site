@@ -45,6 +45,11 @@ export default function RootLayout({
           data-domain-script="0672e960-ebfc-4d35-9282-95d501a3a4c1"
         />
 
+        <Script
+          src="//assets.adobedtm.com/84cc8abb68ee/66379ea41ec7/launch-05a268c45e15.min.js"
+          strategy="afterInteractive"
+        />
+
         <link rel="preconnect" href="https://fonts.googleapis.com" />
 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

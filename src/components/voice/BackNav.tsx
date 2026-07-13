@@ -40,6 +40,16 @@ export function BackNav({ className }: BackNavProps) {
   const isConnected = sessionState === 'connected';
 
   const handleBack = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (window as any).adobeDataLayer?.push({
+      event: 'link click',
+      content: {
+        eventAction: 'Navigation',
+        eventCategory: 'Back Navigation',
+        eventDestination: '',
+        eventLabel: 'Back',
+      },
+    });
     if (hasScene) {
       // Go to the previous scene — or, if there's no history, this clears the
       // scene and returns to the home/landing page.
