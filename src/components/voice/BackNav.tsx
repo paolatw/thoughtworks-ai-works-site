@@ -65,7 +65,7 @@ export function BackNav({ className }: BackNavProps) {
       <nav className={`flex items-center justify-between ${className ?? DEFAULT_NAV_CLASS}`}>
         <button
           onClick={handleBack}
-          className="inline-flex items-center gap-[11px] text-white font-bold font-body text-[18px] leading-[27px] hover:text-white/70 transition-colors"
+          className="inline-flex items-center gap-[11px] text-white font-bold font-body text-[18px] leading-[27px] hover:text-white/70 transition-colors cursor-pointer"
         >
           <div className="rotate-180 shrink-0">
             <svg width="8.4" height="14" viewBox="0 0 8.4 14" fill="none" xmlns="http://www.w3.org/2000/svg">
