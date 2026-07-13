@@ -121,13 +121,24 @@ body {
 @media (max-width: 767px) {
   :root { --glass-chat-width: 100vw; }
 }
-/* Tablet → small desktop (768–1279px): 3 grid columns */
-@media (min-width: 768px) and (max-width: 1279px) {
+/* Tablet (768–1023px, 8-col grid): 3 column-tracks + right margin */
+@media (min-width: 768px) and (max-width: 1023px) {
   :root {
     --glass-chat-width: calc(
       var(--grid-margin) +
       (100vw - 2 * var(--grid-margin) + var(--grid-gutter)) /
       var(--grid-columns) * 3
+    );
+  }
+}
+/* Desktop (1024px+, 12-col grid): left edge aligns with start of col 9
+   Formula: margin + 4×track − gutter  ≡  vw − (margin + 8×track) */
+@media (min-width: 1024px) {
+  :root {
+    --glass-chat-width: calc(
+      var(--grid-margin) +
+      (100vw - 2 * var(--grid-margin) + var(--grid-gutter)) /
+      var(--grid-columns) * 4 - var(--grid-gutter)
     );
   }
 }

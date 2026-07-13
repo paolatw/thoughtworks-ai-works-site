@@ -155,16 +155,20 @@ test.describe('--glass-chat-width CSS token', () => {
     expect(val).toMatch(/^calc\(/);
   });
 
-  test('desktop 1280px → 32rem (default, no override)', async ({ page }) => {
+  test('desktop 1280px → calc formula covering 4 grid columns', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
-    expect(await getCSSVar(page, '--glass-chat-width')).toBe('32rem');
+    const val = await getCSSVar(page, '--glass-chat-width');
+    // At 1024px+ the value is a calc() expression aligned to col 9
+    expect(val).toMatch(/^calc\(/);
   });
 
-  test('desktop 1440px → 32rem (default, no override)', async ({ page }) => {
+  test('desktop 1440px → calc formula covering 4 grid columns', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
-    expect(await getCSSVar(page, '--glass-chat-width')).toBe('32rem');
+    const val = await getCSSVar(page, '--glass-chat-width');
+    // At 1024px+ the value is a calc() expression aligned to col 9
+    expect(val).toMatch(/^calc\(/);
   });
 });
 
@@ -728,6 +732,10 @@ test.describe('.scene-content right-edge column alignment', () => {
     expect(renderedWidth!).toBeCloseTo(expectedPx!, 0);
   });
 
+  // Regression: chat left edge must align with scene-content right edge (col 9)
+  // Verified by checking that chat width = vw − (margin + 8×track)
+  // which equals margin + 4×track − gutter (algebraically identical).
+
   // Regression: scene-content must NOT extend past col 9 boundary at desktop
   test('desktop 1440px: scene-content right edge is narrower than col 10 start', async ({
     page,
@@ -753,5 +761,117 @@ test.describe('.scene-content right-edge column alignment', () => {
     expect(renderedWidth).not.toBeNull();
     // Must be strictly less than the old 9-track boundary
     expect(renderedWidth!).toBeLessThan(col10Start! - 1);
+  });
+});
+
+// ── --glass-chat-width left edge aligns with column 9 at desktop ──────────────
+// Formula: margin + 4×track − gutter  ≡  vw − (margin + 8×track)
+// This ensures the chat panel's left edge meets the scene-content right edge.
+//
+// To resolve the CSS custom-property calc() to a pixel value we create a
+// temporary off-screen div, apply the variable as its width, then read the
+// computed value — the browser resolves calc() for us.
+
+test.describe('--glass-chat-width aligns to column 9 at desktop', () => {
+  async function resolvedChatWidthPx(page: import('@playwright/test').Page) {
+    return page.evaluate(() => {
+      const div = document.createElement('div');
+      div.style.cssText = 'position:fixed;top:-9999px;left:-9999px;visibility:hidden;width:var(--glass-chat-width)';
+      document.body.appendChild(div);
+      const w = parseFloat(getComputedStyle(div).width);
+      div.remove();
+      return w;
+    });
+  }
+
+  test('desktop 1440px: chat width = margin + 4×track − gutter ≈ 484px', async ({ page }) => {
+    // track = (1440 − 120 + 24) / 12 = 112px → expected = 60 + 448 − 24 = 484px
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+
+    const { chatPx, expectedPx } = await page.evaluate(() => {
+      const s = getComputedStyle(document.documentElement);
+      const margin = parseFloat(s.getPropertyValue('--grid-margin'));
+      const gutter = parseFloat(s.getPropertyValue('--grid-gutter'));
+      const cols   = parseFloat(s.getPropertyValue('--grid-columns'));
+      const track  = (window.innerWidth - 2 * margin + gutter) / cols;
+      const div = document.createElement('div');
+      div.style.cssText = 'position:fixed;top:-9999px;left:-9999px;visibility:hidden;width:var(--glass-chat-width)';
+      document.body.appendChild(div);
+      const chatPx = parseFloat(getComputedStyle(div).width);
+      div.remove();
+      return { chatPx, expectedPx: margin + 4 * track - gutter };
+    });
+    expect(chatPx).toBeCloseTo(expectedPx, 0);
+  });
+
+  test('desktop 1024px: chat width = margin + 4×track − gutter ≈ 345px', async ({ page }) => {
+    // track = (1024 − 120 + 24) / 12 ≈ 77.33px → expected ≈ 60 + 309.33 − 24 = 345px
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/');
+
+    const { chatPx, expectedPx } = await page.evaluate(() => {
+      const s = getComputedStyle(document.documentElement);
+      const margin = parseFloat(s.getPropertyValue('--grid-margin'));
+      const gutter = parseFloat(s.getPropertyValue('--grid-gutter'));
+      const cols   = parseFloat(s.getPropertyValue('--grid-columns'));
+      const track  = (window.innerWidth - 2 * margin + gutter) / cols;
+      const div = document.createElement('div');
+      div.style.cssText = 'position:fixed;top:-9999px;left:-9999px;visibility:hidden;width:var(--glass-chat-width)';
+      document.body.appendChild(div);
+      const chatPx = parseFloat(getComputedStyle(div).width);
+      div.remove();
+      return { chatPx, expectedPx: margin + 4 * track - gutter };
+    });
+    expect(chatPx).toBeCloseTo(expectedPx, 0);
+  });
+
+  test('desktop 1440px: chat left edge aligns with scene-content right edge (col 9)', async ({ page }) => {
+    // Chat left edge = vw − chatWidth; scene-content right = margin + 8×track.
+    // Both must be equal (within 1px rounding tolerance).
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+
+    const { chatLeft, sceneRight } = await page.evaluate(() => {
+      const s = getComputedStyle(document.documentElement);
+      const margin = parseFloat(s.getPropertyValue('--grid-margin'));
+      const gutter = parseFloat(s.getPropertyValue('--grid-gutter'));
+      const cols   = parseFloat(s.getPropertyValue('--grid-columns'));
+      const track  = (window.innerWidth - 2 * margin + gutter) / cols;
+      const div = document.createElement('div');
+      div.style.cssText = 'position:fixed;top:-9999px;left:-9999px;visibility:hidden;width:var(--glass-chat-width)';
+      document.body.appendChild(div);
+      const chatWidth = parseFloat(getComputedStyle(div).width);
+      div.remove();
+      return {
+        chatLeft: window.innerWidth - chatWidth,
+        sceneRight: margin + 8 * track,
+      };
+    });
+    expect(chatLeft).toBeCloseTo(sceneRight, 0);
+  });
+
+  test('wide 1800px: chat left edge aligns with scene-content right edge (col 9)', async ({ page }) => {
+    // margin=160, track = (1800 − 320 + 24) / 12 ≈ 125.33px → chatWidth ≈ 637px
+    await page.setViewportSize({ width: 1800, height: 1000 });
+    await page.goto('/');
+
+    const { chatLeft, sceneRight } = await page.evaluate(() => {
+      const s = getComputedStyle(document.documentElement);
+      const margin = parseFloat(s.getPropertyValue('--grid-margin'));
+      const gutter = parseFloat(s.getPropertyValue('--grid-gutter'));
+      const cols   = parseFloat(s.getPropertyValue('--grid-columns'));
+      const track  = (window.innerWidth - 2 * margin + gutter) / cols;
+      const div = document.createElement('div');
+      div.style.cssText = 'position:fixed;top:-9999px;left:-9999px;visibility:hidden;width:var(--glass-chat-width)';
+      document.body.appendChild(div);
+      const chatWidth = parseFloat(getComputedStyle(div).width);
+      div.remove();
+      return {
+        chatLeft: window.innerWidth - chatWidth,
+        sceneRight: margin + 8 * track,
+      };
+    });
+    expect(chatLeft).toBeCloseTo(sceneRight, 0);
   });
 });
