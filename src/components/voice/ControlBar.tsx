@@ -125,17 +125,16 @@ export function ControlBar() {
   }, [controlsReady, activateMicrophone]);
 
   const handleToggleChat = () => {
-    playUISound(isChatPanelOpen ? 'off' : 'on', 'chat');
+    if (!isVolumeMuted) playUISound(isChatPanelOpen ? 'off' : 'on', 'chat');
     toggleChatPanel();
   };
 
   const handleToggleMute = () => {
-    playUISound(isMuted ? 'on' : 'off', 'mic');
+    if (!isVolumeMuted) playUISound(isMuted ? 'on' : 'off', 'mic');
     toggleMute();
   };
 
   const handleToggleVolume = () => {
-    playUISound(isVolumeMuted ? 'on' : 'off', 'mic');
     toggleVolume();
   };
 
@@ -150,7 +149,7 @@ export function ControlBar() {
         eventLabel: 'End Conversation',
       },
     });
-    playUISound('off', 'avatar');
+    if (!isVolumeMuted) playUISound('off', 'avatar');
     disconnect();
   };
 

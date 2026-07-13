@@ -1072,6 +1072,7 @@ function setupRoomEventListeners(
         const audioElement = track.attach() as HTMLAudioElement;
         audioElement.id = `audio-avatar-${participant.identity}`;
         audioElement.autoplay = true;
+        audioElement.muted = get().isVolumeMuted;
         document.body.appendChild(audioElement);
         audioElement.play().catch((e) => console.warn('Avatar audio autoplay blocked:', e));
         set({ avatarAudioTrack: track, avatarAudioElement: audioElement });
@@ -1082,6 +1083,7 @@ function setupRoomEventListeners(
         const audioElement = track.attach() as HTMLAudioElement;
         audioElement.id = `audio-agent-${participant.identity}`;
         audioElement.autoplay = true;
+        audioElement.muted = get().isVolumeMuted;
         document.body.appendChild(audioElement);
         audioElement.play().catch((e) => console.warn('Agent audio autoplay blocked:', e));
         set({ agentAudioTrack: track, agentAudioElement: audioElement });
