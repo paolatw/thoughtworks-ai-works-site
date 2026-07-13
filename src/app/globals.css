@@ -519,6 +519,20 @@ body.tele-nav-pending .nav-skeleton-overlay {
 .scrollbar-hide { scrollbar-width: none; }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 
+/* ── Feature-cards scrollable (>3 cards) ──
+   Scoped ::-webkit-scrollbar switches this element from overlay (auto-hide)
+   to classic (always-visible) mode without affecting the rest of the page. */
+.feature-cards-scrollable {
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
+}
+.feature-cards-scrollable::-webkit-scrollbar { width: 6px; }
+.feature-cards-scrollable::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.2);
+  border-radius: 3px;
+}
+.feature-cards-scrollable::-webkit-scrollbar-track { background: transparent; }
+
 /* ── Scene overlay gradient (avatar shows on right) ── */
 .scene-gradient-overlay {
   background: linear-gradient(

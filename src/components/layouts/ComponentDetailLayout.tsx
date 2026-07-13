@@ -94,7 +94,10 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
             </p>
           )}
           {features.length > 0 && (
-            <div className="flex flex-col w-full gap-[24px] mt-[24px] pr-[var(--grid-gutter)] lg:flex-1 lg:justify-between">
+            <div
+              data-testid="feature-cards-container"
+              className={`flex flex-col w-full gap-[24px] mt-[24px] pr-[var(--grid-gutter)] lg:flex-1${features.length > 3 ? ' feature-cards-scrollable' : ' lg:justify-between'}`}
+            >
               {features.map((f, i) => {
                 const message = f.query || f.text;
                 return (
