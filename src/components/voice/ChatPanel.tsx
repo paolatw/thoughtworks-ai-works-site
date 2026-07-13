@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Send, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ToolCallIndicator } from './ToolCallIndicator';
 import avatarMessageIcon from '@/assets/avatar_message_icon.png';
@@ -214,31 +214,31 @@ export function ChatPanel() {
       </div>
 
       {/* Text input area */}
-      <div className="shrink-0 px-4 pb-4 pt-2">
-        <div className="flex items-center gap-2 bg-gray-900/80 border border-cyan-700/30 rounded-lg px-3 sm:px-4 py-2.5">
-          <input
-            ref={inputRef}
-            value={textInput}
-            onChange={(e) => setTextInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            onFocus={resetSleep}
-            placeholder="Speak or Type your questions...."
-            className="flex-1 min-w-0 bg-transparent text-white text-sm placeholder:text-white/40 focus:outline-none font-body"
-            disabled={!isConnected}
-          />
-          <button
-            onClick={handleSend}
-            disabled={!isConnected || textInput.trim().length === 0}
-            className="w-8 h-8 rounded-md bg-[#E84855] flex items-center justify-center text-white hover:bg-[#d63d4a] transition-colors disabled:opacity-30 disabled:hover:bg-[#E84855] shrink-0"
-          >
-            <Send className="w-4 h-4" />
-          </button>
-        </div>
+      <div className="shrink-0 flex items-center gap-2 px-4 py-3 border-t border-white/20">
+        <input
+          ref={inputRef}
+          value={textInput}
+          onChange={(e) => setTextInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              handleSend();
+            }
+          }}
+          onFocus={resetSleep}
+          placeholder="Speak or Type your questions...."
+          className="flex-1 min-w-0 bg-transparent text-white text-sm placeholder:text-white/40 focus:outline-none font-body"
+          disabled={!isConnected}
+        />
+        <button
+          onClick={handleSend}
+          disabled={!isConnected || textInput.trim().length === 0}
+          className="w-8 h-8 bg-[#bd4257] outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] inline-flex justify-center items-center hover:bg-[#d63d4a] transition-colors disabled:opacity-30 disabled:hover:bg-[#bd4257] shrink-0"
+        >
+          <div className="w-6 h-6 relative overflow-hidden">
+            <img src="/images/chat/send.png" alt="Send" className="w-5 h-5 left-[1.55px] top-[2.27px] absolute object-contain" />
+          </div>
+        </button>
       </div>
     </div>
   );

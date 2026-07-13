@@ -270,8 +270,6 @@ body {
 .chat-sleeping .chat-message-bubble { opacity: 0.2 !important; }
 .chat-sleeping .chat-avatar,
 .chat-sleeping .chat-icon { opacity: 0.4 !important; }
-.chat-sleeping .telelabor-panel > :last-child { opacity: 0.2 !important; transition: opacity 800ms ease; }
-.telelabor-panel > :last-child { transition: opacity 800ms ease; }
 
 /* ── Mobile: hide scene content when chat is open ── */
 @media (max-width: 767px) {
