@@ -117,7 +117,7 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
               |
             </span>
             <span className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white">
-              &copy; 2025 Thoughtworks, Inc.
+              &copy; 2026 Thoughtworks, Inc.
             </span>
           </div>
         </div>
