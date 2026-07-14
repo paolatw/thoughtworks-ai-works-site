@@ -588,16 +588,11 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     // Fire-and-forget: save anonymous session data before tearing down state
     const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
     if (apiUrl && conversationId) {
-      const turnCount = transcripts.filter(t => t.participant === 'agent' && t.isFinal).length;
+      const payload = buildConversationPayload(conversationId, sessionStartTime, transcripts);
       fetch(`${apiUrl}/conversations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId: conversationId,
-          startedAt: sessionStartTime,
-          endedAt: Date.now(),
-          turnCount,
-        }),
+        body: JSON.stringify(payload),
       }).catch(() => {/* analytics failure must never surface to the user */});
     }
 
@@ -1561,6 +1556,26 @@ function startTimeoutCheck(
   set({ _timeoutCheckInterval: interval });
 }
 
+// ── Conversation payload ──────────────────────────────────────────────────────
+
+function buildConversationPayload(
+  conversationId: string,
+  sessionStartTime: number | null,
+  transcripts: TranscriptEntry[],
+) {
+  const finalTranscripts = transcripts
+    .filter(t => t.isFinal && t.participant !== 'tool')
+    .map(t => ({ text: t.text, participant: t.participant, timestamp: t.timestamp.getTime() }));
+
+  return {
+    sessionId: conversationId,
+    startedAt: sessionStartTime,
+    endedAt: Date.now(),
+    turnCount: finalTranscripts.filter(t => t.participant === 'agent').length,
+    transcripts: finalTranscripts,
+  };
+}
+
 // ── Unload guard ─────────────────────────────────────────────────────────────
 // Persists conversation data when the user closes the tab or navigates away
 // without explicitly clicking "end conversation". Uses fetch with keepalive:true
@@ -1578,11 +1593,10 @@ function registerUnloadGuard(get: () => VoiceSessionState) {
     const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
     if (!apiUrl || !conversationId || sessionState !== 'connected') return;
 
-    const turnCount = transcripts.filter(t => t.participant === 'agent' && t.isFinal).length;
-    const payload = JSON.stringify({ sessionId: conversationId, startedAt: sessionStartTime, endedAt: Date.now(), turnCount });
+    const payload = buildConversationPayload(conversationId, sessionStartTime, transcripts);
     // text/plain avoids a CORS preflight — critical for reliable delivery during
     // page unload where the browser cancels OPTIONS before it completes.
-    navigator.sendBeacon(`${apiUrl}/conversations`, new Blob([payload], { type: 'text/plain' }));
+    navigator.sendBeacon(`${apiUrl}/conversations`, new Blob([JSON.stringify(payload)], { type: 'text/plain' }));
   };
   window.addEventListener('pagehide', _pagehideHandler);
 }

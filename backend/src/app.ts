@@ -22,7 +22,7 @@ app.post('/conversations', async (req: Request, res: Response) => {
       return;
     }
   }
-  const { sessionId, startedAt, endedAt, turnCount } = body;
+  const { sessionId, startedAt, endedAt, turnCount, transcripts } = body;
 
   if (!sessionId || typeof sessionId !== 'string') {
     res.status(400).json({ error: 'sessionId is required' });
@@ -40,6 +40,7 @@ app.post('/conversations', async (req: Request, res: Response) => {
       startedAt: typeof startedAt === 'number' ? new Date(startedAt) : FieldValue.serverTimestamp(),
       endedAt: typeof endedAt === 'number' ? new Date(endedAt) : FieldValue.serverTimestamp(),
       turnCount,
+      transcripts: Array.isArray(transcripts) ? transcripts : [],
       createdAt: FieldValue.serverTimestamp(),
     });
 
