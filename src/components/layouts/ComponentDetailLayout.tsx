@@ -80,6 +80,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
             src={heroImage}
             alt={title || 'AI/works component'}
             className="w-full h-auto block object-cover lg:absolute lg:inset-0 lg:h-full"
+            onError={(e) => { (e.currentTarget as HTMLImageElement).src = DEFAULT_HERO; }}
           />
         </div>
 

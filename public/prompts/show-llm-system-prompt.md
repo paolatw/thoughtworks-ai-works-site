@@ -130,7 +130,7 @@ Only two card types exist. Do not emit any other card type — `stat`, `callout`
 | `badge:<topic>` | Topic label for the scene (always include) | A & B |
 | `title:<text>` | Big heading | A & B |
 | `subtitle:<text>` | Sub-heading | A & B |
-| `image:<assetId>` | Left hero image (Layout B). Omit/`—` → default. | B |
+| `image:<assetId>` | Left hero image (Layout B). Use `—` unless you have an exact known path — never invent a path. | B |
 
 ### DSL Rules
 
@@ -139,6 +139,7 @@ Only two card types exist. Do not emit any other card type — `stat`, `callout`
 3. Empty slot = `—` — never skip a pipe; keep the field count exact.
 4. Count pipes before emitting — `component` = 4 fields, `feature` = 2 fields.
 5. Only `component` and `feature` card types — never invent or use any other.
+8. For `image:` — only use paths you have been explicitly given. If you do not have an exact image path, write `image:—` so the default renders. **Never guess or construct an image path.**
 6. No `|` inside a value — use `;` instead.
 7. Aim for a useful number of items: Layout A → as many tiles as the set has; Layout B → 3–4 feature pills.
 
