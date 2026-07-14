@@ -454,9 +454,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         });
         applyAudioRouting(get);
         logLifecycle('session connected', { sessionId, path: 'fast' });
-        
+
         // Start timeout check interval
         startTimeoutCheck(set, get);
+        registerUnloadGuard(get);
 
         return;
       }
@@ -557,9 +558,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       });
       applyAudioRouting(get);
       logLifecycle('session connected', { sessionId: sessionData.sessionId, path: 'slow' });
-      
+
       // Start timeout check interval
       startTimeoutCheck(set, get);
+      registerUnloadGuard(get);
 
       // Note: No PATCH /api/sessions/{id} needed — agent shutdown callback handles persistence
 
@@ -578,6 +580,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const { room, avatarAudioElement, agentAudioElement, _preWarm, _timeoutCheckInterval, transcripts, sessionStartTime, conversationId } = get();
 
     if (!room) return;
+
+    // Remove the unload guard first so the pagehide beacon doesn't fire on
+    // top of the explicit fetch below (would double-write the same session).
+    removeUnloadGuard();
 
     // Fire-and-forget: save anonymous session data before tearing down state
     const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
@@ -1553,6 +1559,39 @@ function startTimeoutCheck(
   }, CHECK_INTERVAL);
 
   set({ _timeoutCheckInterval: interval });
+}
+
+// ── Unload guard ─────────────────────────────────────────────────────────────
+// Persists conversation data via sendBeacon when the user closes the tab or
+// navigates away without explicitly clicking "end conversation". sendBeacon is
+// queued by the browser and sent even during page unload, unlike fetch which
+// is cancelled. The guard is removed when disconnect() is called explicitly so
+// the same session is never written twice.
+
+let _pagehideHandler: (() => void) | null = null;
+
+function registerUnloadGuard(get: () => VoiceSessionState) {
+  removeUnloadGuard();
+  _pagehideHandler = () => {
+    const { conversationId, transcripts, sessionStartTime, sessionState } = get();
+    const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
+    if (!apiUrl || !conversationId || sessionState !== 'connected') return;
+
+    const turnCount = transcripts.filter(t => t.participant === 'agent' && t.isFinal).length;
+    const blob = new Blob(
+      [JSON.stringify({ sessionId: conversationId, startedAt: sessionStartTime, endedAt: Date.now(), turnCount })],
+      { type: 'application/json' },
+    );
+    navigator.sendBeacon(`${apiUrl}/conversations`, blob);
+  };
+  window.addEventListener('pagehide', _pagehideHandler);
+}
+
+function removeUnloadGuard() {
+  if (_pagehideHandler) {
+    window.removeEventListener('pagehide', _pagehideHandler);
+    _pagehideHandler = null;
+  }
 }
 
 // ── E2E test utility ────────────────────────────────────────────────────────
