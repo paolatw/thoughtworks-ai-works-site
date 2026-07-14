@@ -11,7 +11,7 @@ export function SessionTimeoutModal() {
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="relative w-full max-w-[564px] rounded-xl bg-white px-10 py-11 shadow-2xl">
+      <div className="relative w-full max-w-[564px] bg-white px-10 py-11 shadow-2xl">
         <button
           type="button"
           onClick={refreshSession}
