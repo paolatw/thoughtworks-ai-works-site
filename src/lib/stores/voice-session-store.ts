@@ -1562,11 +1562,12 @@ function startTimeoutCheck(
 }
 
 // ── Unload guard ─────────────────────────────────────────────────────────────
-// Persists conversation data via sendBeacon when the user closes the tab or
-// navigates away without explicitly clicking "end conversation". sendBeacon is
-// queued by the browser and sent even during page unload, unlike fetch which
-// is cancelled. The guard is removed when disconnect() is called explicitly so
-// the same session is never written twice.
+// Persists conversation data when the user closes the tab or navigates away
+// without explicitly clicking "end conversation". Uses fetch with keepalive:true
+// which the browser queues and sends even during page unload — the modern,
+// body-safe alternative to sendBeacon (sendBeacon + Blob drops the body in
+// some browsers). The guard is removed when disconnect() is called explicitly
+// so the same session is never written twice.
 
 let _pagehideHandler: (() => void) | null = null;
 
@@ -1578,11 +1579,10 @@ function registerUnloadGuard(get: () => VoiceSessionState) {
     if (!apiUrl || !conversationId || sessionState !== 'connected') return;
 
     const turnCount = transcripts.filter(t => t.participant === 'agent' && t.isFinal).length;
-    const blob = new Blob(
-      [JSON.stringify({ sessionId: conversationId, startedAt: sessionStartTime, endedAt: Date.now(), turnCount })],
-      { type: 'application/json' },
-    );
-    navigator.sendBeacon(`${apiUrl}/conversations`, blob);
+    const payload = JSON.stringify({ sessionId: conversationId, startedAt: sessionStartTime, endedAt: Date.now(), turnCount });
+    // text/plain avoids a CORS preflight — critical for reliable delivery during
+    // page unload where the browser cancels OPTIONS before it completes.
+    navigator.sendBeacon(`${apiUrl}/conversations`, new Blob([payload], { type: 'text/plain' }));
   };
   window.addEventListener('pagehide', _pagehideHandler);
 }

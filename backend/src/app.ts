@@ -7,13 +7,22 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+// Accept text/plain so sendBeacon (used on page unload) avoids CORS preflight
+app.use(express.text({ type: 'text/plain' }));
 
 app.get('/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok' });
 });
 
 app.post('/conversations', async (req: Request, res: Response) => {
-  const { sessionId, startedAt, endedAt, turnCount } = req.body;
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch {
+      res.status(400).json({ error: 'Invalid JSON' });
+      return;
+    }
+  }
+  const { sessionId, startedAt, endedAt, turnCount } = body;
 
   if (!sessionId || typeof sessionId !== 'string') {
     res.status(400).json({ error: 'sessionId is required' });
