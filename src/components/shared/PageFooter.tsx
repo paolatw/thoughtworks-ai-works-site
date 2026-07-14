@@ -125,11 +125,15 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
       )}
       {contactOpen && (
         <div
-          className={`fixed top-0 left-0 bottom-0 ${isChatPanelOpen ? 'right-[var(--glass-chat-width)]' : 'right-0'} z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4`}
+          className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm"
           onClick={() => setContactOpen(false)}
           role="dialog"
           aria-modal="true"
         >
+          <div
+            data-testid="modal-content-area"
+            className={`absolute inset-y-0 left-0 flex items-center justify-center p-4 ${isChatPanelOpen ? 'right-[var(--glass-chat-width)]' : 'right-0'}`}
+          >
           <div
             className="relative w-full max-w-[640px] max-h-[85vh] overflow-y-auto rounded-xl bg-[#0c2127] px-10 py-11 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
@@ -143,6 +147,7 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
               <X className="h-7 w-7" strokeWidth={1.5} />
             </button>
             <MarketoContactForm />
+          </div>
           </div>
         </div>
       )}

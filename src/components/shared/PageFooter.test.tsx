@@ -58,21 +58,29 @@ describe('PageFooter CTA visibility', () => {
 });
 
 describe('contact form modal — grid constraint', () => {
-  it('uses full-width backdrop when the chat panel is closed', () => {
-    mockStore(Date.now() - DELAY_MS - 1000, false);
-    render(<PageFooter />);
-    fireEvent.click(screen.getByRole('button', { name: /Contact/i }));
-    const backdrop = screen.getByRole('dialog');
-    expect(backdrop.className).toContain('right-0');
-    expect(backdrop.className).not.toContain('right-[var(--glass-chat-width)]');
-  });
-
-  it('constrains the backdrop to exclude the chat panel when it is open', () => {
+  it('backdrop always covers the full viewport to keep a consistent blur behind the chat', () => {
     mockStore(Date.now() - DELAY_MS - 1000, true);
     render(<PageFooter />);
     fireEvent.click(screen.getByRole('button', { name: /Contact/i }));
     const backdrop = screen.getByRole('dialog');
-    expect(backdrop.className).toContain('right-[var(--glass-chat-width)]');
-    expect(backdrop.className).not.toContain('right-0');
+    expect(backdrop.className).toContain('inset-0');
+  });
+
+  it('form content area spans the full width when the chat panel is closed', () => {
+    mockStore(Date.now() - DELAY_MS - 1000, false);
+    render(<PageFooter />);
+    fireEvent.click(screen.getByRole('button', { name: /Contact/i }));
+    const contentArea = screen.getByTestId('modal-content-area');
+    expect(contentArea.className).toContain('right-0');
+    expect(contentArea.className).not.toContain('right-[var(--glass-chat-width)]');
+  });
+
+  it('form content area is constrained to the non-chat portion when the chat panel is open', () => {
+    mockStore(Date.now() - DELAY_MS - 1000, true);
+    render(<PageFooter />);
+    fireEvent.click(screen.getByRole('button', { name: /Contact/i }));
+    const contentArea = screen.getByTestId('modal-content-area');
+    expect(contentArea.className).toContain('right-[var(--glass-chat-width)]');
+    expect(contentArea.className).not.toContain('right-0');
   });
 });

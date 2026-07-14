@@ -35,12 +35,17 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
 
   return (
     <div
-      className={`fixed top-0 left-0 bottom-0 ${isChatPanelOpen ? 'right-[var(--glass-chat-width)]' : 'right-0'} z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4`}
+      className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="before-you-go-title"
     >
+      {/* Centering area: confined to the non-chat portion so the form box never overlaps the chat panel */}
+      <div
+        data-testid="modal-content-area"
+        className={`absolute inset-y-0 left-0 flex items-center justify-center p-4 ${isChatPanelOpen ? 'right-[var(--glass-chat-width)]' : 'right-0'}`}
+      >
       <div
         className={`relative w-full px-10 py-11 shadow-2xl ${
           showContactForm
@@ -117,6 +122,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
             </div>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

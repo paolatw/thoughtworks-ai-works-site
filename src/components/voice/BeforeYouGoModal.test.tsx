@@ -17,19 +17,26 @@ function setupStore(isChatPanelOpen: boolean) {
 const noop = () => {};
 
 describe('BeforeYouGoModal — grid constraint', () => {
-  it('uses full-width backdrop when the chat panel is closed', () => {
-    setupStore(false);
-    render(<BeforeYouGoModal open onClose={noop} onLeave={noop} />);
-    const backdrop = screen.getByRole('dialog');
-    expect(backdrop.className).toContain('right-0');
-    expect(backdrop.className).not.toContain('right-[var(--glass-chat-width)]');
-  });
-
-  it('constrains the backdrop to exclude the chat panel when it is open', () => {
+  it('backdrop always covers the full viewport to keep a consistent blur behind the chat', () => {
     setupStore(true);
     render(<BeforeYouGoModal open onClose={noop} onLeave={noop} />);
     const backdrop = screen.getByRole('dialog');
-    expect(backdrop.className).toContain('right-[var(--glass-chat-width)]');
-    expect(backdrop.className).not.toContain('right-0');
+    expect(backdrop.className).toContain('inset-0');
+  });
+
+  it('form content area spans the full width when the chat panel is closed', () => {
+    setupStore(false);
+    render(<BeforeYouGoModal open onClose={noop} onLeave={noop} />);
+    const contentArea = screen.getByTestId('modal-content-area');
+    expect(contentArea.className).toContain('right-0');
+    expect(contentArea.className).not.toContain('right-[var(--glass-chat-width)]');
+  });
+
+  it('form content area is constrained to the non-chat portion when the chat panel is open', () => {
+    setupStore(true);
+    render(<BeforeYouGoModal open onClose={noop} onLeave={noop} />);
+    const contentArea = screen.getByTestId('modal-content-area');
+    expect(contentArea.className).toContain('right-[var(--glass-chat-width)]');
+    expect(contentArea.className).not.toContain('right-0');
   });
 });
