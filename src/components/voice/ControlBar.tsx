@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { playUISound } from '@/utils/soundGenerator';
 import { assetPath } from '@/lib/utils';
@@ -73,6 +74,7 @@ function IconEnd() {
 }
 
 export function ControlBar() {
+  const router = useRouter();
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
   const isMuted = useVoiceSessionStore((s) => s.isMuted);
   const isVolumeMuted = useVoiceSessionStore((s) => s.isVolumeMuted);
@@ -138,7 +140,7 @@ export function ControlBar() {
     toggleVolume();
   };
 
-  const handleDisconnect = () => {
+  const handleDisconnect = async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).adobeDataLayer?.push({
       event: 'link click',
@@ -150,7 +152,8 @@ export function ControlBar() {
       },
     });
     if (!isVolumeMuted) playUISound('off', 'avatar');
-    disconnect();
+    await disconnect();
+    router.push('/');
   };
 
   const zIndex = isChatPanelOpen ? 'z-[100]' : 'z-[60]';
