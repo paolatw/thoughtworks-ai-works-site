@@ -80,6 +80,7 @@ export function ControlBar() {
   const isVolumeMuted = useVoiceSessionStore((s) => s.isVolumeMuted);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
   const disconnect = useVoiceSessionStore((s) => s.disconnect);
+  const clearScene = useVoiceSessionStore((s) => s.clearScene);
   const toggleMute = useVoiceSessionStore((s) => s.toggleMute);
   const toggleVolume = useVoiceSessionStore((s) => s.toggleVolume);
   const toggleChatPanel = useVoiceSessionStore((s) => s.toggleChatPanel);
@@ -153,6 +154,7 @@ export function ControlBar() {
     });
     if (!isVolumeMuted) playUISound('off', 'avatar');
     await disconnect();
+    clearScene();
     router.push('/');
   };
 
