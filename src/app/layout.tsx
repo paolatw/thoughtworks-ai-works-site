@@ -10,11 +10,26 @@ import { SessionTimeoutModal } from '@/components/voice/SessionTimeoutModal';
 import { PlatformSidebar } from '@/components/voice/PlatformSidebar';
 import { GridOverlay } from '@/components/dev/GridOverlay';
 
-const agentName = 'Catherine';
-
 export const metadata: Metadata = {
-  title: agentName,
-  description: `Talk to ${agentName} - powered by Mobeus`,
+  title: {
+    default: 'Welcome to AI/works',
+    template: '%s | AI/works',
+  },
+  description:
+    "Meet Catherine, your AI guide to ThoughtWorks AI/works — explore capabilities, ask questions, and see what's possible.",
+  keywords: ['AI', 'ThoughtWorks', 'AI/works', 'Catherine', 'conversational AI'],
+  authors: [{ name: 'ThoughtWorks' }],
+  openGraph: {
+    title: 'Welcome to AI/works',
+    description: 'Meet Catherine, your AI guide to ThoughtWorks AI/works.',
+    siteName: 'AI/works',
+    locale: 'en_US',
+    type: 'website',
+  },
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 
