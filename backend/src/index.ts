@@ -1,0 +1,47 @@
+import express, { Request, Response } from 'express';
+import cors from 'cors';
+import { FieldValue } from 'firebase-admin/firestore';
+import { getDb } from './firestore';
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+app.get('/health', (_req: Request, res: Response) => {
+  res.json({ status: 'ok' });
+});
+
+app.post('/conversations', async (req: Request, res: Response) => {
+  const { sessionId, startedAt, endedAt, turnCount } = req.body;
+
+  if (!sessionId || typeof sessionId !== 'string') {
+    res.status(400).json({ error: 'sessionId is required' });
+    return;
+  }
+  if (typeof turnCount !== 'number' || !Number.isInteger(turnCount) || turnCount < 0) {
+    res.status(400).json({ error: 'turnCount must be a non-negative integer' });
+    return;
+  }
+
+  try {
+    const db = getDb();
+    const doc = await db.collection('conversations').add({
+      sessionId,
+      startedAt: typeof startedAt === 'number' ? new Date(startedAt) : FieldValue.serverTimestamp(),
+      endedAt: typeof endedAt === 'number' ? new Date(endedAt) : FieldValue.serverTimestamp(),
+      turnCount,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    res.status(201).json({ id: doc.id });
+  } catch (err) {
+    console.error('Firestore write failed:', err);
+    res.status(500).json({ error: 'Failed to save conversation' });
+  }
+});
+
+const PORT = parseInt(process.env.PORT ?? '8080', 10);
+app.listen(PORT, () => {
+  console.log(`ai-works-conversation-api listening on :${PORT}`);
+});

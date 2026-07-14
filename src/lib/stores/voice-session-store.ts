@@ -79,6 +79,7 @@ interface VoiceSessionState {
   // Connection
   room: Room | null;
   sessionId: string | null;
+  conversationId: string | null;
   sessionState: SessionState;
   error: string | null;
 
@@ -191,6 +192,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // Initial state
   room: null,
   sessionId: null,
+  conversationId: null,
   sessionState: 'idle',
   error: null,
   _preWarm: null,
@@ -444,6 +446,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         set({
           room,
           sessionId,
+          conversationId: crypto.randomUUID(),
           sessionState: 'connected',
           _preWarm: null,
           _preWarmState: 'idle',
@@ -548,6 +551,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       set({
         room,
         sessionId: sessionData.sessionId,
+        conversationId: crypto.randomUUID(),
         sessionState: 'connected',
         sessionStartTime: now,
       });
@@ -571,9 +575,25 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   // Disconnect from session
   disconnect: async () => {
-    const { room, avatarAudioElement, agentAudioElement, _preWarm, _timeoutCheckInterval } = get();
+    const { room, avatarAudioElement, agentAudioElement, _preWarm, _timeoutCheckInterval, transcripts, sessionStartTime, conversationId } = get();
 
     if (!room) return;
+
+    // Fire-and-forget: save anonymous session data before tearing down state
+    const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
+    if (apiUrl && conversationId) {
+      const turnCount = transcripts.filter(t => t.participant === 'agent' && t.isFinal).length;
+      fetch(`${apiUrl}/conversations`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: conversationId,
+          startedAt: sessionStartTime,
+          endedAt: Date.now(),
+          turnCount,
+        }),
+      }).catch(() => {/* analytics failure must never surface to the user */});
+    }
 
     set({ sessionState: 'disconnecting' });
     logLifecycle('session disconnecting');
@@ -604,6 +624,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       set({
         room: null,
         sessionId: null,
+        conversationId: null,
         sessionState: 'idle',
         agentState: 'initializing',
         agentParticipant: null,

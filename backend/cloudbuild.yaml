@@ -1,0 +1,25 @@
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - 'docker pull gcr.io/${PROJECT_ID}/ai-works-conversation-api:latest || true'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '--cache-from=gcr.io/${PROJECT_ID}/ai-works-conversation-api:latest'
+      - '-t'
+      - 'gcr.io/${PROJECT_ID}/ai-works-conversation-api:latest'
+      - '.'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'gcr.io/${PROJECT_ID}/ai-works-conversation-api:latest'
+
+images:
+  - 'gcr.io/${PROJECT_ID}/ai-works-conversation-api:latest'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
