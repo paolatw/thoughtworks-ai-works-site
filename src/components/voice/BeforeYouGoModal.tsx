@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { MarketoContactForm } from './MarketoContactForm';
+import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 
 interface BeforeYouGoModalProps {
   open: boolean;
@@ -14,6 +15,7 @@ interface BeforeYouGoModalProps {
 
 export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalProps) {
   const [showContactForm, setShowContactForm] = useState(false);
+  const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
 
   useEffect(() => {
     if (!open) return;
@@ -33,7 +35,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      className={`fixed top-0 left-0 bottom-0 ${isChatPanelOpen ? 'right-[var(--glass-chat-width)]' : 'right-0'} z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"

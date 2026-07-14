@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, screen, act, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/stores/voice-session-store', () => ({
   useVoiceSessionStore: vi.fn(),
@@ -14,9 +14,9 @@ import { PageFooter } from './PageFooter';
 
 const DELAY_MS = Math.PI * 10 * 1000; // ~31 415 ms
 
-function mockStore(sessionStartTime: number | null) {
+function mockStore(sessionStartTime: number | null, isChatPanelOpen = false) {
   vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
-    selector({ sessionStartTime }),
+    selector({ sessionStartTime, isChatPanelOpen }),
   );
 }
 
@@ -47,12 +47,32 @@ describe('PageFooter CTA visibility', () => {
     render(<PageFooter />);
     act(() => { vi.advanceTimersByTime(DELAY_MS); });
     expect(screen.getByText(/Take this further with the AI\/works/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Contact/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Contact/i })).toBeInTheDocument();
   });
 
   it('shows the CTA immediately when sessionStartTime is already past the delay', () => {
     mockStore(Date.now() - DELAY_MS - 1000);
     render(<PageFooter />);
     expect(screen.getByText(/Take this further with the AI\/works/i)).toBeInTheDocument();
+  });
+});
+
+describe('contact form modal — grid constraint', () => {
+  it('uses full-width backdrop when the chat panel is closed', () => {
+    mockStore(Date.now() - DELAY_MS - 1000, false);
+    render(<PageFooter />);
+    fireEvent.click(screen.getByRole('button', { name: /Contact/i }));
+    const backdrop = screen.getByRole('dialog');
+    expect(backdrop.className).toContain('right-0');
+    expect(backdrop.className).not.toContain('right-[var(--glass-chat-width)]');
+  });
+
+  it('constrains the backdrop to exclude the chat panel when it is open', () => {
+    mockStore(Date.now() - DELAY_MS - 1000, true);
+    render(<PageFooter />);
+    fireEvent.click(screen.getByRole('button', { name: /Contact/i }));
+    const backdrop = screen.getByRole('dialog');
+    expect(backdrop.className).toContain('right-[var(--glass-chat-width)]');
+    expect(backdrop.className).not.toContain('right-0');
   });
 });

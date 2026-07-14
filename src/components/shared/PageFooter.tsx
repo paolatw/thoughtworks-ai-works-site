@@ -43,6 +43,7 @@ interface PageFooterProps {
  */
 export function PageFooter({ variant = 'full' }: PageFooterProps) {
   const sessionStartTime = useVoiceSessionStore((s) => s.sessionStartTime);
+  const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
   const [ctaVisible, setCtaVisible] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
 
@@ -124,7 +125,7 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
       )}
       {contactOpen && (
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          className={`fixed top-0 left-0 bottom-0 ${isChatPanelOpen ? 'right-[var(--glass-chat-width)]' : 'right-0'} z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4`}
           onClick={() => setContactOpen(false)}
           role="dialog"
           aria-modal="true"
