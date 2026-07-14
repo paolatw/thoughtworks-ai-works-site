@@ -35,6 +35,9 @@ app.post('/conversations', async (req: Request, res: Response) => {
 
   try {
     const db = getDb();
+    const expireAt = new Date();
+    expireAt.setMonth(expireAt.getMonth() + 6);
+
     const doc = await db.collection('conversations').add({
       sessionId,
       startedAt: typeof startedAt === 'number' ? new Date(startedAt) : FieldValue.serverTimestamp(),
@@ -42,6 +45,7 @@ app.post('/conversations', async (req: Request, res: Response) => {
       turnCount,
       transcripts: Array.isArray(transcripts) ? transcripts : [],
       createdAt: FieldValue.serverTimestamp(),
+      expireAt,
     });
 
     res.status(201).json({ id: doc.id });
