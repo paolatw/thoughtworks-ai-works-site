@@ -10,9 +10,6 @@ import { assetPath } from '@/lib/utils';
 
 const agentName = 'Catherine';
 
-interface WelcomeLandingProps {
-  knowledgeBaseQuestions: string[];
-}
 
 const defaultCards = [
   {
@@ -41,9 +38,7 @@ const defaultCards = [
   },
 ];
 
-export function WelcomeLanding({
-  knowledgeBaseQuestions,
-}: WelcomeLandingProps) {
+export function WelcomeLanding() {
   const connect = useVoiceSessionStore((s) => s.connect);
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
   const avatarVideoTrack = useVoiceSessionStore((s) => s.avatarVideoTrack);
