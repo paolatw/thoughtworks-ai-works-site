@@ -71,6 +71,7 @@ export function WelcomeLanding({
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).adobeDataLayer?.push({
+      event: "page view",
       page: {
         pageInfo: {
           pageName: 'en',
