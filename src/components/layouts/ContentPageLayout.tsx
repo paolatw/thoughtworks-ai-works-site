@@ -1,8 +1,6 @@
 'use client';
 
 import type { LayoutProps } from './types';
-import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import { PromptCarousel } from '@/components/cards/PromptCarousel';
 import { assetPath } from '@/lib/utils';
 
 /**
@@ -28,14 +26,8 @@ export function ContentPageLayout({
   title,
   subtitle,
   image,
-  followupQuestions,
 }: LayoutProps) {
-  // Use the same transport as the chat input / ComponentDetailLayout (LiveKit
-  // "lk.chat" topic). This reliably interrupts the avatar's current speech and
-  // continues the conversation; tellAgent's custom RPC does not reliably stop it.
-  const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const sections = cards.filter((c) => c.type === 'section');
-  const followups = followupQuestions ?? [];
   // image:— resolves to undefined in the parser; pair sections with an on-brand
   // placeholder so the two-column image+text block (Figma) is preserved.
   const resolvedImage = image && (image.startsWith('http') || image.startsWith('/images/')) ? image : undefined;
@@ -111,22 +103,6 @@ export function ContentPageLayout({
         </div>
       )}
 
-      {/* Ask another question — follow-up carousel */}
-      {followups.length > 0 && (
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <h2 className="font-body text-[22px] sm:text-[24px] md:text-[28px] font-bold leading-snug text-white">
-              Ask another question
-            </h2>
-            <p className="font-body text-base sm:text-lg md:text-[20px] font-normal leading-relaxed text-white">
-              Or pick a question below to continue conversation
-            </p>
-          </div>
-          <div className="h-[150px]">
-            <PromptCarousel questions={followups} onSelect={(q) => sendTextMessage(q)} />
-          </div>
-        </div>
-      )}
     </div>
   );
 }
