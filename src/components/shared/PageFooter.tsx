@@ -100,7 +100,12 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
         Our assistant helps you find content about AI/works. By asking a
         question, you acknowledge that we will process your data in accordance
         with our{' '}
-        <span className="underline">Privacy Policy</span>, and consent to
+        <a
+            href="https://www.thoughtworks.com/about-us/privacy-policy"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline"
+          >Privacy Policy</a>, and consent to
         de-identified tracking of your conversation to help us improve the
         experience. Please close this page if you don&apos;t agree to these
         conditions. While we strive for accuracy, AI responses may be
