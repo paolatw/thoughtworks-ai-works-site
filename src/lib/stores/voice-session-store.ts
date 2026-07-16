@@ -21,6 +21,8 @@ import {
   logLifecycle,
   logSpeech,
   logSiteFunction,
+  log,
+  warn,
 } from '@/lib/observability';
 
 // Agent state from LiveKit
@@ -275,7 +277,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       });
 
       if (!response.ok) {
-        console.warn('Pre-warm prepare failed:', response.status);
+        warn('Pre-warm prepare failed:', response.status);
         set({ _preWarmState: 'failed' });
         return;
       }
@@ -304,14 +306,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       // Do NOT enable mic yet (avoids browser permission prompt)
       // Do NOT register RPC handlers yet (agent not present)
 
-      console.log('Pre-warm: room connected, WebRTC warm');
+      log('Pre-warm: room connected, WebRTC warm');
       logLifecycle('pre-warm connected', { roomName: sessionData.roomName });
 
       // Handle the pre-warmed room being disconnected (e.g. timeout)
       room.once(RoomEvent.Disconnected, () => {
         const { _preWarmState } = get();
         if (_preWarmState === 'ready') {
-          console.log('Pre-warm: room disconnected, resetting');
+          log('Pre-warm: room disconnected, resetting');
           logLifecycle('pre-warm disconnected (timeout)');
           set({ _preWarm: null, _preWarmState: 'idle' });
         }
@@ -336,7 +338,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         _preWarmState: 'ready',
       });
     } catch (err) {
-      console.warn('Pre-warm failed (will fall back to normal flow):', err);
+      warn('Pre-warm failed (will fall back to normal flow):', err);
       set({ _preWarmState: 'failed' });
     }
   },
@@ -346,7 +348,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const { sessionState, room: existingRoom, _preWarmState, _preWarm } = get();
 
     if (sessionState !== 'idle' && sessionState !== 'error') {
-      console.warn('Already connecting or connected');
+      warn('Already connecting or connected');
       return;
     }
 
@@ -396,7 +398,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
       // ── Fast path: pre-warmed room is ready ──
       if (_preWarmState === 'ready' && _preWarm && _preWarm.room.state === 'connected') {
-        console.log('Using pre-warmed room:', _preWarm.roomName);
+        log('Using pre-warmed room:', _preWarm.roomName);
         logLifecycle('connect (fast path)', { roomName: _preWarm.roomName });
 
         const { room, roomName, sessionId, templates, defaults, agentName } = _preWarm;
@@ -463,7 +465,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       }
 
       // ── Slow path: fallback (no pre-warm or pre-warm failed) ──
-      console.log('No pre-warm available, using standard flow');
+      log('No pre-warm available, using standard flow');
       logLifecycle('connect (slow path)');
 
       // Clean up stale pre-warm if any
@@ -679,7 +681,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     try {
       await room.localParticipant.setMicrophoneEnabled(!isMuted);
     } catch (err) {
-      console.warn('Failed to activate microphone:', err);
+      warn('Failed to activate microphone:', err);
     }
   },
 
@@ -724,7 +726,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     }
 
     if (!targetAgent) {
-      console.warn('No agent participant available for avatar toggle');
+      warn('No agent participant available for avatar toggle');
       return;
     }
 
@@ -894,7 +896,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const { room } = get();
     const agentParticipant = resolveAgentParticipant(get, set);
     if (!room?.localParticipant || !agentParticipant) {
-      console.warn('tellAgent: no agent participant available — message not sent:', message);
+      warn('tellAgent: no agent participant available — message not sent:', message);
       return null;
     }
 
@@ -943,7 +945,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const { room } = get();
     const agentParticipant = resolveAgentParticipant(get, set);
     if (!room?.localParticipant || !agentParticipant) {
-      console.warn('informAgent: no agent participant available — message not sent:', message);
+      warn('informAgent: no agent participant available — message not sent:', message);
       return null;
     }
 
@@ -972,7 +974,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // Session timeout actions
   refreshSession: async () => {
     const { disconnect, connect } = get();
-    console.log('Refreshing session due to timeout');
+    log('Refreshing session due to timeout');
     logLifecycle('session refresh triggered');
     
     set({ showTimeoutModal: false });
@@ -1036,7 +1038,7 @@ function setupRoomEventListeners(
 
   // Connection state changes
   room.on(RoomEvent.ConnectionStateChanged, (connectionState: ConnectionState) => {
-    console.log('Connection state:', connectionState);
+    log('Connection state:', connectionState);
     logLifecycle('ConnectionStateChanged', { state: connectionState });
     if (connectionState === ConnectionState.Disconnected) {
       const { avatarAudioElement, agentAudioElement } = get();
@@ -1075,13 +1077,13 @@ function setupRoomEventListeners(
 
   // Track subscriptions (for agent/avatar audio and video)
   room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack, publication: RemoteTrackPublication, participant: RemoteParticipant) => {
-    console.log('Track subscribed:', track.kind, 'from', participant.identity);
+    log('Track subscribed:', track.kind, 'from', participant.identity);
     logLifecycle('TrackSubscribed', { kind: track.kind, participant: participant.identity, isAvatar: !!participant.attributes?.['lk.publish_on_behalf'] });
 
     const publishOnBehalf = participant.attributes?.['lk.publish_on_behalf'];
 
     if (publishOnBehalf) {
-      console.log('Avatar worker track received:', track.kind);
+      log('Avatar worker track received:', track.kind);
 
       if (track.kind === Track.Kind.Video) {
         // New video track — not "ready" until the <video> element starts playing.
@@ -1096,7 +1098,7 @@ function setupRoomEventListeners(
         audioElement.autoplay = true;
         audioElement.muted = get().isVolumeMuted;
         document.body.appendChild(audioElement);
-        audioElement.play().catch((e) => console.warn('Avatar audio autoplay blocked:', e));
+        audioElement.play().catch((e) => warn('Avatar audio autoplay blocked:', e));
         set({ avatarAudioTrack: track, avatarAudioElement: audioElement });
         applyAudioRouting(get);
       }
@@ -1107,7 +1109,7 @@ function setupRoomEventListeners(
         audioElement.autoplay = true;
         audioElement.muted = get().isVolumeMuted;
         document.body.appendChild(audioElement);
-        audioElement.play().catch((e) => console.warn('Agent audio autoplay blocked:', e));
+        audioElement.play().catch((e) => warn('Agent audio autoplay blocked:', e));
         set({ agentAudioTrack: track, agentAudioElement: audioElement });
         applyAudioRouting(get);
       }
@@ -1115,7 +1117,7 @@ function setupRoomEventListeners(
   });
 
   room.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack, publication: RemoteTrackPublication, participant: RemoteParticipant) => {
-    console.log('Track unsubscribed:', track.kind);
+    log('Track unsubscribed:', track.kind);
     logLifecycle('TrackUnsubscribed', { kind: track.kind, participant: participant.identity });
 
     if (track.kind === Track.Kind.Audio) {
@@ -1143,12 +1145,12 @@ function setupRoomEventListeners(
 
   // Participant connected
   room.on(RoomEvent.ParticipantConnected, (participant: RemoteParticipant) => {
-    console.log('Participant connected:', participant.identity, 'kind:', participant.kind);
+    log('Participant connected:', participant.identity, 'kind:', participant.kind);
     logLifecycle('ParticipantConnected', { identity: participant.identity, kind: participant.kind, isAvatar: !!participant.attributes?.['lk.publish_on_behalf'] });
 
     const publishOnBehalf = participant.attributes?.['lk.publish_on_behalf'];
     if (publishOnBehalf) {
-      console.log('Avatar worker connected');
+      log('Avatar worker connected');
       set({ avatarParticipant: participant });
       return;
     }
@@ -1168,7 +1170,7 @@ function setupRoomEventListeners(
 
   // Participant disconnected
   room.on(RoomEvent.ParticipantDisconnected, (participant: RemoteParticipant) => {
-    console.log('Participant disconnected:', participant.identity);
+    log('Participant disconnected:', participant.identity);
     logLifecycle('ParticipantDisconnected', { identity: participant.identity });
 
     const state = get();
@@ -1398,7 +1400,7 @@ function registerRpcHandlers(
   localParticipant.registerRpcMethod('navigate', async (data) => {
     try {
       const payload = JSON.parse(data.payload);
-      console.log('RPC: navigate', payload);
+      log('RPC: navigate', payload);
 
       // Use Next.js router for client-side navigation (preserves connection)
       window.dispatchEvent(
@@ -1419,7 +1421,7 @@ function registerRpcHandlers(
   localParticipant.registerRpcMethod('setScene', async (data) => {
     try {
       const payload = JSON.parse(data.payload);
-      console.log('RPC: setScene', payload);
+      log('RPC: setScene', payload);
 
       const sceneData: SceneData = {
         id: payload.id || `scene-${Date.now()}`,
@@ -1453,7 +1455,7 @@ function registerRpcHandlers(
 
   // Handler: Clear scene (return to static page)
   localParticipant.registerRpcMethod('clearScene', async () => {
-    console.log('RPC: clearScene');
+    log('RPC: clearScene');
     set({ sceneActive: false, currentScene: null });
     const response = { success: true };
     logAgentToSite('clearScene', null, response);
@@ -1468,7 +1470,7 @@ function registerRpcHandlers(
       const payload = JSON.parse(data.payload);
       fnName = payload.name;
       fnArgs = payload.args;
-      console.log('RPC: callSiteFunction', fnName, fnArgs);
+      log('RPC: callSiteFunction', fnName, fnArgs);
       logAgentToSite('callSiteFunction', payload);
 
       const fn = (window as any).__siteFunctions?.[fnName];
@@ -1504,7 +1506,7 @@ function waitForAvatarReady(get: () => VoiceSessionState, maxWaitMs: number): Pr
         return;
       }
       if (Date.now() - start >= maxWaitMs) {
-        console.warn('Avatar video not ready after max wait; greeting anyway');
+        warn('Avatar video not ready after max wait; greeting anyway');
         resolve();
         return;
       }
@@ -1543,7 +1545,7 @@ function startTimeoutCheck(
 
     if (elapsed >= TIMEOUT_TIME) {
       // 10 minutes reached - show modal (user must click to refresh)
-      console.log('Session timeout reached (10 minutes), showing modal');
+      log('Session timeout reached (10 minutes), showing modal');
       logLifecycle('session timeout reached', { elapsed });
       set({ showTimeoutModal: true });
       

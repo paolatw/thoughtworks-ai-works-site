@@ -139,6 +139,18 @@ export function logLifecycle(
   console.groupEnd();
 }
 
+// ── Generic — gated console.log / console.warn ──────────────────────────────
+
+export function log(...args: unknown[]): void {
+  if (!isEnabled()) return;
+  console.log(...args);
+}
+
+export function warn(...args: unknown[]): void {
+  if (!isEnabled()) return;
+  console.warn(...args);
+}
+
 // ── Orange — Site Functions ─────────────────────────────────────────────────
 
 export function logSiteFunction(
