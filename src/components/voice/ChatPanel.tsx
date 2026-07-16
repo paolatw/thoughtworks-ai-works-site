@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ToolCallIndicator } from './ToolCallIndicator';
+import { assetPath } from '@/lib/utils';
 import avatarMessageIcon from '@/assets/avatar_message_icon.png';
 import userMessageIcon from '@/assets/user_message_icon.png';
 
@@ -259,7 +260,7 @@ export function ChatPanel() {
           className="w-8 h-8 bg-[#bd4257] outline outline-1 outline-offset-[-1px] outline-white/0 backdrop-blur-[2px] inline-flex justify-center items-center hover:bg-[#d63d4a] transition-colors disabled:opacity-30 disabled:hover:bg-[#bd4257] shrink-0"
         >
           <div className="w-6 h-6 relative overflow-hidden">
-            <img src="/images/chat/send.png" alt="Send" className="w-5 h-5 left-[1.55px] top-[2.27px] absolute object-contain" />
+            <img src={assetPath('/images/chat/send.png')} alt="Send" className="w-5 h-5 left-[1.55px] top-[2.27px] absolute object-contain" />
           </div>
         </button>
       </div>
