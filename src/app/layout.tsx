@@ -60,6 +60,11 @@ export default function RootLayout({
           data-domain-script="0672e960-ebfc-4d35-9282-95d501a3a4c1"
         />
 
+        {/* Initialize adobeDataLayer before the Adobe Analytics script loads so
+            any events pushed during React hydration are queued and picked up
+            once the script initializes. */}
+        <script dangerouslySetInnerHTML={{ __html: 'window.adobeDataLayer = window.adobeDataLayer || [];' }} />
+
         <Script
           src="//assets.adobedtm.com/84cc8abb68ee/66379ea41ec7/launch-05a268c45e15.min.js"
           strategy="afterInteractive"
