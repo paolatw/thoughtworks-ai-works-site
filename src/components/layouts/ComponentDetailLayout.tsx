@@ -29,7 +29,7 @@ const DEFAULT_HERO = assetPath('/images/components/hero.jpg');
 function resolveHeroImage(image?: string): string {
   if (!image) return DEFAULT_HERO;
   if (image.startsWith('http')) return image;
-  if (image.startsWith('/images/')) return image;
+  if (image.startsWith('/images/')) return assetPath(image);
   return DEFAULT_HERO;
 }
 
@@ -77,6 +77,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
         {/* Hero image — natural ratio on mobile, square on desktop */}
         <div className="overflow-hidden border border-cyan-800/40 bg-cyan-950/50 w-full lg:relative lg:aspect-square lg:max-h-[calc(100dvh-430px)]">
           <img
+            data-testid="hero-image"
             src={heroImage}
             alt={title || 'AI/works component'}
             className="w-full h-auto block object-cover lg:absolute lg:inset-0 lg:h-full"

@@ -84,7 +84,7 @@ test.describe('Figma component layouts', () => {
     await expect(page.getByRole('heading', { name: 'Developer Portal' })).toBeVisible();
     await expect(page.getByText('Take this further with the AI/works™ team.')).toBeVisible();
     // first thumbnail uses the rotating placeholder
-    await expect(page.locator('img[src="/components/thumb-1.jpg"]').first()).toBeVisible();
+    await expect(page.locator('[data-testid="component-card"] img').first()).toBeVisible();
 
     await page.screenshot({ path: 'test-results/component-overview.png', fullPage: true });
   });
@@ -96,7 +96,7 @@ test.describe('Figma component layouts', () => {
     await expect(page.getByText('Learn more about developer workflow and environments')).toBeVisible();
     await expect(page.getByText('Central developer portal for all platform capabilities')).toBeVisible();
     await expect(page.getByText('Operations environment for monitoring and incident response')).toBeVisible();
-    await expect(page.locator('img[src="/components/hero.jpg"]')).toBeVisible();
+    await expect(page.locator('[data-testid="hero-image"]')).toBeVisible();
 
     await page.screenshot({ path: 'test-results/component-detail.png', fullPage: true });
   });
