@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { assetPath } from '@/lib/utils';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
@@ -60,6 +61,12 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
     const timer = setTimeout(() => setCtaVisible(true), delay);
     return () => clearTimeout(timer);
   }, [sessionStartTime]);
+
+  useEffect(() => {
+    if (contactOpen) document.body.style.overflow = 'hidden';
+    else document.body.style.overflow = '';
+    return () => { document.body.style.overflow = ''; };
+  }, [contactOpen]);
 
   return (
     <footer className="relative z-10 px-[var(--grid-margin)] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
@@ -128,7 +135,7 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
           </div>
         </div>
       )}
-      {contactOpen && (
+      {contactOpen && createPortal(
         <div
           className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm"
           onClick={() => setContactOpen(false)}
@@ -140,7 +147,7 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
             className={`absolute inset-y-0 left-0 flex items-center justify-center p-4 ${isChatPanelOpen ? 'right-[var(--glass-chat-width)]' : 'right-0'}`}
           >
           <div
-            className="relative w-full max-w-[640px] max-h-[85vh] overflow-y-auto rounded-xl bg-[#0c2127] px-10 py-11 shadow-2xl"
+            className="relative w-full max-w-[640px] max-h-[85vh] overflow-y-auto rounded-xl bg-[#0c2127] px-6 py-8 sm:px-10 sm:py-11 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -154,7 +161,8 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
             <MarketoContactForm />
           </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </footer>
   );

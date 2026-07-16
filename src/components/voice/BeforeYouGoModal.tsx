@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { MarketoContactForm } from './MarketoContactForm';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
@@ -26,6 +27,12 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
+  useEffect(() => {
+    if (open) document.body.style.overflow = 'hidden';
+    else document.body.style.overflow = '';
+    return () => { document.body.style.overflow = ''; };
+  }, [open]);
+
   // Always start on the prompt view when the modal is (re)opened.
   useEffect(() => {
     if (!open) setShowContactForm(false);
@@ -33,7 +40,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm"
       onClick={onClose}
@@ -47,7 +54,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
         className={`absolute inset-y-0 left-0 flex items-center justify-center p-4 ${isChatPanelOpen ? 'right-[var(--glass-chat-width)]' : 'right-0'}`}
       >
       <div
-        className={`relative w-full px-10 py-11 shadow-2xl ${
+        className={`relative w-full px-6 py-8 sm:px-10 sm:py-11 shadow-2xl ${
           showContactForm
             ? 'max-w-[640px] max-h-[85vh] overflow-y-auto bg-[#0c2127]'
             : 'max-w-[564px] bg-white'
@@ -124,6 +131,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
         )}
       </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
