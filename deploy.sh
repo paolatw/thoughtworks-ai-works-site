@@ -37,19 +37,10 @@ done
 # Backend → GCP Cloud Run
 # ---------------------------------------------------------------------------
 if [ "$DEPLOY_BACKEND" = true ]; then
-  echo "▶ Building backend Docker image..."
+  echo "▶ Building and deploying backend..."
   gcloud builds submit backend/ \
     --config=backend/cloudbuild.yaml \
     --project="$PROJECT"
-
-  echo "▶ Deploying backend to Cloud Run..."
-  gcloud run deploy ai-works-conversation-api \
-    --image="gcr.io/${PROJECT}/ai-works-conversation-api:latest" \
-    --region="$REGION" \
-    --project="$PROJECT" \
-    --platform=managed \
-    --allow-unauthenticated \
-    --service-account="ai-works-conversation@${PROJECT}.iam.gserviceaccount.com"
 
   BACKEND_URL=$(gcloud run services describe ai-works-conversation-api \
     --region="$REGION" \
@@ -59,7 +50,7 @@ if [ "$DEPLOY_BACKEND" = true ]; then
   echo "✅ Backend deployed: $BACKEND_URL"
   echo ""
   echo "   Make sure NEXT_PUBLIC_CONVERSATION_API_URL=$BACKEND_URL"
-  echo "   is set in your Mobeus build config before deploying the frontend."
+  echo "   and NEXT_PUBLIC_CONVERSATION_API_KEY are set in your Mobeus build config."
   echo ""
 fi
 

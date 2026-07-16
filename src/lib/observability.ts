@@ -15,7 +15,7 @@ declare global {
 }
 
 if (typeof window !== 'undefined') {
-  window.observability = false;
+  window.observability = true;
 }
 
 function isEnabled(): boolean {

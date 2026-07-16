@@ -589,9 +589,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
     // Fire-and-forget: save anonymous session data before tearing down state
     const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
+    const apiKey = process.env.NEXT_PUBLIC_CONVERSATION_API_KEY;
+    console.log('apikey', apiKey, 'apiUrl', apiUrl, 'conversationId', conversationId);
     if (apiUrl && conversationId) {
       const payload = buildConversationPayload(conversationId, sessionStartTime, transcripts);
-      fetch(`${apiUrl}/conversations`, {
+      const conversationsUrl = apiKey ? `${apiUrl}/conversations?key=${apiKey}` : `${apiUrl}/conversations`;
+      fetch(conversationsUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -1596,9 +1599,11 @@ function registerUnloadGuard(get: () => VoiceSessionState) {
     if (!apiUrl || !conversationId || sessionState !== 'connected') return;
 
     const payload = buildConversationPayload(conversationId, sessionStartTime, transcripts);
+    const apiKey = process.env.NEXT_PUBLIC_CONVERSATION_API_KEY;
+    const conversationsUrl = apiKey ? `${apiUrl}/conversations?key=${apiKey}` : `${apiUrl}/conversations`;
     // text/plain avoids a CORS preflight — critical for reliable delivery during
     // page unload where the browser cancels OPTIONS before it completes.
-    navigator.sendBeacon(`${apiUrl}/conversations`, new Blob([JSON.stringify(payload)], { type: 'text/plain' }));
+    navigator.sendBeacon(conversationsUrl, new Blob([JSON.stringify(payload)], { type: 'text/plain' }));
   };
   window.addEventListener('pagehide', _pagehideHandler);
 }

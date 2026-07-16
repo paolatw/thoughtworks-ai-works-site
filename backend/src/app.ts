@@ -5,7 +5,23 @@ import { getDb } from './firestore';
 
 const app = express();
 
-app.use(cors());
+const DEFAULT_ORIGINS = [
+  'https://thoughtworks.com',
+  'https://cdnstage.thoughtworks.com',
+  'https://8us57fgq.sites.mobeus.ai',
+  'https://4uffedvx.sites.mobeus.ai',
+  'http://localhost:3000',
+];
+const allowedOrigins = process.env.CORS_ORIGINS
+  ? process.env.CORS_ORIGINS.split(',').map(s => s.trim()).filter(Boolean)
+  : DEFAULT_ORIGINS;
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) callback(null, true);
+    else callback(new Error('Not allowed by CORS'));
+  },
+}));
 app.use(express.json());
 // Accept text/plain so sendBeacon (used on page unload) avoids CORS preflight
 app.use(express.text({ type: 'text/plain' }));
@@ -15,6 +31,12 @@ app.get('/health', (_req: Request, res: Response) => {
 });
 
 app.post('/conversations', async (req: Request, res: Response) => {
+  const expectedKey = process.env.CONVERSATION_API_KEY;
+  if (expectedKey && req.query.key !== expectedKey) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+
   let body = req.body;
   if (typeof body === 'string') {
     try { body = JSON.parse(body); } catch {
