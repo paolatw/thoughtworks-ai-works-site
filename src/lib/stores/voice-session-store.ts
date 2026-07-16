@@ -180,6 +180,8 @@ interface VoiceSessionState {
 }
 
 
+console.log('[env] NEXT_PUBLIC_CONVERSATION_API_KEY:', process.env.NEXT_PUBLIC_CONVERSATION_API_KEY);
+
 const AGENT_STATE_ATTRIBUTE = 'lk.agent.state';
 
 // RPC calls that wait on the agent's LLM to generate a reply can take much
