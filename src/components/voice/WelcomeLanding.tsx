@@ -69,9 +69,9 @@ export function WelcomeLanding() {
       event: "page view",
       page: {
         pageInfo: {
-          pageName: 'en',
+          pageName: 'en-global|ai|works|ai-expert',
           country: 'global',
-          language: 'en-global|ai|works|ai-expert',
+          language: 'en',
           server: 'www.thoughtworks.com',
           url: 'https://www.thoughtworks.com/ai/works/ai-expert',
         },
