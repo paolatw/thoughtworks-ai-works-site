@@ -32,6 +32,68 @@ On disconnect (or page close via `sendBeacon`), the frontend POSTs the session t
 
 ---
 
+## Architecture
+
+```
+  ┌──────────────────────────────────────────────────────────────────────┐
+  │                    Mobeus Platform  (app.mobeus.ai)                   │
+  │                                                                        │
+  │   ┌──────────────┐  ┌────────────────┐  ┌────────────────────────┐   │
+  │   │  GPT-4o      │  │  ElevenLabs    │  │  Deepgram  (STT)       │   │
+  │   │  (LLM)       │  │  (TTS voice)   │  └────────────────────────┘   │
+  │   └──────────────┘  └────────────────┘                               │
+  │                                                                        │
+  │   ShowLLM agent  ·  SpeakLLM agent  ·  Avatar Worker (LiveAvatar)     │
+  │   Knowledge Base  (ai-works-knowledge-base)                            │
+  │                                                                        │
+  │   tele.yaml  ◄─────── Git push (config auto-registered on deploy)     │
+  │   System prompts ◄──── fetched from Frontend static files at runtime  │
+  └───────────────────────────────┬────────────────────────────────────────┘
+                                  │  LiveKit  WebRTC
+                                  │
+                                  │  ①  Session activate  (HTTP POST)
+                                  │  ②  Avatar video stream       ──────►
+                                  │  ③  Mic audio                 ◄──────
+                                  │  ④  DSL scene  (data channel) ──────►
+                                  │  ⑤  RPC calls  (setScene, navigate,
+                                  │                 callSiteFunction)  ──►
+                                  │
+  ┌───────────────────────────────▼────────────────────────────────────────┐
+  │                   Frontend  (Cloud Run / nginx)                         │
+  │                   Next.js · Static Export                               │
+  │                                                                         │
+  │   VoiceSessionProvider  ──►  voice-session-store  (Zustand)             │
+  │   SceneManager  ──►  parseDSL  ──►  ComponentsOverviewLayout            │
+  │                                └──►  ComponentDetailLayout              │
+  │   WelcomeLanding · ControlBar · ChatPanel · BackgroundLayer             │
+  └───────────────────────────────┬────────────────────────────────────────┘
+                                  │  POST /conversations
+                                  │  (on disconnect or page close via sendBeacon)
+  ┌───────────────────────────────▼────────────────────────────────────────┐
+  │                   Backend  (Cloud Run)                                  │
+  │                   Node.js / Express  ·  POST /conversations             │
+  └───────────────────────────────┬────────────────────────────────────────┘
+                                  │  Firestore SDK
+  ┌───────────────────────────────▼────────────────────────────────────────┐
+  │                   Firestore  (GCP)                                      │
+  │                   conversations collection  ·  6-month TTL per document │
+  └────────────────────────────────────────────────────────────────────────┘
+```
+
+**Data flow summary:**
+
+| # | From | To | What |
+|---|---|---|---|
+| ① | Frontend | Mobeus | HTTP POST to activate session and dispatch agent |
+| ② | Mobeus | Frontend | Avatar video stream over LiveKit WebRTC |
+| ③ | Frontend | Mobeus | Microphone audio over LiveKit WebRTC |
+| ④ | Mobeus | Frontend | DSL-encoded scene cards over LiveKit data channel (`ui-engine:scene`) |
+| ⑤ | Mobeus | Frontend | RPC calls to control UI (`setScene`, `navigate`, `callSiteFunction`) |
+| ⑥ | Frontend | Backend | Session transcript on disconnect (`POST /conversations`) |
+| ⑦ | Backend | Firestore | Transcript written with a 6-month TTL |
+
+---
+
 ## Project Structure
 
 ```
