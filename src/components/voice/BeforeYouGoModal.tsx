@@ -89,7 +89,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
               </p>
             </div>
 
-            <div className="flex items-center gap-[21px]">
+            <div className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:w-auto sm:gap-[21px]">
               <button
                 onClick={() => {
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
