@@ -152,8 +152,8 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   --grid-columns: 4;
   --grid-margin: 16px;
   --grid-gutter: 16px;
-  /* avatar background offset = header height, so head always clears the nav bar */
-  --avatar-bg-pos: right 64px; /* h-16 */
+  --avatar-bg-pos: right 66px;
+  --avatar-bg-size: 231% auto;
 }
 @media (min-width: 768px) {
   :root {
@@ -161,6 +161,7 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
     --grid-margin: 32px;
     --grid-gutter: 24px;
     --avatar-bg-pos: right 20px; /* h-20 */
+    --avatar-bg-size: cover;
   }
 }
 @media (min-width: 1024px) {
@@ -383,10 +384,19 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   isolation: isolate;
   background-color: #003d4f;
   background-image: var(--welcome-bg-image);
-  background-size: cover;
+  background-size: var(--avatar-bg-size);
   background-position: var(--avatar-bg-pos);
   background-repeat: no-repeat;
 }
+
+.avatar-video-container {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.avatar-video { object-position: right top; }
 
 /* ── Connecting Pulse (ripple effect while connecting) ── */
 @keyframes connecting-pulse {

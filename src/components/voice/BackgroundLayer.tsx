@@ -40,7 +40,7 @@ export function BackgroundLayer() {
           backgroundImage: `url(${bgImage})`,
           backgroundPosition: 'var(--avatar-bg-pos)',
           backgroundRepeat: 'no-repeat',
-          backgroundSize: 'cover',
+          backgroundSize: 'var(--avatar-bg-size)',
           minWidth: '100vw',
           minHeight: '100vh',
           opacity: showAvatarVideo ? 0 : isConnected ? 1 : 0.8,
@@ -51,26 +51,19 @@ export function BackgroundLayer() {
 
       {/* Avatar video — full viewport, visible through scene gradient AND chat panel */}
       {showAvatarVideo && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: -1,
-            pointerEvents: 'none',
-          }}
-        >
+        <div className="avatar-video-container">
           <video
             ref={videoRef}
             autoPlay
             playsInline
             muted
+            className="avatar-video"
             onPlaying={() => setAvatarVideoReady(true)}
             onLoadedData={() => setAvatarVideoReady(true)}
             style={{
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              objectPosition: 'right top',
               filter: `brightness(var(--theme-video-brightness)) saturate(var(--theme-video-saturate))`,
             }}
           />
@@ -89,7 +82,7 @@ export function BackgroundLayer() {
             backgroundImage: `url(${bgImage})`,
             backgroundPosition: 'var(--avatar-bg-pos)',
             backgroundRepeat: 'no-repeat',
-            backgroundSize: 'cover',
+            backgroundSize: 'var(--avatar-bg-size)',
             minWidth: '100vw',
             minHeight: '100vh',
             filter: `brightness(var(--theme-video-brightness)) saturate(var(--theme-video-saturate))`,
