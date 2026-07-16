@@ -154,14 +154,15 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   --grid-gutter: 16px;
   --avatar-bg-pos: right 66px;
   --avatar-bg-size: 231% auto;
+  --text-mobile-cap: calc((100% + var(--grid-gutter)) / var(--grid-columns) * 3 - var(--grid-gutter));
 }
 @media (min-width: 768px) {
   :root {
     --grid-columns: 8;
     --grid-margin: 32px;
     --grid-gutter: 24px;
-    --avatar-bg-pos: right 20px; /* h-20 */
-    --avatar-bg-size: cover;
+    --avatar-bg-pos: right 80px; /* h-20 = 80px header on tablet */
+    --text-mobile-cap: calc((100% + var(--grid-gutter)) / var(--grid-columns) * 4 - var(--grid-gutter));
   }
 }
 @media (min-width: 1024px) {
@@ -169,6 +170,9 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
     --grid-columns: 12;
     --grid-margin: 60px;
     --grid-gutter: 24px;
+    --avatar-bg-pos: right 20px;
+    --avatar-bg-size: cover;
+    --text-mobile-cap: 9999px;
   }
 }
 @media (min-width: 1800px) {
@@ -377,6 +381,13 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
 }
 .tw-cta-button:active {
   background: #953344;
+}
+
+/* ── Welcome cards row — match text column cap on mobile/tablet ── */
+@media (max-width: 1023px) {
+  .welcome-cards-row {
+    max-width: var(--text-mobile-cap);
+  }
 }
 
 /* ── Welcome Landing — covers BackgroundLayer ── */

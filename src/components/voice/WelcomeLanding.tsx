@@ -155,7 +155,8 @@ export function WelcomeLanding() {
             )}
 
           <main className="flex flex-col justify-start min-w-0 w-full lg:max-w-[1000px]">
-              <h1 className="font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] w-full break-words [overflow-wrap:anywhere]">
+              <h1 className="font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] w-full break-words [overflow-wrap:anywhere]"
+                style={{ maxWidth: 'var(--text-mobile-cap)' }}>
                 Ask me anything about AI/works&trade;
               </h1>
 
@@ -258,7 +259,7 @@ export function WelcomeLanding() {
           className="animate-slide-in-left font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px]"
           style={{
             animationDelay: '0.15s',
-            maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 4 - var(--grid-gutter)), 100%)',
+            maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 4 - var(--grid-gutter)), var(--text-mobile-cap), 100%)',
           }}
         >
           Hello, I&rsquo;m {agentName},
@@ -270,7 +271,7 @@ export function WelcomeLanding() {
           className="animate-slide-in-left font-body text-base sm:text-lg md:text-[20px] font-normal leading-[1.6] md:leading-[32.5px] text-white mt-5 sm:mt-6 lg:mt-[44px]"
           style={{
             animationDelay: '0.3s',
-            maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 7 - var(--grid-gutter)), 100%)',
+            maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 7 - var(--grid-gutter)), var(--text-mobile-cap), 100%)',
           }}
         >
           Ask me anything about the Thoughtworks Agentic Development
@@ -310,8 +311,8 @@ export function WelcomeLanding() {
 
         {/* Microphone notice */}
         <div
-          className="animate-slide-in-left mt-6 sm:mt-8 max-w-[628px] flex items-start gap-4"
-          style={{ animationDelay: '0.6s' }}
+          className="animate-slide-in-left mt-6 sm:mt-8 flex items-start gap-4"
+          style={{ animationDelay: '0.6s', maxWidth: 'min(628px, var(--text-mobile-cap))' }}
         >
           {/* Mic icon — desktop only, top-aligned to first text line per Figma 989-4214 */}
           <div className="hidden md:block flex-shrink-0 mt-[2px]">
