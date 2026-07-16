@@ -726,6 +726,13 @@ body.tele-nav-pending .nav-skeleton-overlay {
 }
 .aiworks-mkto .mktoForm .mktoError {
   font-family: var(--font-body) !important;
+  position: static !important;
+  display: block !important;
+  width: 100% !important;
+  margin-top: 4px !important;
+}
+.aiworks-mkto .mktoForm .mktoErrorArrow {
+  display: none !important;
 }
 .aiworks-mkto .mktoForm .mktoErrorMsg {
   color: #ff9aa8 !important;
