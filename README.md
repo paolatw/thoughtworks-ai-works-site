@@ -283,12 +283,15 @@ This enables color-coded logs for all cross-boundary events: RPC calls, data cha
 
 ## Deployment
 
-The site is deployed as a Docker container to GCP Cloud Run via Cloud Build:
+### Frontend deployment
+
+The frontend is a Next.js static export served by the **Mobeus** platform. Deploying is a git push:
 
 ```bash
-# Triggered automatically by Cloud Build on push, or manually:
-gcloud builds submit --config cloudbuild.yaml
+git push origin main
 ```
+
+Mobeus watches the repo, builds the static export (`npm run build`), and serves it via their CDN. No Docker image or Cloud Run service is involved for the frontend.
 
 ### Backend deployment
 
