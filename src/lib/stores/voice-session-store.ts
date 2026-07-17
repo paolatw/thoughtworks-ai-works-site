@@ -89,6 +89,9 @@ interface VoiceSessionState {
   _preWarm: PreWarmData | null;
   _preWarmState: 'idle' | 'warming' | 'ready' | 'failed';
 
+  // Short-lived JWT issued by GET /session-token on connect; used to auth the conversation POST
+  _conversationToken: string | null;
+
   // Session timeout
   sessionStartTime: number | null;
   showTimeoutModal: boolean;
@@ -180,8 +183,6 @@ interface VoiceSessionState {
 }
 
 
-console.log('[env] NEXT_PUBLIC_CONVERSATION_API_KEY:', process.env.NEXT_PUBLIC_CONVERSATION_API_KEY);
-
 const AGENT_STATE_ATTRIBUTE = 'lk.agent.state';
 
 // RPC calls that wait on the agent's LLM to generate a reply can take much
@@ -201,6 +202,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   error: null,
   _preWarm: null,
   _preWarmState: 'idle',
+  _conversationToken: null,
   agentName: null,
   currentAgentName: null,
   agentState: 'initializing',
@@ -447,10 +449,11 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         registerRpcHandlers(room, set, get);
 
         const now = Date.now();
+        const conversationId = crypto.randomUUID();
         set({
           room,
           sessionId,
-          conversationId: crypto.randomUUID(),
+          conversationId,
           sessionState: 'connected',
           _preWarm: null,
           _preWarmState: 'idle',
@@ -458,6 +461,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         });
         applyAudioRouting(get);
         logLifecycle('session connected', { sessionId, path: 'fast' });
+
+        const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
+        if (apiUrl) {
+          fetch(`${apiUrl}/session-token?sessionId=${conversationId}`)
+            .then(r => r.json())
+            .then(({ token }) => set({ _conversationToken: token }))
+            .catch(() => {});
+        }
 
         // Start timeout check interval
         startTimeoutCheck(set, get);
@@ -553,15 +564,24 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       registerRpcHandlers(room, set, get);
 
       const now = Date.now();
+      const conversationId = crypto.randomUUID();
       set({
         room,
         sessionId: sessionData.sessionId,
-        conversationId: crypto.randomUUID(),
+        conversationId,
         sessionState: 'connected',
         sessionStartTime: now,
       });
       applyAudioRouting(get);
       logLifecycle('session connected', { sessionId: sessionData.sessionId, path: 'slow' });
+
+      const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
+      if (apiUrl) {
+        fetch(`${apiUrl}/session-token?sessionId=${conversationId}`)
+          .then(r => r.json())
+          .then(({ token }) => set({ _conversationToken: token }))
+          .catch(() => {});
+      }
 
       // Start timeout check interval
       startTimeoutCheck(set, get);
@@ -581,7 +601,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   // Disconnect from session
   disconnect: async () => {
-    const { room, avatarAudioElement, agentAudioElement, _preWarm, _timeoutCheckInterval, transcripts, sessionStartTime, conversationId } = get();
+    const { room, avatarAudioElement, agentAudioElement, _preWarm, _timeoutCheckInterval, transcripts, sessionStartTime, conversationId, _conversationToken } = get();
 
     if (!room) return;
 
@@ -591,14 +611,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
     // Fire-and-forget: save anonymous session data before tearing down state
     const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
-    const apiKey = process.env.NEXT_PUBLIC_CONVERSATION_API_KEY;
-    console.log('apikey', apiKey, 'apiUrl', apiUrl, 'conversationId', conversationId);
-    if (apiUrl && conversationId) {
+    if (apiUrl && conversationId && _conversationToken) {
       const payload = buildConversationPayload(conversationId, sessionStartTime, transcripts);
-      const conversationsUrl = apiKey ? `${apiUrl}/conversations?key=${apiKey}` : `${apiUrl}/conversations`;
-      fetch(conversationsUrl, {
+      fetch(`${apiUrl}/conversations`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${_conversationToken}`,
+        },
         body: JSON.stringify(payload),
       }).catch(() => {/* analytics failure must never surface to the user */});
     }
@@ -633,6 +653,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         room: null,
         sessionId: null,
         conversationId: null,
+        _conversationToken: null,
         sessionState: 'idle',
         agentState: 'initializing',
         agentParticipant: null,
@@ -1596,16 +1617,20 @@ let _pagehideHandler: (() => void) | null = null;
 function registerUnloadGuard(get: () => VoiceSessionState) {
   removeUnloadGuard();
   _pagehideHandler = () => {
-    const { conversationId, transcripts, sessionStartTime, sessionState } = get();
+    const { conversationId, transcripts, sessionStartTime, sessionState, _conversationToken } = get();
     const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
-    if (!apiUrl || !conversationId || sessionState !== 'connected') return;
+    if (!apiUrl || !conversationId || !_conversationToken || sessionState !== 'connected') return;
 
     const payload = buildConversationPayload(conversationId, sessionStartTime, transcripts);
-    const apiKey = process.env.NEXT_PUBLIC_CONVERSATION_API_KEY;
-    const conversationsUrl = apiKey ? `${apiUrl}/conversations?key=${apiKey}` : `${apiUrl}/conversations`;
-    // text/plain avoids a CORS preflight — critical for reliable delivery during
-    // page unload where the browser cancels OPTIONS before it completes.
-    navigator.sendBeacon(conversationsUrl, new Blob([JSON.stringify(payload)], { type: 'text/plain' }));
+    fetch(`${apiUrl}/conversations`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${_conversationToken}`,
+      },
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).catch(() => {});
   };
   window.addEventListener('pagehide', _pagehideHandler);
 }

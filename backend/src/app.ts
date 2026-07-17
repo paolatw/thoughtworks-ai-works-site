@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
+import { SignJWT, jwtVerify } from 'jose';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getDb } from './firestore';
 
@@ -23,16 +24,31 @@ app.use(cors({
   },
 }));
 app.use(express.json());
-// Accept text/plain so sendBeacon (used on page unload) avoids CORS preflight
 app.use(express.text({ type: 'text/plain' }));
+
+const getJwtSecret = () => new TextEncoder().encode(process.env.SESSION_TOKEN_SECRET ?? 'dev-secret');
 
 app.get('/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok' });
 });
 
+app.get('/session-token', async (req: Request, res: Response) => {
+  const { sessionId } = req.query;
+  if (!sessionId || typeof sessionId !== 'string') {
+    res.status(400).json({ error: 'sessionId is required' });
+    return;
+  }
+  const token = await new SignJWT({ sessionId })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setExpirationTime('12m')
+    .setIssuedAt()
+    .sign(getJwtSecret());
+  res.json({ token });
+});
+
 app.post('/conversations', async (req: Request, res: Response) => {
-  const expectedKey = process.env.CONVERSATION_API_KEY;
-  if (expectedKey && req.query.key !== expectedKey) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader?.startsWith('Bearer ')) {
     res.status(401).json({ error: 'Unauthorized' });
     return;
   }
@@ -52,6 +68,17 @@ app.post('/conversations', async (req: Request, res: Response) => {
   }
   if (typeof turnCount !== 'number' || !Number.isInteger(turnCount) || turnCount < 0) {
     res.status(400).json({ error: 'turnCount must be a non-negative integer' });
+    return;
+  }
+
+  try {
+    const { payload } = await jwtVerify(authHeader.slice(7), getJwtSecret());
+    if (payload.sessionId !== sessionId) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+  } catch {
+    res.status(401).json({ error: 'Unauthorized' });
     return;
   }
 
