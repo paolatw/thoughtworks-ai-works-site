@@ -4,6 +4,9 @@ import path from 'path';
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_CONVERSATION_API_URL: 'https://ai-works-conversation-api-6fz33jsmwa-uc.a.run.app',
+  },
   output: 'export',
   eslint: { ignoreDuringBuilds: true },
   skipTrailingSlashRedirect: true,
