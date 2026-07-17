@@ -43,22 +43,27 @@ export default function RootLayout({
       <head>
         {/*
           OneTrust cookie consent banner (CMP).
-          Loaded as early as possible (beforeInteractive) so OneTrust can govern
-          and block any downstream analytics/marketing scripts until the user
-          consents. The banner UI, cookie categories, "Accept/Reject/Manage"
-          buttons, and geolocation rules are all rendered/controlled by OneTrust —
-          there is intentionally no custom banner component. Config lives in the
-          OneTrust admin console, keyed to the data-domain-script UUID below.
+          The UUID for data-domain-script differs between preprod and prod (OneTrust
+          uses a -test suffix for staging). We can't use build-time env vars because
+          Mobeus builds the static export directly from the repo without accepting
+          custom build args, so we detect the hostname at runtime instead.
+          The banner UI, cookie categories, and geolocation rules live in the
+          OneTrust admin console — there is no custom banner component here.
         */}
-        <Script
-          src="https://cdn.cookielaw.org/scripttemplates/otSDKStub.js"
-          strategy="beforeInteractive"
-          crossOrigin="anonymous"
-          data-document-language="true"
-          type="text/javascript"
-          charSet="UTF-8"
-          data-domain-script="0672e960-ebfc-4d35-9282-95d501a3a4c1"
-        />
+        <script dangerouslySetInnerHTML={{ __html: `(function(){
+  var h = window.location.hostname;
+  var uuid = (h === '8us57fgq.sites.mobeus.ai' || h === 'cdnstage.thoughtworks.com' || h === 'localhost')
+    ? '0672e960-ebfc-4d35-9282-95d501a3a4c1-test'
+    : '0672e960-ebfc-4d35-9282-95d501a3a4c1';
+  var s = document.createElement('script');
+  s.src = 'https://cdn.cookielaw.org/scripttemplates/otSDKStub.js';
+  s.setAttribute('data-domain-script', uuid);
+  s.setAttribute('data-document-language', 'true');
+  s.setAttribute('type', 'text/javascript');
+  s.setAttribute('charset', 'UTF-8');
+  s.setAttribute('crossorigin', 'anonymous');
+  document.head.appendChild(s);
+})();` }} />
 
         {/* Initialize adobeDataLayer before the Adobe Analytics script loads so
             any events pushed during React hydration are queued and picked up
