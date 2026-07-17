@@ -69,11 +69,11 @@ export function WelcomeLanding() {
       event: "page view",
       page: {
         pageInfo: {
-          pageName: 'en-global|ai|works|ai-expert',
+          pageName: 'en-global|ai|works|assistant',
           country: 'global',
           language: 'en',
           server: 'www.thoughtworks.com',
-          url: 'https://www.thoughtworks.com/ai/works/ai-expert',
+          url: 'https://www.thoughtworks.com/ai/works/assistant',
         },
         category: {
           pageTemplateType: 'AI expert page',
@@ -81,7 +81,7 @@ export function WelcomeLanding() {
           subServiceLine: '',
           sitesection1: 'ai',
           sitesection2: 'works',
-          sitesection3: 'ai-expert',
+          sitesection3: 'assistant',
         },
       },
     });
