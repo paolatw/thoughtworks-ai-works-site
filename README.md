@@ -28,7 +28,7 @@ The AI agent generates pipe-delimited text wrapped in `===CARDS=== … ===END===
 The prompt files in `public/prompts/` are the primary content lever — editing them changes what the agent says and renders without any code changes.
 
 ### 3. Conversation Persistence (Backend)
-On disconnect (or page close via `sendBeacon`), the frontend POSTs the session transcript to a Cloud Run service (`/backend`) which writes it to Firestore with a 6-month TTL.
+On connect, the frontend exchanges the session ID for a short-lived signed JWT (`GET /session-token`, 12-minute expiry). On disconnect — or page close via `fetch` with `keepalive: true` — it POSTs the session transcript to `POST /conversations` using that token as a `Bearer` header. The signing secret (`SESSION_TOKEN_SECRET`) lives only in GCP Secret Manager and is never embedded in the client bundle.
 
 ---
 
@@ -67,11 +67,12 @@ On disconnect (or page close via `sendBeacon`), the frontend POSTs the session t
   │                                └──►  ComponentDetailLayout              │
   │   WelcomeLanding · ControlBar · ChatPanel · BackgroundLayer             │
   └───────────────────────────────┬────────────────────────────────────────┘
-                                  │  POST /conversations
-                                  │  (on disconnect or page close via sendBeacon)
+                                  │  GET  /session-token  (on connect → short-lived JWT)
+                                  │  POST /conversations  (on disconnect, Authorization: Bearer <jwt>)
   ┌───────────────────────────────▼────────────────────────────────────────┐
   │                   Backend  (Cloud Run)                                  │
-  │                   Node.js / Express  ·  POST /conversations             │
+  │                   Node.js / Express                                     │
+  │                   GET /session-token  ·  POST /conversations            │
   └───────────────────────────────┬────────────────────────────────────────┘
                                   │  Firestore SDK
   ┌───────────────────────────────▼────────────────────────────────────────┐
@@ -89,8 +90,9 @@ On disconnect (or page close via `sendBeacon`), the frontend POSTs the session t
 | ③ | Frontend | Mobeus | Microphone audio over LiveKit WebRTC |
 | ④ | Mobeus | Frontend | DSL-encoded scene cards over LiveKit data channel (`ui-engine:scene`) |
 | ⑤ | Mobeus | Frontend | RPC calls to control UI (`setScene`, `navigate`, `callSiteFunction`) |
-| ⑥ | Frontend | Backend | Session transcript on disconnect (`POST /conversations`) |
-| ⑦ | Backend | Firestore | Transcript written with a 6-month TTL |
+| ⑥ | Frontend | Backend | `GET /session-token` on connect — returns a short-lived JWT (12 min) tied to the session ID |
+| ⑦ | Frontend | Backend | `POST /conversations` on disconnect — session transcript, authenticated via `Authorization: Bearer <jwt>` |
+| ⑧ | Backend | Firestore | Transcript written with a 6-month TTL |
 
 ---
 
@@ -149,7 +151,7 @@ thoughtworks-ai-works-site/
 │
 ├── backend/                            # Standalone Node/Express conversation persistence service
 │   └── src/
-│       ├── app.ts                      # POST /conversations endpoint
+│       ├── app.ts                      # GET /session-token · POST /conversations — JWT-authenticated conversation persistence
 │       └── firestore.ts               # Firestore client
 │
 ├── e2e/                                # Playwright end-to-end tests
@@ -201,11 +203,17 @@ cp env.template .env.local
 |---|---|---|
 | `NEXT_PUBLIC_WIDGET_HOST` | Yes | Mobeus platform host (`https://app.mobeus.ai`) |
 | `NEXT_PUBLIC_WIDGET_API_KEY` | Yes | Mobeus API key — baked into the static build |
-| `NEXT_PUBLIC_CONVERSATION_API_URL` | Yes | Backend Cloud Run URL for conversation persistence |
+| `NEXT_PUBLIC_CONVERSATION_API_URL` | Local only | Backend Cloud Run URL. Hardcoded in `next.config.ts` for Mobeus/preprod builds; override via `.env.local` for local dev |
 | `NEXT_PUBLIC_ONETRUST_DOMAIN_SCRIPT` | Yes | OneTrust cookie banner UUID |
 | `NEXT_PUBLIC_BASE_PATH` | No | Base path prefix for sub-directory deployments |
 
 All `NEXT_PUBLIC_*` variables are embedded at build time and cannot be changed at runtime.
+
+**Backend-only environment variables** (set in GCP Secret Manager, never in the frontend):
+
+| Variable | Description |
+|---|---|
+| `SESSION_TOKEN_SECRET` | HMAC-SHA256 signing key for session JWTs. Stored as `session-token-secret` in GCP Secret Manager and injected into Cloud Run at deploy time via `--update-secrets`. |
 
 ---
 
@@ -282,6 +290,25 @@ The site is deployed as a Docker container to GCP Cloud Run via Cloud Build:
 gcloud builds submit --config cloudbuild.yaml
 ```
 
-The backend conversation service has its own `backend/cloudbuild.yaml` and is deployed independently.
+### Backend deployment
+
+Cloud Build (`backend/cloudbuild.yaml`) only builds and pushes the Docker image. The Cloud Run deploy is a separate manual step requiring `roles/run.developer` on the GCP project (paola, pia, ahmet, diana):
+
+```bash
+# 1. Build and push image
+gcloud builds submit backend/ --config=backend/cloudbuild.yaml --project=<PROJECT_ID>
+
+# 2. Deploy to Cloud Run
+gcloud run deploy ai-works-conversation-api \
+  --image=gcr.io/<PROJECT_ID>/ai-works-conversation-api:latest \
+  --region=us-central1 \
+  --platform=managed \
+  --allow-unauthenticated \
+  --service-account=ai-works-conversation@<PROJECT_ID>.iam.gserviceaccount.com \
+  --update-secrets=SESSION_TOKEN_SECRET=session-token-secret:latest \
+  --project=<PROJECT_ID>
+```
+
+`SESSION_TOKEN_SECRET` is read from GCP Secret Manager at deploy time — it is never passed as a plain value.
 
 The Mobeus platform watches `tele.yaml` on every Git push and auto-registers any changes to the agent configuration, site functions, and component registry.
