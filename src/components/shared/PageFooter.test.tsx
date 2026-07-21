@@ -12,7 +12,7 @@ vi.mock('@/lib/utils', () => ({
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { PageFooter } from './PageFooter';
 
-const DELAY_MS = Math.PI * 10 * 1000; // ~31 415 ms
+const DELAY_MS = 2 * 60 * 1000; // 120 000 ms
 
 function mockStore(sessionStartTime: number | null, isChatPanelOpen = false) {
   vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
