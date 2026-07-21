@@ -27,7 +27,7 @@ export function SessionTimeoutModal() {
               Your session has ended
             </h2>
             <p className="font-body text-[16px] font-normal leading-6 tracking-[0.176px]">
-              Your 10-minute session has expired. Start a new one to keep exploring AI/works&trade; with Catherine.
+              Your session has expired. Start a new one to keep exploring AI/works&trade; with Catherine.
             </p>
           </div>
 

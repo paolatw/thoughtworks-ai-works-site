@@ -390,6 +390,12 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   }
 }
 
+@media (min-width: 1554px) {
+  .welcome-cards-row {
+    max-width: 970px;
+  }
+}
+
 /* ── Welcome Landing — covers BackgroundLayer ── */
 .welcome-landing {
   isolation: isolate;
