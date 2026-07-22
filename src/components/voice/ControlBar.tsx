@@ -187,7 +187,7 @@ export function ControlBar() {
               {/* Volume toggle */}
               <button
                 onClick={handleToggleVolume}
-                className="w-6 h-6 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520]"
+                className={`w-6 h-6 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isVolumeMuted ? 'bg-[#001520]' : ''}`}
                 title={isVolumeMuted ? 'Unmute volume' : 'Mute volume'}
               >
                 {isVolumeMuted ? <IconSoundOff /> : <IconSoundOn />}
@@ -196,7 +196,7 @@ export function ControlBar() {
               {/* Mic toggle */}
               <button
                 onClick={handleToggleMute}
-                className="w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520]"
+                className={`w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isMuted ? 'bg-[#001520]' : ''}`}
                 title={isMuted ? 'Unmute mic' : 'Mute mic'}
               >
                 {isMuted ? <IconMicOff /> : <IconMicOn />}
@@ -205,7 +205,7 @@ export function ControlBar() {
               {/* Chat / waveform toggle */}
               <button
                 onClick={handleToggleChat}
-                className={`w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-opacity hover:bg-[#001520] ${isChatPanelOpen ? 'opacity-40' : ''}`}
+                className={`w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isChatPanelOpen ? 'bg-[#001520]' : ''}`}
                 title={isChatPanelOpen ? 'Close chat' : 'Open chat'}
               >
                 <IconChat />

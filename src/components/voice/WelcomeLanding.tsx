@@ -53,12 +53,19 @@ export function WelcomeLanding() {
   const hasScene = sceneActive || !!currentScene;
 
   const [page, setPage] = useState(0);
+  const [wideDesktop, setWideDesktop] = useState(false);
+
+  useEffect(() => {
+    const mql = window.matchMedia('(min-width: 1200px)');
+    setWideDesktop(mql.matches);
+    const handler = (e: MediaQueryListEvent) => setWideDesktop(e.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
 
   const connectedCards = defaultCards;
 
-  // Always show 3 cards regardless of whether the "Explore the platform"
-  // sidebar is open.
-  const visibleCount = 3;
+  const visibleCount = wideDesktop ? 3 : 2;
   const maxPage = Math.max(0, Math.ceil(connectedCards.length / visibleCount) - 1);
   const startIdx = page * visibleCount;
   const visibleCards = connectedCards.slice(startIdx, startIdx + visibleCount);
