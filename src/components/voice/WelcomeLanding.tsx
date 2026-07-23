@@ -66,8 +66,10 @@ export function WelcomeLanding() {
   const connectedCards = defaultCards;
 
   const visibleCount = wideDesktop ? 3 : 2;
-  const maxPage = Math.max(0, Math.ceil(connectedCards.length / visibleCount) - 1);
-  const startIdx = page * visibleCount;
+  // Always advance 1 card at a time — every breakpoint uses a peek carousel
+  // so the partially-visible card slides into the full position on each tap.
+  const maxPage = Math.max(0, connectedCards.length - visibleCount);
+  const startIdx = page;
   const visibleCards = connectedCards.slice(startIdx, startIdx + visibleCount);
 
   useEffect(() => {
@@ -179,7 +181,7 @@ export function WelcomeLanding() {
                     : undefined
                 }
               >
-                <div className="flex justify-start items-center gap-[var(--grid-gutter)] overflow-hidden">
+                <div className="flex justify-start items-center gap-[var(--grid-gutter)]">
                   {visibleCards.map((card, idx) => (
                     <button
                       key={`${page}-${idx}`}

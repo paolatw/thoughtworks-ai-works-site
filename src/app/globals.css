@@ -207,10 +207,19 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 4);
 }
 
-/* ── WelcomeLanding cards: narrower at 768–1023px (2 col tracks ≈ 244px @ 1016) ── */
+/* ── WelcomeLanding cards: 4 col tracks at 768–1023px ── */
+/* At 780px: card≈346px + 24px gap = 370px in a 414px row → ~44px peek */
 @media (min-width: 768px) and (max-width: 1023px) {
   .welcome-card {
-    width: calc((100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 2);
+    width: calc((100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 4 - var(--grid-gutter));
+  }
+}
+
+/* ── WelcomeLanding cards: fill 2-card width at 1024–1199px ── */
+/* Cards dynamically fill the non-chat area so both are always fully visible */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .welcome-card {
+    width: calc((100vw - var(--glass-chat-width) - var(--grid-margin) - 2 * var(--grid-gutter)) / 2);
   }
 }
 
@@ -383,10 +392,21 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   background: #953344;
 }
 
-/* ── Welcome cards row — match text column cap on mobile/tablet ── */
-@media (max-width: 1023px) {
+/* ── Welcome cards row max-width rules ── */
+/* Mobile: cap to 3-of-4 col tracks so the row doesn't span the full viewport */
+@media (max-width: 767px) {
   .welcome-cards-row {
     max-width: var(--text-mobile-cap);
+  }
+}
+
+/* Tablet + desktop: always reserve space for the chat panel on the right.
+   The tablet-specific rule (min-width:768px and max-width:1023px) above sets
+   the same formula and overrides this where needed.
+   At 780px row ≈ 414px; at 1205px row ≈ 715px. */
+@media (min-width: 1024px) {
+  .welcome-cards-row {
+    max-width: calc(100vw - var(--glass-chat-width) - var(--grid-margin) - var(--grid-gutter));
   }
 }
 
