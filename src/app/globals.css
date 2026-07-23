@@ -393,12 +393,9 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
 }
 
 /* ── Welcome cards row max-width rules ── */
-/* Mobile: cap to 3-of-4 col tracks so the row doesn't span the full viewport */
-@media (max-width: 767px) {
-  .welcome-cards-row {
-    max-width: var(--text-mobile-cap);
-  }
-}
+/* Mobile (<768px): no max-width — row fills the full content area (w-full).
+   Card is 3-of-4 col tracks (~253px at 375px); the remaining ~74px lets
+   the next card peek. Removing any constraint here is intentional. */
 
 /* Tablet + desktop: always reserve space for the chat panel on the right.
    The tablet-specific rule (min-width:768px and max-width:1023px) above sets
