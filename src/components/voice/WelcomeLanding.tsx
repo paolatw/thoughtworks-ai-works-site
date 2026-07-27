@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { motion } from 'motion/react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { RiMicAiLine } from '@remixicon/react';
@@ -54,6 +55,7 @@ export function WelcomeLanding() {
 
   const [page, setPage] = useState(0);
   const [wideDesktop, setWideDesktop] = useState(false);
+  const direction = useRef(1); // 1 = forward (next), -1 = backward (prev)
 
   useEffect(() => {
     const mql = window.matchMedia('(min-width: 1200px)');
@@ -102,10 +104,12 @@ export function WelcomeLanding() {
   }, [maxPage]);
 
   const scrollPrev = useCallback(() => {
+    direction.current = -1;
     setPage((p) => (p > 0 ? p - 1 : maxPage));
   }, [maxPage]);
 
   const scrollNext = useCallback(() => {
+    direction.current = 1;
     setPage((p) => (p < maxPage ? p + 1 : 0));
   }, [maxPage]);
 
@@ -181,7 +185,13 @@ export function WelcomeLanding() {
                     : undefined
                 }
               >
-                <div className="flex justify-start items-center gap-[var(--grid-gutter)]">
+                <motion.div
+                  key={page}
+                  initial={{ x: direction.current * 40, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  className="flex justify-start items-center gap-[var(--grid-gutter)]"
+                >
                   {visibleCards.map((card, idx) => (
                     <button
                       key={`${page}-${idx}`}
@@ -210,7 +220,7 @@ export function WelcomeLanding() {
                     </button>
                   ))}
 
-                </div>
+                </motion.div>
 
 
                 {/* Navigation arrows */}
