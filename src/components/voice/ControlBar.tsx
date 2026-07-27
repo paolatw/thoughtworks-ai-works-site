@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { playUISound } from '@/utils/soundGenerator';
 import { assetPath } from '@/lib/utils';
+import { BeforeYouGoModal } from './BeforeYouGoModal';
 
 // Safety net: if the avatar stream stalls and never reports a playing frame,
 // reveal the controls anyway after this delay so the user is never permanently
@@ -104,6 +105,7 @@ export function ControlBar() {
   // Safety-net fallback: if the avatar never reports a playing frame, reveal the
   // controls anyway so the user is never permanently blocked.
   const [fallbackReady, setFallbackReady] = useState(false);
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
   useEffect(() => {
     if (!avatarPending) {
       setFallbackReady(false);
@@ -155,80 +157,89 @@ export function ControlBar() {
     if (!isVolumeMuted) playUISound('off', 'avatar');
     await disconnect();
     clearScene();
-    router.push('/');
+    setShowLeaveModal(true);
+  };
+
+  const handleLeave = () => {
+    window.location.href = 'https://www.thoughtworks.com/ai/works';
   };
 
   const zIndex = isChatPanelOpen ? 'z-[100]' : 'z-[60]';
 
-  if (isConnected) {
-    return (
-      <header
-        className={`fixed top-0 left-0 right-0 ${zIndex} h-16 md:h-20 bg-transparent border-b border-cyan-800`}
-      >
-        <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
-          <img
-            src={assetPath('/images/logos/thoughtworks.svg')}
-            alt="Thoughtworks"
-            className="h-6 sm:h-8 w-auto"
-          />
+  return (
+    <>
+      <BeforeYouGoModal
+        open={showLeaveModal}
+        onClose={() => setShowLeaveModal(false)}
+        onLeave={handleLeave}
+      />
+      {isConnected && (
+        <header
+          className={`fixed top-0 left-0 right-0 ${zIndex} h-16 md:h-20 bg-transparent border-b border-cyan-800`}
+        >
+          <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
+            <img
+              src={assetPath('/images/logos/thoughtworks.svg')}
+              alt="Thoughtworks"
+              className="h-6 sm:h-8 w-auto"
+            />
 
-          {/* Interactive controls — hidden entirely until the avatar is fully
-              loaded. Only the Thoughtworks logo shows while we wait. */}
-          {controlsReady && (
-            <div className="flex items-center gap-[8px] md:gap-[12px]">
-              {/* Mic status indicator — desktop only */}
-              <div className="hidden md:flex h-[33px] px-[17px] py-[9px] border border-white/0 backdrop-blur-[2px] items-center gap-[8px]">
-                <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isMuted ? 'bg-gray-400' : 'bg-[#f16079]'}`} />
-                <span className="font-['Inter'] text-[12px] font-normal leading-[16px] text-white whitespace-nowrap">
-                  {isMuted ? 'Mic Muted' : 'Mic Active'}
-                </span>
+            {/* Interactive controls — hidden entirely until the avatar is fully
+                loaded. Only the Thoughtworks logo shows while we wait. */}
+            {controlsReady && (
+              <div className="flex items-center gap-[8px] md:gap-[12px]">
+                {/* Mic status indicator — desktop only */}
+                <div className="hidden md:flex h-[33px] px-[17px] py-[9px] border border-white/0 backdrop-blur-[2px] items-center gap-[8px]">
+                  <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isMuted ? 'bg-gray-400' : 'bg-[#f16079]'}`} />
+                  <span className="font-['Inter'] text-[12px] font-normal leading-[16px] text-white whitespace-nowrap">
+                    {isMuted ? 'Mic Muted' : 'Mic Active'}
+                  </span>
+                </div>
+
+                {/* Volume toggle */}
+                <button
+                  onClick={handleToggleVolume}
+                  className={`w-6 h-6 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isVolumeMuted ? 'bg-[#001520]' : ''}`}
+                  title={isVolumeMuted ? 'Unmute volume' : 'Mute volume'}
+                >
+                  {isVolumeMuted ? <IconSoundOff /> : <IconSoundOn />}
+                </button>
+
+                {/* Mic toggle */}
+                <button
+                  onClick={handleToggleMute}
+                  className={`w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isMuted ? 'bg-[#001520]' : ''}`}
+                  title={isMuted ? 'Unmute mic' : 'Mute mic'}
+                >
+                  {isMuted ? <IconMicOff /> : <IconMicOn />}
+                </button>
+
+                {/* Chat / waveform toggle */}
+                <button
+                  onClick={handleToggleChat}
+                  className={`w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isChatPanelOpen ? 'bg-[#001520]' : ''}`}
+                  title={isChatPanelOpen ? 'Close chat' : 'Open chat'}
+                >
+                  <IconChat />
+                </button>
+
+                {/* End Conversation */}
+                <button
+                  onClick={handleDisconnect}
+                  className="h-6 md:h-[33px] px-[9px] md:px-[21px] py-[11px] border border-white/0 backdrop-blur-[2px] flex items-center gap-[8px] transition-opacity hover:opacity-70"
+                  title="End Conversation"
+                >
+                  <IconEnd />
+                  <span className="font-['Inter'] text-[14px] font-normal leading-[20px] text-white whitespace-nowrap">
+                    <span className="hidden md:inline">End Conversation</span>
+                    <span className="md:hidden">End</span>
+                  </span>
+                </button>
               </div>
-
-              {/* Volume toggle */}
-              <button
-                onClick={handleToggleVolume}
-                className={`w-6 h-6 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isVolumeMuted ? 'bg-[#001520]' : ''}`}
-                title={isVolumeMuted ? 'Unmute volume' : 'Mute volume'}
-              >
-                {isVolumeMuted ? <IconSoundOff /> : <IconSoundOn />}
-              </button>
-
-              {/* Mic toggle */}
-              <button
-                onClick={handleToggleMute}
-                className={`w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isMuted ? 'bg-[#001520]' : ''}`}
-                title={isMuted ? 'Unmute mic' : 'Mute mic'}
-              >
-                {isMuted ? <IconMicOff /> : <IconMicOn />}
-              </button>
-
-              {/* Chat / waveform toggle */}
-              <button
-                onClick={handleToggleChat}
-                className={`w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isChatPanelOpen ? 'bg-[#001520]' : ''}`}
-                title={isChatPanelOpen ? 'Close chat' : 'Open chat'}
-              >
-                <IconChat />
-              </button>
-
-              {/* End Conversation */}
-              <button
-                onClick={handleDisconnect}
-                className="h-6 md:h-[33px] px-[9px] md:px-[21px] py-[11px] border border-white/0 backdrop-blur-[2px] flex items-center gap-[8px] transition-opacity hover:opacity-70"
-                title="End Conversation"
-              >
-                <IconEnd />
-                <span className="font-['Inter'] text-[14px] font-normal leading-[20px] text-white whitespace-nowrap">
-                  <span className="hidden md:inline">End Conversation</span>
-                  <span className="md:hidden">End</span>
-                </span>
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
-    );
-  }
-
-  return null;
+            )}
+          </div>
+        </header>
+      )}
+    </>
+  );
 }
