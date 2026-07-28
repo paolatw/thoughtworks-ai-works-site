@@ -16,6 +16,7 @@ export function ChatPanel() {
   const transcripts = useVoiceSessionStore((s) => s.transcripts);
   const toolActivity = useVoiceSessionStore((s) => s.toolActivity);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
+  const toggleChatPanel = useVoiceSessionStore((s) => s.toggleChatPanel);
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
 
   const [textInput, setTextInput] = useState('');
@@ -98,6 +99,14 @@ export function ChatPanel() {
     agentState === 'thinking' && lastEntry?.participant !== 'agent';
 
   return (
+    <>
+    {isChatPanelOpen && (
+      <div
+        className="fixed inset-0 z-[49]"
+        onClick={toggleChatPanel}
+        aria-hidden="true"
+      />
+    )}
     <div
       ref={panelRef}
       className={`fixed telelabor-panel top-16 md:top-20 h-[calc(100dvh-4rem)] md:h-[calc(100dvh-5rem)] z-50 flex flex-col
@@ -265,5 +274,6 @@ export function ChatPanel() {
         </button>
       </div>
     </div>
+    </>
   );
 }
