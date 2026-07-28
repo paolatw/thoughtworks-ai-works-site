@@ -87,8 +87,8 @@
   --theme-chat-placeholder: rgba(255, 255, 255, 0.3);
 
   /* Video filter */
-  --theme-video-brightness: 0.72;
-  --theme-video-saturate: 0.9;
+  --theme-video-brightness: 1;
+  --theme-video-saturate: 1;
 
   /* KPI & badges */
   --theme-kpi-text: #ffffff;
