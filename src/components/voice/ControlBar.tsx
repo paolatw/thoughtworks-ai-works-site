@@ -226,7 +226,7 @@ export function ControlBar() {
                 {/* End Conversation */}
                 <button
                   onClick={handleDisconnect}
-                  className="h-6 md:h-[33px] px-[9px] md:px-[21px] py-[11px] border border-white/0 backdrop-blur-[2px] flex items-center gap-[8px] transition-opacity hover:opacity-70"
+                  className="h-6 md:h-[33px] px-[9px] md:px-[21px] py-[11px] border border-white/0 backdrop-blur-[2px] flex items-center gap-[8px] transition-colors hover:bg-[#001520]"
                   title="End Conversation"
                 >
                   <IconEnd />
