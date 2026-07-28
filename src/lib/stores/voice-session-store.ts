@@ -292,8 +292,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
       // Create room and connect (WebRTC handshake happens here)
       const room = new Room({
-        adaptiveStream: true,
-        dynacast: true,
+        adaptiveStream: false,
+        dynacast: false,
         audioCaptureDefaults: {
           autoGainControl: true,
           echoCancellation: true,
@@ -541,8 +541,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
       // Create and configure room
       const room = new Room({
-        adaptiveStream: true,
-        dynacast: true,
+        adaptiveStream: false,
+        dynacast: false,
         audioCaptureDefaults: {
           autoGainControl: true,
           echoCancellation: true,
