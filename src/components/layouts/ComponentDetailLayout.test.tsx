@@ -11,6 +11,8 @@ vi.mock('@/lib/utils', () => ({
   assetPath: (p: string) => p,
 }));
 
+vi.mock('@/lib/componentImages', () => ({ resolveComponentImages: () => undefined }));
+
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ComponentDetailLayout } from './ComponentDetailLayout';
 

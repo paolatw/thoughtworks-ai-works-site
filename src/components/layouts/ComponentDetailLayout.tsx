@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { assetPath } from '@/lib/utils';
+import { resolveComponentImages } from '@/lib/componentImages';
 
 /**
  * ComponentDetailLayout — Figma node 1043-6570.
@@ -48,7 +49,7 @@ function ChevronIcon({ flip }: { flip?: boolean }) {
 export function ComponentDetailLayout({ cards, title, subtitle, image, followupQuestions }: LayoutProps) {
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const features = cards.filter((c) => c.type === 'feature');
-  const heroImage = resolveHeroImage(image);
+  const heroImage = (title ? resolveComponentImages(title)?.hero : undefined) ?? resolveHeroImage(image);
 
   const visibleCount = 3;
   const [page, setPage] = useState(0);

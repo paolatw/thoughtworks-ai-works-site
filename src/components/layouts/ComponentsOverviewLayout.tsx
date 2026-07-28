@@ -3,6 +3,7 @@
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { assetPath } from '@/lib/utils';
+import { resolveComponentImages } from '@/lib/componentImages';
 
 /**
  * ComponentsOverviewLayout — Figma node 1043-6782 ("Explore AI/works™ components").
@@ -45,6 +46,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--grid-gutter)]">
         {items.map((c, i) => {
           const clickable = !!c.query;
+          const cardImg = resolveComponentImages(c.name)?.card ?? THUMBS[i % THUMBS.length];
           return (
             <button
               key={i}
@@ -56,7 +58,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
             >
               <div className="relative w-full aspect-[16/10] overflow-hidden bg-wave">
                 <img
-                  src={THUMBS[i % THUMBS.length]}
+                  src={cardImg}
                   alt={c.name || ''}
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                 />
