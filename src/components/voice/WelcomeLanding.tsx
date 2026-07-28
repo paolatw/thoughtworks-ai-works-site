@@ -154,7 +154,7 @@ export function WelcomeLanding() {
                   });
                   setPlatformSidebarOpen(true);
                 }}
-                className="lg:hidden flex items-center justify-between gap-[8px] bg-[#002a36] rounded-br-[6px] px-[12px] h-[43px] w-[236px] shrink-0 hover:bg-[#003347] transition-colors relative z-10 mt-3"
+                className="lg:hidden flex items-center justify-between gap-[8px] bg-ocean rounded-br-[6px] px-[12px] h-[43px] w-[236px] shrink-0 hover:bg-[#003347] transition-colors relative z-10 mt-3"
               >
                 <span className="font-body font-bold text-[18px] text-white tracking-[0.198px] whitespace-nowrap">
                   Explore the platform
@@ -208,7 +208,7 @@ export function WelcomeLanding() {
                         });
                         tellAgent(card.actionPhrase);
                       }}
-                      className="welcome-card relative flex-none w-[var(--card-width)] lg:w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-wave hover:underline active:underline"
+                      className="welcome-card relative flex-none w-[var(--card-width)] lg:w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-ocean hover:underline active:underline"
                       style={{ '--card-width': 'calc(3 * (100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) - var(--grid-gutter))' } as React.CSSProperties}
                     >
                       <div

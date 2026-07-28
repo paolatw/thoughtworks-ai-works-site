@@ -68,7 +68,7 @@ export function PlatformSidebar() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="hidden lg:flex fixed left-0 top-[156px] z-[70] bg-[#002a36] rounded-br-[6px] rounded-tr-[6px] px-[10px] py-[16px] flex-col items-end gap-[8px] cursor-pointer hover:bg-[#003347] transition-colors"
+          className="hidden lg:flex fixed left-0 top-[156px] z-[70] bg-ocean rounded-br-[6px] rounded-tr-[6px] px-[10px] py-[16px] flex-col items-end gap-[8px] cursor-pointer hover:bg-[#003347] transition-colors"
         >
           <ArrowSvg className="shrink-0" />
           <div className="flex h-[183px] items-center justify-center w-[18px]">
@@ -81,7 +81,7 @@ export function PlatformSidebar() {
 
       {/* ── Desktop expanded panel ── */}
       <div
-        className={`hidden lg:flex flex-col fixed left-0 top-[149px] bottom-0 z-[70] bg-[#002a36] rounded-tr-[6px] transition-all duration-300 ease-in-out overflow-hidden ${
+        className={`hidden lg:flex flex-col fixed left-0 top-[149px] bottom-0 z-[70] bg-ocean rounded-tr-[6px] transition-all duration-300 ease-in-out overflow-hidden ${
           open ? 'w-[317px] opacity-100' : 'w-0 opacity-0 pointer-events-none'
         }`}
       >
@@ -103,7 +103,7 @@ export function PlatformSidebar() {
 
       {/* ── Mobile expanded overlay ── */}
       {open && (
-        <div className="lg:hidden fixed left-0 right-0 top-16 bottom-0 z-[70] bg-[#002a36] flex flex-col overflow-hidden">
+        <div className="lg:hidden fixed left-0 right-0 top-16 bottom-0 z-[70] bg-ocean flex flex-col overflow-hidden">
           <div className="flex flex-col gap-[31px] px-[var(--grid-margin)] pt-[34px] pb-[46px] h-full min-h-0">
             <button
               onClick={() => setOpen(false)}

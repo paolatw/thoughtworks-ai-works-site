@@ -33,6 +33,7 @@
   /* Accent color */
   --color-amber: var(--amber);
   --color-wave: #004559;
+  --color-ocean: #002a36;
 }
 
 :root {
