@@ -2,10 +2,19 @@
 
 import { useEffect, useRef } from 'react';
 
+interface MktoForm {
+  onSuccess: (handler: (values: Record<string, unknown>, followUpUrl: string) => boolean | void) => void;
+}
+
 declare global {
   interface Window {
     MktoForms2?: {
-      loadForm: (baseUrl: string, munchkinId: string, formId: number) => void;
+      loadForm: (
+        baseUrl: string,
+        munchkinId: string,
+        formId: number,
+        callback?: (form: MktoForm) => void,
+      ) => void;
     };
   }
 }
@@ -15,7 +24,11 @@ const MARKETO_MUNCHKIN_ID = '199-QDE-291';
 const MARKETO_FORM_ID = 14476;
 const MARKETO_SCRIPT_SRC = '//info.thoughtworks.com/js/forms2/js/forms2.min.js';
 
-export function MarketoContactForm() {
+interface MarketoContactFormProps {
+  onSuccess?: () => void;
+}
+
+export function MarketoContactForm({ onSuccess }: MarketoContactFormProps) {
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -23,7 +36,19 @@ export function MarketoContactForm() {
     initialized.current = true;
 
     const loadForm = () => {
-      window.MktoForms2?.loadForm(MARKETO_BASE_URL, MARKETO_MUNCHKIN_ID, MARKETO_FORM_ID);
+      window.MktoForms2?.loadForm(
+        MARKETO_BASE_URL,
+        MARKETO_MUNCHKIN_ID,
+        MARKETO_FORM_ID,
+        onSuccess
+          ? (form) => {
+              form.onSuccess(() => {
+                onSuccess();
+                return false;
+              });
+            }
+          : undefined,
+      );
     };
 
     if (window.MktoForms2) {

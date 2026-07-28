@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import { BeforeYouGoModal } from './BeforeYouGoModal';
+import { BeforeYouGoModal } from '@/components/ui/BeforeYouGoModal';
+import { ThankYouModal } from '@/components/ui/ThankYouModal';
 
 interface BackNavProps {
   /**
@@ -35,6 +36,7 @@ export function BackNav({ className }: BackNavProps) {
   const isMuted = useVoiceSessionStore((s) => s.isMuted);
 
   const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [showThankYou, setShowThankYou] = useState(false);
 
   const hasScene = sceneActive || !!currentScene;
   const isConnected = sessionState === 'connected';
@@ -91,6 +93,14 @@ export function BackNav({ className }: BackNavProps) {
         onLeave={() => {
           window.location.href = 'https://www.thoughtworks.com/ai/works';
         }}
+        onFormSuccess={() => {
+          setShowLeaveModal(false);
+          setShowThankYou(true);
+        }}
+      />
+      <ThankYouModal
+        open={showThankYou}
+        onClose={() => setShowThankYou(false)}
       />
     </>
   );

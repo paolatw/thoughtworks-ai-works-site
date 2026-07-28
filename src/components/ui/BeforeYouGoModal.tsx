@@ -12,11 +12,16 @@ interface BeforeYouGoModalProps {
   onClose: () => void;
   /** Leave and go back to where the visitor came from. */
   onLeave: () => void;
+  /** Called after the Marketo form is successfully submitted. */
+  onFormSuccess?: () => void;
 }
 
-export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalProps) {
+export function BeforeYouGoModal({ open, onClose, onLeave, onFormSuccess }: BeforeYouGoModalProps) {
+  const [mounted, setMounted] = useState(false);
   const [showContactForm, setShowContactForm] = useState(false);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
+
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!open) return;
@@ -38,7 +43,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
     if (!open) setShowContactForm(false);
   }, [open]);
 
-  if (!open) return null;
+  if (!mounted || !open) return null;
 
   return createPortal(
     <div
@@ -73,7 +78,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave }: BeforeYouGoModalPro
         </button>
 
         {showContactForm ? (
-          <MarketoContactForm />
+          <MarketoContactForm onSuccess={onFormSuccess} />
         ) : (
           <div className="flex flex-col items-center gap-6 text-center text-black">
             <div className="flex flex-col items-center gap-6">

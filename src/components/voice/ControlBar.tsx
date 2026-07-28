@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { playUISound } from '@/utils/soundGenerator';
 import { assetPath } from '@/lib/utils';
-import { BeforeYouGoModal } from './BeforeYouGoModal';
+import { BeforeYouGoModal } from '@/components/ui/BeforeYouGoModal';
 
 // Safety net: if the avatar stream stalls and never reports a playing frame,
 // reveal the controls anyway after this delay so the user is never permanently

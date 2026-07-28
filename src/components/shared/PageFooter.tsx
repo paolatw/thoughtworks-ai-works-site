@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { assetPath } from '@/lib/utils';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import { MarketoContactForm } from '@/components/voice/MarketoContactForm';
+import { MarketoContactForm } from '@/components/ui/MarketoContactForm';
+import { ThankYouModal } from '@/components/ui/ThankYouModal';
 
 const FOOTER_LINKS = [
   'Privacy Policy',
@@ -47,6 +48,7 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
   const [ctaVisible, setCtaVisible] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [thankYouOpen, setThankYouOpen] = useState(false);
 
   useEffect(() => {
     if (!sessionStartTime) {
@@ -158,12 +160,13 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
             >
               <X className="h-7 w-7" strokeWidth={1.5} />
             </button>
-            <MarketoContactForm />
+            <MarketoContactForm onSuccess={() => { setContactOpen(false); setThankYouOpen(true); }} />
           </div>
           </div>
         </div>,
         document.body
       )}
+      <ThankYouModal open={thankYouOpen} onClose={() => setThankYouOpen(false)} />
     </footer>
   );
 }

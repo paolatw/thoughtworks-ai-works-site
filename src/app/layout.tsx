@@ -41,29 +41,6 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        {/*
-          OneTrust cookie consent banner (CMP).
-          The UUID for data-domain-script differs between preprod and prod (OneTrust
-          uses a -test suffix for staging). We can't use build-time env vars because
-          Mobeus builds the static export directly from the repo without accepting
-          custom build args, so we detect the hostname at runtime instead.
-          The banner UI, cookie categories, and geolocation rules live in the
-          OneTrust admin console — there is no custom banner component here.
-        */}
-        <script dangerouslySetInnerHTML={{ __html: `(function(){
-  var h = window.location.hostname;
-  var uuid = (h === '8us57fgq.sites.mobeus.ai' || h === 'cdnstage.thoughtworks.com' || h === 'localhost')
-    ? '0672e960-ebfc-4d35-9282-95d501a3a4c1-test'
-    : '0672e960-ebfc-4d35-9282-95d501a3a4c1';
-  var s = document.createElement('script');
-  s.src = 'https://cdn.cookielaw.org/scripttemplates/otSDKStub.js';
-  s.setAttribute('data-domain-script', uuid);
-  s.setAttribute('data-document-language', 'true');
-  s.setAttribute('type', 'text/javascript');
-  s.setAttribute('charset', 'UTF-8');
-  s.setAttribute('crossorigin', 'anonymous');
-  document.head.appendChild(s);
-})();` }} />
 
         {/* Initialize adobeDataLayer before the Adobe Analytics script loads so
             any events pushed during React hydration are queued and picked up
@@ -96,6 +73,35 @@ export default function RootLayout({
           <SessionTimeoutModal />
           {process.env.NODE_ENV === 'development' && <GridOverlay />}
         </VoiceSessionProvider>
+        {/*
+          OneTrust cookie consent banner (CMP).
+          The UUID for data-domain-script differs between preprod and prod (OneTrust
+          uses a -test suffix for staging). We can't use build-time env vars because
+          Mobeus builds the static export directly from the repo without accepting
+          custom build args, so we detect the hostname at runtime instead.
+          strategy="afterInteractive" runs the IIFE post-hydration, preventing the
+          synchronous document.head.appendChild call from inserting the OneTrust
+          script between React-managed <head> elements during HTML parsing — which
+          would cause a hydration mismatch on the adobeDataLayer script.
+        */}
+        <Script
+          id="onetrust-loader"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{ __html: `(function(){
+  var h = window.location.hostname;
+  var uuid = (h === '8us57fgq.sites.mobeus.ai' || h === 'cdnstage.thoughtworks.com' || h === 'localhost')
+    ? '0672e960-ebfc-4d35-9282-95d501a3a4c1-test'
+    : '0672e960-ebfc-4d35-9282-95d501a3a4c1';
+  var s = document.createElement('script');
+  s.src = 'https://cdn.cookielaw.org/scripttemplates/otSDKStub.js';
+  s.setAttribute('data-domain-script', uuid);
+  s.setAttribute('data-document-language', 'true');
+  s.setAttribute('type', 'text/javascript');
+  s.setAttribute('charset', 'UTF-8');
+  s.setAttribute('crossorigin', 'anonymous');
+  document.head.appendChild(s);
+})();` }}
+        />
       </body>
     </html>
   );
