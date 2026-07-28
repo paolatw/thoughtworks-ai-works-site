@@ -106,10 +106,10 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
                   <button
                     key={i}
                     onClick={() => sendTextMessage(message)}
-                    className="w-full h-24 bg-[#003d4f] text-left flex items-center transition-opacity hover:opacity-90 hover:underline animate-fade-in overflow-hidden"
+                    className="w-full h-24 bg-[#003d4f] text-left flex items-center px-[34.85px] transition-opacity hover:opacity-90 hover:underline animate-fade-in overflow-hidden"
                     style={{ animationDelay: `${i * 60}ms` }}
                   >
-                    <span className="w-72 text-white text-lg font-medium leading-6 ml-[34.85px]">
+                    <span className="w-full text-white text-lg font-medium leading-6">
                       {f.text}
                     </span>
                   </button>
