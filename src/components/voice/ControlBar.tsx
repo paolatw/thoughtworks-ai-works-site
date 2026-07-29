@@ -216,6 +216,7 @@ export function ControlBar() {
 
                 {/* Chat / waveform toggle */}
                 <button
+                  data-no-chat-close
                   onClick={handleToggleChat}
                   className={`w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isChatPanelOpen ? 'bg-[#001520]' : ''}`}
                   title={isChatPanelOpen ? 'Close chat' : 'Open chat'}

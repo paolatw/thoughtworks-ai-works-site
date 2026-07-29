@@ -50,6 +50,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
           return (
             <button
               key={i}
+              data-no-chat-close
               onClick={clickable ? () => tellAgent(c.query) : undefined}
               disabled={!clickable}
               className="group flex flex-col text-left overflow-hidden hover:underline disabled:cursor-default"

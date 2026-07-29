@@ -98,15 +98,20 @@ export function ChatPanel() {
   const isThinking =
     agentState === 'thinking' && lastEntry?.participant !== 'agent';
 
+  useEffect(() => {
+    if (!isChatPanelOpen) return;
+    const handleMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (panelRef.current?.contains(target)) return;
+      if (target.closest('[data-no-chat-close]')) return;
+      toggleChatPanel();
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, [isChatPanelOpen, toggleChatPanel]);
+
   return (
     <>
-    {isChatPanelOpen && (
-      <div
-        className="fixed inset-0 z-[49]"
-        onClick={toggleChatPanel}
-        aria-hidden="true"
-      />
-    )}
     <div
       ref={panelRef}
       className={`fixed telelabor-panel top-16 md:top-20 h-[calc(100dvh-4rem)] md:h-[calc(100dvh-5rem)] z-50 flex flex-col

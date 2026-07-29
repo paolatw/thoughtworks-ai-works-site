@@ -106,6 +106,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
                 return (
                   <button
                     key={i}
+                    data-no-chat-close
                     onClick={() => sendTextMessage(message)}
                     className="w-full h-24 bg-ocean text-left flex items-center px-[34.85px] transition-opacity hover:opacity-90 hover:underline animate-fade-in overflow-hidden"
                     style={{ animationDelay: `${i * 60}ms` }}
@@ -139,6 +140,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
               {visibleFollowups.map((q, i) => (
                 <button
                   key={`${page}-${i}`}
+                  data-no-chat-close
                   onClick={() => sendTextMessage(q)}
                   className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline"
                 >
