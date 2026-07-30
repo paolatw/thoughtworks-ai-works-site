@@ -40,14 +40,33 @@ export function MarketoContactForm({ onSuccess }: MarketoContactFormProps) {
         MARKETO_BASE_URL,
         MARKETO_MUNCHKIN_ID,
         MARKETO_FORM_ID,
-        onSuccess
-          ? (form) => {
-              form.onSuccess(() => {
-                onSuccess();
-                return false;
-              });
-            }
-          : undefined,
+        (form) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (window as any).adobeDataLayer?.push({
+            event: 'link click',
+            content: {
+              eventAction: 'Contact Form',
+              eventCategory: 'Form',
+              eventDestination: '',
+              eventLabel: 'Form loaded',
+            },
+          });
+
+          form.onSuccess(() => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (window as any).adobeDataLayer?.push({
+              event: 'link click',
+              content: {
+                eventAction: 'Contact Form',
+                eventCategory: 'Form',
+                eventDestination: '',
+                eventLabel: 'Form submitted',
+              },
+            });
+            onSuccess?.();
+            return false;
+          });
+        },
       );
     };
 
