@@ -88,7 +88,19 @@ export function SceneManager() {
         {/* Mobile "Explore the platform" tab — inline in flow, not fixed */}
         {sessionState === 'connected' && !isPlatformSidebarOpen && (
           <button
-            onClick={() => setPlatformSidebarOpen(true)}
+            onClick={() => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (window as any).adobeDataLayer?.push({
+                event: 'link click',
+                content: {
+                  eventAction: currentScene?.title ?? 'Scene',
+                  eventCategory: 'Platform Sidebar',
+                  eventDestination: '',
+                  eventLabel: 'Explore the platform',
+                },
+              });
+              setPlatformSidebarOpen(true);
+            }}
             className="lg:hidden flex items-center justify-between gap-[8px] bg-ocean rounded-br-[6px] px-[12px] h-[43px] w-[236px] shrink-0 hover:bg-[#003347] transition-colors relative z-10"
           >
             <span className="font-body font-bold text-[18px] text-white tracking-[0.198px] whitespace-nowrap">

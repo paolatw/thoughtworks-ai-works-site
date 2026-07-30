@@ -228,13 +228,37 @@ export function WelcomeLanding() {
                 {connectedCards.length > visibleCount && (
                   <div className="flex justify-end gap-4 mt-6">
                     <button
-                      onClick={scrollPrev}
+                      onClick={() => {
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        (window as any).adobeDataLayer?.push({
+                          event: 'link click',
+                          content: {
+                            eventAction: 'Ask me anything about AI/works™',
+                            eventCategory: 'Question Cards',
+                            eventDestination: '',
+                            eventLabel: 'Previous',
+                          },
+                        });
+                        scrollPrev();
+                      }}
                       className="w-8 h-8 flex items-center justify-center text-white hover:bg-[#001520] transition-colors"
                     >
                       <ChevronLeft className="w-8 h-8 stroke-[2]" />
                     </button>
                     <button
-                      onClick={scrollNext}
+                      onClick={() => {
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        (window as any).adobeDataLayer?.push({
+                          event: 'link click',
+                          content: {
+                            eventAction: 'Ask me anything about AI/works™',
+                            eventCategory: 'Question Cards',
+                            eventDestination: '',
+                            eventLabel: 'Next',
+                          },
+                        });
+                        scrollNext();
+                      }}
                       className="w-8 h-8 flex items-center justify-center text-white hover:bg-[#001520] transition-colors"
                     >
                       <ChevronRight className="w-8 h-8 stroke-[2]" />

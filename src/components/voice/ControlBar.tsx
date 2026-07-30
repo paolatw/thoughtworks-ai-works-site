@@ -130,16 +130,46 @@ export function ControlBar() {
   }, [controlsReady, activateMicrophone]);
 
   const handleToggleChat = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (window as any).adobeDataLayer?.push({
+      event: 'link click',
+      content: {
+        eventAction: 'Control Bar',
+        eventCategory: 'Chat',
+        eventDestination: '',
+        eventLabel: isChatPanelOpen ? 'Close chat' : 'Open chat',
+      },
+    });
     if (!isVolumeMuted) playUISound(isChatPanelOpen ? 'off' : 'on', 'chat');
     toggleChatPanel();
   };
 
   const handleToggleMute = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (window as any).adobeDataLayer?.push({
+      event: 'link click',
+      content: {
+        eventAction: 'Control Bar',
+        eventCategory: 'Media Controls',
+        eventDestination: '',
+        eventLabel: isMuted ? 'Unmute mic' : 'Mute mic',
+      },
+    });
     if (!isVolumeMuted) playUISound(isMuted ? 'on' : 'off', 'mic');
     toggleMute();
   };
 
   const handleToggleVolume = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (window as any).adobeDataLayer?.push({
+      event: 'link click',
+      content: {
+        eventAction: 'Control Bar',
+        eventCategory: 'Media Controls',
+        eventDestination: '',
+        eventLabel: isVolumeMuted ? 'Unmute volume' : 'Mute volume',
+      },
+    });
     toggleVolume();
   };
 

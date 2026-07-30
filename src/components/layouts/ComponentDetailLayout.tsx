@@ -107,7 +107,19 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
                   <button
                     key={i}
                     data-no-chat-close
-                    onClick={() => sendTextMessage(message)}
+                    onClick={() => {
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      (window as any).adobeDataLayer?.push({
+                        event: 'link click',
+                        content: {
+                          eventAction: title ?? 'Component Detail',
+                          eventCategory: 'Feature Cards',
+                          eventDestination: '',
+                          eventLabel: f.text,
+                        },
+                      });
+                      sendTextMessage(message);
+                    }}
                     className="w-full h-24 bg-ocean text-left flex items-center px-[34.85px] transition-opacity hover:opacity-90 hover:underline animate-fade-in overflow-hidden"
                     style={{ animationDelay: `${i * 60}ms` }}
                   >
@@ -141,7 +153,19 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
                 <button
                   key={`${page}-${i}`}
                   data-no-chat-close
-                  onClick={() => sendTextMessage(q)}
+                  onClick={() => {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    (window as any).adobeDataLayer?.push({
+                      event: 'link click',
+                      content: {
+                        eventAction: title ?? 'Component Detail',
+                        eventCategory: 'Follow-up Questions',
+                        eventDestination: '',
+                        eventLabel: q,
+                      },
+                    });
+                    sendTextMessage(q);
+                  }}
                   className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline"
                 >
                   <div
@@ -158,14 +182,38 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
             {followupQuestions.length > visibleCount && (
               <div className="flex items-center gap-[24px] mt-[24px]">
                 <button
-                  onClick={scrollPrev}
+                  onClick={() => {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    (window as any).adobeDataLayer?.push({
+                      event: 'link click',
+                      content: {
+                        eventAction: title ?? 'Component Detail',
+                        eventCategory: 'Follow-up Questions',
+                        eventDestination: '',
+                        eventLabel: 'Previous',
+                      },
+                    });
+                    scrollPrev();
+                  }}
                   className="w-[32px] h-[32px] flex items-center justify-center text-white hover:opacity-60 transition-opacity"
                   aria-label="Previous questions"
                 >
                   <ChevronIcon flip />
                 </button>
                 <button
-                  onClick={scrollNext}
+                  onClick={() => {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    (window as any).adobeDataLayer?.push({
+                      event: 'link click',
+                      content: {
+                        eventAction: title ?? 'Component Detail',
+                        eventCategory: 'Follow-up Questions',
+                        eventDestination: '',
+                        eventLabel: 'Next',
+                      },
+                    });
+                    scrollNext();
+                  }}
                   className="w-[32px] h-[32px] flex items-center justify-center text-white hover:opacity-60 transition-opacity"
                   aria-label="Next questions"
                 >

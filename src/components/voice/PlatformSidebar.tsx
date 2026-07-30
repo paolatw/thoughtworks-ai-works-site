@@ -53,7 +53,20 @@ export function PlatformSidebar() {
       {platformNavItems.map((item) => (
         <button
           key={item.label}
-          onClick={() => { tellAgent(item.teleQuery); setOpen(false); }}
+          onClick={() => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (window as any).adobeDataLayer?.push({
+              event: 'link click',
+              content: {
+                eventAction: 'Platform Sidebar',
+                eventCategory: 'Navigation',
+                eventDestination: '',
+                eventLabel: item.label,
+              },
+            });
+            tellAgent(item.teleQuery);
+            setOpen(false);
+          }}
           className="text-left font-body text-[18px] font-normal text-white hover:text-white/70 hover:underline active:underline min-h-[39px] flex items-center transition-colors leading-snug"
         >
           {item.label}
@@ -67,7 +80,19 @@ export function PlatformSidebar() {
       {/* ── Desktop collapsed tab ── */}
       {!open && (
         <button
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (window as any).adobeDataLayer?.push({
+              event: 'link click',
+              content: {
+                eventAction: 'Platform Sidebar',
+                eventCategory: 'Navigation',
+                eventDestination: '',
+                eventLabel: 'Explore the platform',
+              },
+            });
+            setOpen(true);
+          }}
           className="hidden lg:flex fixed left-0 top-[156px] z-[70] bg-ocean rounded-br-[6px] rounded-tr-[6px] px-[10px] py-[16px] flex-col items-end gap-[8px] cursor-pointer hover:bg-[#003347] transition-colors"
         >
           <ArrowSvg className="shrink-0" />
@@ -87,7 +112,19 @@ export function PlatformSidebar() {
       >
         <div className="flex flex-col gap-[31px] pl-[29px] pr-[25px] pt-[34px] pb-[46px] h-full min-h-0">
           <button
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (window as any).adobeDataLayer?.push({
+                event: 'link click',
+                content: {
+                  eventAction: 'Platform Sidebar',
+                  eventCategory: 'Navigation',
+                  eventDestination: '',
+                  eventLabel: 'Close',
+                },
+              });
+              setOpen(false);
+            }}
             className="flex items-center justify-between shrink-0 text-white hover:text-white/70 transition-colors"
           >
             <span className="font-body text-[20px] font-bold leading-none tracking-[0.22px] whitespace-nowrap">
@@ -106,7 +143,19 @@ export function PlatformSidebar() {
         <div className="lg:hidden fixed left-0 right-0 top-16 bottom-0 z-[70] bg-ocean flex flex-col overflow-hidden">
           <div className="flex flex-col gap-[31px] px-[var(--grid-margin)] pt-[34px] pb-[46px] h-full min-h-0">
             <button
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                (window as any).adobeDataLayer?.push({
+                  event: 'link click',
+                  content: {
+                    eventAction: 'Platform Sidebar',
+                    eventCategory: 'Navigation',
+                    eventDestination: '',
+                    eventLabel: 'Close',
+                  },
+                });
+                setOpen(false);
+              }}
               className="flex items-center justify-between shrink-0 text-white hover:text-white/70 transition-colors"
             >
               <span className="font-body text-[20px] font-bold leading-none tracking-[0.22px] whitespace-nowrap">

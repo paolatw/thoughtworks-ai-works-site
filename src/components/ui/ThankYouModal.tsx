@@ -40,7 +40,19 @@ export function ThankYouModal({ open, onClose }: ThankYouModalProps) {
         >
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (window as any).adobeDataLayer?.push({
+                event: 'link click',
+                content: {
+                  eventAction: 'Thank You',
+                  eventCategory: 'Thank You Modal',
+                  eventDestination: '',
+                  eventLabel: 'Close',
+                },
+              });
+              onClose();
+            }}
             aria-label="Close"
             className="absolute right-[18px] top-3 flex items-center justify-center text-black transition-colors hover:text-[#bd4257]"
           >

@@ -14,7 +14,19 @@ export function SessionTimeoutModal() {
       <div className="relative w-full max-w-[564px] bg-white px-10 py-11 shadow-2xl">
         <button
           type="button"
-          onClick={refreshSession}
+          onClick={() => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (window as any).adobeDataLayer?.push({
+              event: 'link click',
+              content: {
+                eventAction: 'Session Timeout',
+                eventCategory: 'Session Timeout Modal',
+                eventDestination: '',
+                eventLabel: 'Close',
+              },
+            });
+            refreshSession();
+          }}
           aria-label="Close"
           className="absolute right-[18px] top-3 flex items-center justify-center text-black transition-colors hover:text-[#bd4257]"
         >
@@ -32,7 +44,19 @@ export function SessionTimeoutModal() {
           </div>
 
           <button
-            onClick={refreshSession}
+            onClick={() => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (window as any).adobeDataLayer?.push({
+                event: 'link click',
+                content: {
+                  eventAction: 'Session Timeout',
+                  eventCategory: 'Session Timeout Modal',
+                  eventDestination: '',
+                  eventLabel: 'Start new session',
+                },
+              });
+              refreshSession();
+            }}
             className="flex h-[34px] items-center justify-center bg-[#bd4257] px-8 py-[13px] font-body text-[16px] font-bold leading-none tracking-[0.176px] text-white whitespace-nowrap transition-colors hover:bg-[#bd4257]/90"
           >
             Start new session

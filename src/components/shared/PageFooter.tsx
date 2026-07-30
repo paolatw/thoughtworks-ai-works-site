@@ -114,6 +114,18 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
             target="_blank"
             rel="noopener noreferrer"
             className="underline"
+            onClick={() => {
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (window as any).adobeDataLayer?.push({
+                event: 'link click',
+                content: {
+                  eventAction: 'Footer',
+                  eventCategory: 'Footer',
+                  eventDestination: 'https://www.thoughtworks.com/about-us/privacy-policy',
+                  eventLabel: 'Privacy Policy',
+                },
+              });
+            }}
           >Privacy Policy</a>, and consent to
         de-identified tracking of your conversation to help us improve the
         experience. Please close this page if you don&apos;t agree to these
@@ -154,7 +166,19 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
           >
             <button
               type="button"
-              onClick={() => setContactOpen(false)}
+              onClick={() => {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                (window as any).adobeDataLayer?.push({
+                  event: 'link click',
+                  content: {
+                    eventAction: 'Footer CTA',
+                    eventCategory: 'Footer',
+                    eventDestination: '',
+                    eventLabel: 'Close contact',
+                  },
+                });
+                setContactOpen(false);
+              }}
               aria-label="Close"
               className="absolute right-[18px] top-3 flex items-center justify-center text-white transition-colors hover:text-[#bd4257]"
             >
