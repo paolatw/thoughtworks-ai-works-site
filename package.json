@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "tele-local": "next dev",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:reliability": "playwright test e2e/avatar-reliability.spec.ts --config=playwright.reliability.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.4",
