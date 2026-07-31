@@ -6,6 +6,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { playUISound } from '@/utils/soundGenerator';
 import { assetPath } from '@/lib/utils';
 import { BeforeYouGoModal } from '@/components/ui/BeforeYouGoModal';
+import { ThankYouModal } from '@/components/ui/ThankYouModal';
 
 // Safety net: if the avatar stream stalls and never reports a playing frame,
 // reveal the controls anyway after this delay so the user is never permanently
@@ -106,6 +107,7 @@ export function ControlBar() {
   // controls anyway so the user is never permanently blocked.
   const [fallbackReady, setFallbackReady] = useState(false);
   const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [showThankYou, setShowThankYou] = useState(false);
   useEffect(() => {
     if (!avatarPending) {
       setFallbackReady(false);
@@ -202,9 +204,18 @@ export function ControlBar() {
         open={showLeaveModal}
         onClose={() => setShowLeaveModal(false)}
         onLeave={handleLeave}
+        onFormSuccess={() => {
+          setShowLeaveModal(false);
+          setShowThankYou(true);
+        }}
+      />
+      <ThankYouModal
+        open={showThankYou}
+        onClose={() => setShowThankYou(false)}
       />
       {isConnected && (
         <header
+          data-no-chat-close
           className={`fixed top-0 left-0 right-0 ${zIndex} h-16 md:h-20 bg-transparent border-b border-cyan-800`}
         >
           <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
@@ -252,7 +263,6 @@ export function ControlBar() {
 
                 {/* Chat / waveform toggle */}
                 <button
-                  data-no-chat-close
                   onClick={handleToggleChat}
                   className={`w-6 h-6 md:w-[33px] md:h-[33px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isChatPanelOpen ? 'bg-[#001520]' : ''}`}
                   title={isChatPanelOpen ? 'Close chat' : 'Open chat'}
