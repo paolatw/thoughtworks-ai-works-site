@@ -119,7 +119,7 @@ export function WelcomeLanding() {
   // Connected with video: show "Ask me anything" layout
   if (hasVideo) {
     return (
-      <div className="h-dvh relative flex flex-col overflow-hidden">
+      <div className="h-dvh min-h-[600px] relative flex flex-col overflow-hidden">
         {/* Spacer for fixed header */}
         <div className="h-16 md:h-20 shrink-0" />
 

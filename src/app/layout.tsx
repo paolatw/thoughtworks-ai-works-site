@@ -64,7 +64,7 @@ export default function RootLayout({
       <body className="antialiased">
         <VoiceSessionProvider>
           <BackgroundLayer />
-          <div id="scene-root" className="relative z-[2] h-dvh">
+          <div id="scene-root" className="relative z-[2] h-dvh min-h-[600px]">
             <SceneLayout>{children}</SceneLayout>
           </div>
           <ControlBar />

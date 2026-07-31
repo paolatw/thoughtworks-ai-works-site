@@ -192,9 +192,10 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   padding-inline: var(--grid-margin);
 }
 
-/* ── Desktop Overflow Lock ── */
+/* ── Desktop Overflow Lock — only when a scene is active ── */
+/* The fixed-viewport experience applies to app scenes only, not the homepage. */
 @media (min-width: 1024px) {
-  html, body { height: 100dvh; overflow: hidden; }
+  html:has(.scene-content), body:has(.scene-content) { height: 100dvh; overflow: hidden; }
 }
 
 /* ── Scene content area column constraint ── */
