@@ -38,7 +38,7 @@ describe('WelcomeLanding question cards', () => {
     const cards = container.querySelectorAll('.welcome-card');
     expect(cards.length).toBeGreaterThan(0);
     cards.forEach((card) => {
-      expect(card.className).toContain('hover:underline');
+      expect(card.className).toContain('hover-text-underline');
     });
   });
 
@@ -49,7 +49,7 @@ describe('WelcomeLanding question cards', () => {
     const cards = container.querySelectorAll('.welcome-card');
     expect(cards.length).toBeGreaterThan(0);
     cards.forEach((card) => {
-      expect(card.className).toContain('active:underline');
+      expect(card.className).toContain('hover-text-underline');
     });
   });
 });

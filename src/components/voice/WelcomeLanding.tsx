@@ -209,7 +209,7 @@ export function WelcomeLanding() {
                         tellAgent(card.actionPhrase);
                       }}
                       data-no-chat-close
-                      className="welcome-card relative flex-none w-[var(--card-width)] lg:w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-ocean hover:underline active:underline"
+                      className="welcome-card relative flex-none w-[var(--card-width)] lg:w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-ocean hover-text-underline"
                       style={{ '--card-width': 'calc(3 * (100vw - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) - var(--grid-gutter))' } as React.CSSProperties}
                     >
                       <div

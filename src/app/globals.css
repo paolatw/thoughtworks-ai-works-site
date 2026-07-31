@@ -208,6 +208,11 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 4);
 }
 
+/* ── Shared interactive text hover: underline only, no color change ── */
+.hover-text-underline {
+  @apply hover:underline active:underline;
+}
+
 /* ── WelcomeLanding cards: 4 col tracks at 768–1023px ── */
 /* At 780px: card≈346px + 24px gap = 370px in a 414px row → ~44px peek */
 @media (min-width: 768px) and (max-width: 1023px) {

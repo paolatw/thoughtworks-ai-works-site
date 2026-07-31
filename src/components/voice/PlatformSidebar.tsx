@@ -67,7 +67,7 @@ export function PlatformSidebar() {
             tellAgent(item.teleQuery);
             setOpen(false);
           }}
-          className="text-left font-body text-[18px] font-normal text-white hover:text-white/70 hover:underline active:underline min-h-[39px] flex items-center transition-colors leading-snug"
+          className="text-left font-body text-[18px] font-normal text-white hover-text-underline min-h-[39px] flex items-center leading-snug"
         >
           {item.label}
         </button>
