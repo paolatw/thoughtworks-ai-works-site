@@ -26,7 +26,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  testMatch: '**/avatar-reliability.spec.ts',
+  testMatch: ['**/avatar-reliability.spec.ts'],
 
   // 120s per test: 60s for agent to reach listening + 45s for scene + 15s buffer
   timeout: 120_000,
