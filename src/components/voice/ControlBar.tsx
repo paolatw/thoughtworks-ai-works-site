@@ -208,11 +208,17 @@ export function ControlBar() {
           className={`fixed top-0 left-0 right-0 ${zIndex} h-16 md:h-20 bg-transparent border-b border-cyan-800`}
         >
           <div className="h-full px-[var(--grid-margin)] flex items-center justify-between overflow-hidden">
-            <img
-              src={assetPath('/images/logos/thoughtworks.svg')}
-              alt="Thoughtworks"
-              className="h-6 sm:h-8 w-auto"
-            />
+            <a
+              href="https://www.thoughtworks.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                src={assetPath('/images/logos/thoughtworks.svg')}
+                alt="Thoughtworks"
+                className="h-6 sm:h-8 w-auto"
+              />
+            </a>
 
             {/* Interactive controls — hidden entirely until the avatar is fully
                 loaded. Only the Thoughtworks logo shows while we wait. */}

@@ -376,10 +376,16 @@ export function WelcomeLanding() {
 
 function ThoughtworksLogo() {
   return (
-    <img
-      src={assetPath('/images/logos/thoughtworks.svg')}
-      alt="Thoughtworks"
-      className="h-6 sm:h-8 w-auto"
-    />
+    <a
+      href="https://www.thoughtworks.com/"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <img
+        src={assetPath('/images/logos/thoughtworks.svg')}
+        alt="Thoughtworks"
+        className="h-6 sm:h-8 w-auto"
+      />
+    </a>
   );
 }
