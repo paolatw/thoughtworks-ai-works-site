@@ -66,12 +66,12 @@ describe('ComponentsOverviewLayout — card info section style (Figma 1043-6809)
     });
   });
 
-  it('info section uses bg-wave token', () => {
+  it('info section uses bg-ocean token', () => {
     render(<ComponentsOverviewLayout cards={MOCK_CARDS} title="Explore" />);
 
     const infoSections = screen.getAllByTestId('component-card-info');
     infoSections.forEach((el) => {
-      expect(el.className).toContain('bg-wave');
+      expect(el.className).toContain('bg-ocean');
     });
   });
 
