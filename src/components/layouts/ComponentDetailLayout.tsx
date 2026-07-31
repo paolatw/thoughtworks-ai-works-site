@@ -93,7 +93,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
         <div className="flex flex-col items-start lg:h-full">
           {subtitle && (
             <p className="font-body text-[20px] font-normal leading-[24px] text-white w-full">
-              {subtitle}
+              Ask me more about {subtitle.charAt(0).toLowerCase() + subtitle.slice(1)}
             </p>
           )}
           {features.length > 0 && (
