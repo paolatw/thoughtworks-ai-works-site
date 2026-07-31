@@ -229,6 +229,13 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   }
 }
 
+/* ── WelcomeLanding cards row: push cards below avatar at ≤770px ── */
+@media (max-width: 770px) {
+  .welcome-cards-row {
+    margin-top: 280px;
+  }
+}
+
 /* ── WelcomeLanding cards row: 5-of-8 cols at 768–1023px ── */
 /* Parent already has px-[var(--grid-margin)] on both sides,   */
 /* so 100% = 100vw - 2*margin.                                  */

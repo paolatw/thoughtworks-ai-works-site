@@ -613,6 +613,67 @@ test.describe('Mobile chat-open hides scene-root', () => {
   });
 });
 
+// ── welcome-cards-row margin-top at ≤770px ────────────────────────────────────
+// The @media (max-width: 770px) rule in globals.css pushes the cards row below
+// the avatar image. The rule must be active at 770px and off at 771px.
+
+async function injectWelcomeConnected(page: import('@playwright/test').Page) {
+  await page.waitForFunction(
+    () => typeof (window as unknown as { __voiceSessionStore?: unknown }).__voiceSessionStore !== 'undefined',
+    { timeout: 20_000 },
+  );
+  await page.evaluate(() => {
+    const store = (
+      window as unknown as {
+        __voiceSessionStore: { setState: (s: Record<string, unknown>) => void };
+      }
+    ).__voiceSessionStore;
+    store.setState({ sessionState: 'connected', avatarVideoTrack: {}, sceneActive: false });
+  });
+  await page.waitForSelector('.welcome-cards-row', { timeout: 5_000 });
+}
+
+test.describe('welcome-cards-row margin-top at ≤770px', () => {
+  test('mobile 375px → margin-top ≥ 200px (cards below avatar)', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    await injectWelcomeConnected(page);
+
+    const mt = await page.evaluate(() => {
+      const row = document.querySelector('.welcome-cards-row');
+      return row ? parseFloat(getComputedStyle(row).marginTop) : null;
+    });
+    expect(mt).not.toBeNull();
+    expect(mt!).toBeGreaterThanOrEqual(200);
+  });
+
+  test('770px → margin-top ≥ 200px (CSS rule overrides md:mt-7)', async ({ page }) => {
+    await page.setViewportSize({ width: 770, height: 812 });
+    await page.goto('/');
+    await injectWelcomeConnected(page);
+
+    const mt = await page.evaluate(() => {
+      const row = document.querySelector('.welcome-cards-row');
+      return row ? parseFloat(getComputedStyle(row).marginTop) : null;
+    });
+    expect(mt).not.toBeNull();
+    expect(mt!).toBeGreaterThanOrEqual(200);
+  });
+
+  test('771px → margin-top < 100px (normal spacing, rule is off)', async ({ page }) => {
+    await page.setViewportSize({ width: 771, height: 812 });
+    await page.goto('/');
+    await injectWelcomeConnected(page);
+
+    const mt = await page.evaluate(() => {
+      const row = document.querySelector('.welcome-cards-row');
+      return row ? parseFloat(getComputedStyle(row).marginTop) : null;
+    });
+    expect(mt).not.toBeNull();
+    expect(mt!).toBeLessThan(100);
+  });
+});
+
 // ── .scene-content right edge aligns with column boundaries ──────────────────
 // The element has flex-1 inside a full-width flex container, so its rendered
 // width equals its max-width when the parent is wider — checked via

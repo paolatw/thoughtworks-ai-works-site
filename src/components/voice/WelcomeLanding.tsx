@@ -178,7 +178,7 @@ export function WelcomeLanding() {
               </p>
 
               <div
-                className="welcome-cards-row mt-6 sm:mt-7 lg:mt-[28px] w-full lg:max-w-[1000px] overflow-hidden"
+                className="welcome-cards-row mt-[145px] md:mt-7 lg:mt-[28px] w-full lg:max-w-[1000px] overflow-hidden"
                 style={
                   isPlatformSidebarOpen
                     ? { maxWidth: 'calc(100vw - var(--glass-chat-width) - 317px - var(--grid-gutter))' }
