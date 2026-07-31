@@ -76,7 +76,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                 />
               </div>
-              <div className="flex flex-col gap-1 px-4 py-3 bg-wave min-h-[111px]" data-testid="component-card-info">
+              <div className="flex flex-col gap-1 px-4 py-3 bg-ocean min-h-[111px]" data-testid="component-card-info">
                 <h3 className="font-display text-base md:text-lg font-bold text-white leading-snug line-clamp-2">
                   {c.name}
                 </h3>
