@@ -34,6 +34,12 @@ const ENTRIES: [string, string, string][] = [
   ['spec-to-code',
     'spec to code 640x440_3604.png',
     'spec to code 800x800_3604.png'],
+  ['llms & slms',
+    'ai engine 640x440_3604.png',
+    'ai engine 800x800_3604_3604.png'],
+  ['control plane',
+    'control plane 640x440_3604.png',
+    'control plane 800x800_3604.png'],
 ];
 
 const map: Record<string, ComponentImageSet> = {};
