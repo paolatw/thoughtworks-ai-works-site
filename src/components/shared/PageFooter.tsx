@@ -73,6 +73,16 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
   return (
     <footer className="relative z-10 px-[var(--grid-margin)] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
       <AIWorksLogo />
+      <p
+        className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50"
+        style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
+      >
+        At Thoughtworks, we&rsquo;re exploring new ways for companies to
+        engage with their customers. This experimental beta avatar offers a
+        new way to discover AI/works&#8482;. As the experience is still
+        evolving, responses may occasionally be inaccurate or unexpected. Try
+        it out and let us know what you think.
+      </p>
       {ctaVisible && (
         <div
           className="flex flex-col gap-6 items-start md:flex-row md:items-center md:justify-between w-full"
