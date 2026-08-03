@@ -126,7 +126,9 @@ export function WelcomeLanding() {
         {/* Back link — always in the same position beneath the header */}
         <BackNav className="relative z-[80] px-[var(--grid-margin)] pt-3 shrink-0" />
 
-        <div className="flex-1 flex relative min-h-0">
+        {/* Scrollable column: content row + footer scroll together while header/BackNav stay pinned */}
+        <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
+        <div className="flex-1 flex relative">
           {/* The "Explore the platform" sidebar is rendered persistently at the
               layout level (PlatformSidebar) so it stays available across scenes. */}
 
@@ -178,7 +180,7 @@ export function WelcomeLanding() {
               </p>
 
               <div
-                className="welcome-cards-row mt-[145px] md:mt-7 lg:mt-[28px] w-full lg:max-w-[1000px] overflow-hidden"
+                className="welcome-cards-row mt-16 sm:mt-7 lg:mt-[28px] w-full lg:max-w-[1000px] overflow-hidden"
                 style={
                   isPlatformSidebarOpen
                     ? { maxWidth: 'calc(100vw - var(--glass-chat-width) - 317px - var(--grid-gutter))' }
@@ -271,8 +273,9 @@ export function WelcomeLanding() {
           </div>
         </div>
 
-        {/* Footer — outside the sidebar flex so it's unaffected by sidebar state */}
-        <PageFooter variant="minimal" />
+          {/* Footer — inside the scroll container so it's reachable without overlap */}
+          <PageFooter variant="minimal" />
+        </div>
       </div>
     );
   }

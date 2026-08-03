@@ -31,15 +31,14 @@ function setupStore(overrides: Record<string, unknown> = {}) {
 }
 
 describe('WelcomeLanding cards row spacing', () => {
-  it('welcome-cards-row has mt-[145px] base class for ≤767px spacing', () => {
+  it('welcome-cards-row has correct responsive top margin', () => {
     setupStore({ sessionState: 'connected', avatarVideoTrack: {} });
     const { container } = render(<WelcomeLanding knowledgeBaseQuestions={[]} />);
 
     const row = container.querySelector('.welcome-cards-row');
     expect(row).not.toBeNull();
-    expect(row!.className).toContain('mt-[145px]');
-    // sm:mt-7 was intentionally removed; restoring it would break ≤770px spacing
-    expect(row!.className).not.toContain('sm:mt-7');
+    expect(row!.className).toContain('mt-16');
+    expect(row!.className).toContain('sm:mt-7');
   });
 });
 
