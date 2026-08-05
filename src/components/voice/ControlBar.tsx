@@ -7,6 +7,7 @@ import { playUISound } from '@/utils/soundGenerator';
 import { assetPath } from '@/lib/utils';
 import { BeforeYouGoModal } from '@/components/ui/BeforeYouGoModal';
 import { ThankYouModal } from '@/components/ui/ThankYouModal';
+import { ThinkingIndicator } from './ThinkingIndicator';
 
 // Safety net: if the avatar stream stalls and never reports a playing frame,
 // reveal the controls anyway after this delay so the user is never permanently
@@ -235,6 +236,7 @@ export function ControlBar() {
                 loaded. Only the Thoughtworks logo shows while we wait. */}
             {controlsReady && (
               <div className="flex items-center gap-[8px] md:gap-[12px]">
+                <ThinkingIndicator />
                 {/* Mic status indicator — desktop only */}
                 <div className="hidden md:flex h-[33px] px-[17px] py-[9px] border border-white/0 backdrop-blur-[2px] items-center gap-[8px]">
                   <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isMuted ? 'bg-gray-400' : 'bg-[#f16079]'}`} />
