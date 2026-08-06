@@ -29,8 +29,8 @@ agent:
     Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
     to know?
   llm:
-    provider: anthropic
-    model: claude-haiku-4-5
+    provider: cerebras
+    model: gpt-oss-120b
     temperature: 0.7
   voice:
     provider: elevenlabs
