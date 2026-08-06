@@ -37,7 +37,7 @@ agent:
     avatarId: 105a0366-0200-4ad7-97d5-6bdc68ca4e8c
     greetingWaitsForReady: true
 sceneGeneration:
-  brainMode: ONE_BRAIN
+  brainMode: TWO_BRAIN
   uiEngine:
     enabled: true
     model: gpt-5.4
