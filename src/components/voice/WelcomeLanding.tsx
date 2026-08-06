@@ -44,6 +44,7 @@ export function WelcomeLanding() {
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
   const avatarVideoTrack = useVoiceSessionStore((s) => s.avatarVideoTrack);
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
+  const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const sceneActive = useVoiceSessionStore((s) => s.sceneActive);
   const currentScene = useVoiceSessionStore((s) => s.currentScene);
   const isPlatformSidebarOpen = useVoiceSessionStore((s) => s.isPlatformSidebarOpen);
@@ -208,6 +209,7 @@ export function WelcomeLanding() {
                             eventLabel: card.question,
                           },
                         });
+                        stopAvatarSpeech();
                         tellAgent(card.actionPhrase);
                       }}
                       data-no-chat-close
