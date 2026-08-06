@@ -1,40 +1,64 @@
-# tele.yaml — Mobeus Voice AI Configuration
+# platform.yaml — Mobeus Voice AI Configuration
 # This file controls your site's voice agent settings.
 # Changes pushed to your repo will auto-apply to your dashboard.
-# See public/tele-options.yaml for all valid provider/model values.
+# See public/platform-options.yaml for all valid provider/model values.
+# (The legacy filename tele.yaml is still read if present.)
 #
-# Docs: https://docs.mobeus.ai/tele-yaml
+# Docs: https://docs.mobeus.ai/platform-yaml
 
 version: 1.1
 site:
   name: AI Works
   active: true
-  greeting: Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
+  greeting: >-
+    Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
     to know?
+  pathPrefix: /ai/works/assistant
+  airVision:
+    enabled: false
+widget:
+  position: bottom-right
+  primaryColor: '#00e5ff'
+defaults:
+  avatarEnabled: true
+  avatarVisible: true
+  micMuted: false
+  volumeMuted: false
 agent:
-  greeting: Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
+  greeting: >-
+    Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
     to know?
   llm:
-    provider: openai
-    model: gpt-4.1
-    temperature: 0.2
+    provider: anthropic
+    model: claude-haiku-4-5
+    temperature: 0.7
   voice:
     provider: elevenlabs
-    voiceId: hpp4J3VqNfWAUOO0d1Us
+    voiceId: WAhoMTNdLdMoq1j3wf3I
   stt:
     provider: deepgram
     language: en
   vad:
     provider: silero
+  ttsReplacements:
+    - label: AI/Works
+      pattern: AI/Works
+      replacement: AI Works
+    - label: AI/works™
+      pattern: AI/works™
+      replacement: AI Works
   behavior:
     allowInterruptions: true
     interruptionThreshold: 0.5
+    minInterruptionWords: 0
+    endpointingDelay: 0.5
   avatar:
     enabled: true
     provider: liveavatar
-    avatarId: 105a0366-0200-4ad7-97d5-6bdc68ca4e8c
+    avatarId: b5630816-0197-4abd-a11f-5de6501dd6b7
+    greetingWaitsForReady: true
 sceneGeneration:
-  brainMode: TWO_BRAIN
+  brainMode: ONE_BRAIN
   uiEngine:
     enabled: true
     model: gpt-5.4
@@ -44,15 +68,11 @@ sceneGeneration:
     shareSceneContext: true
 toolAnnouncement:
   mode: SILENT
+sessionLifecycle:
+  webMaxDurationSec: 600
 prompts:
   speakLlm: public/prompts/speak-llm-system-prompt.md
   showLlm: public/prompts/show-llm-system-prompt.md
-knowledgeBases:
-  - name: AI Works Knowledge Base
-    slug: ai-works-knowledge-base
-    description: Knowledge base for the ai works agent
-    searchTopK: 3
-    searchScoreThreshold: 0.3
 paths:
   siteFunctions: src/site-functions/register.ts
   teleComponents: src/components/tele-components/component-registry.ts
