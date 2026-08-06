@@ -57,5 +57,14 @@ map['spec to code']                         = map['spec-to-code'];
 map['spec to code execution']               = map['spec-to-code'];
 
 export function resolveComponentImages(name: string): ComponentImageSet | undefined {
-  return map[name.toLowerCase().trim()];
+  const key = name.toLowerCase().trim();
+  if (!key) return undefined;
+  if (map[key]) return map[key];
+
+  // Scene titles are full sentences (e.g. "Developer experience in AI/works™"),
+  // not the bare component name, so fall back to a substring match.
+  for (const k of Object.keys(map)) {
+    if (key.includes(k)) return map[k];
+  }
+  return undefined;
 }

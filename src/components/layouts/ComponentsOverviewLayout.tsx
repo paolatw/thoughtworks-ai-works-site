@@ -26,6 +26,7 @@ const THUMBS = [
 
 export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps) {
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
+  const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const items = cards.filter((c) => c.type === 'component');
 
   return (
@@ -62,6 +63,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
                     eventLabel: c.name,
                   },
                 });
+                stopAvatarSpeech();
                 tellAgent(c.query);
               } : undefined}
               disabled={!clickable}

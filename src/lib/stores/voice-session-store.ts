@@ -177,6 +177,7 @@ interface VoiceSessionState {
   navigateSceneForward: () => void;
   tellAgent: (message: string) => Promise<{ success: boolean; error?: string } | null>;
   informAgent: (message: string) => Promise<{ success: boolean; error?: string } | null>;
+  stopAvatarSpeech: () => void;
 
   // Session timeout actions
   refreshSession: () => Promise<void>;
@@ -997,6 +998,15 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     }
   },
 
+  // Silences the avatar/agent audio immediately (e.g. when the user taps a
+  // card mid-answer). Playback resumes automatically once the agent starts
+  // speaking again — see updateAgentStateFromAttributes.
+  stopAvatarSpeech: () => {
+    const { avatarAudioElement, agentAudioElement } = get();
+    avatarAudioElement?.pause();
+    agentAudioElement?.pause();
+  },
+
   // Session timeout actions
   refreshSession: async () => {
     const { disconnect, connect } = get();
@@ -1411,6 +1421,13 @@ function updateAgentStateFromAttributes(
       logStateChange('agentState', prev ?? 'unknown', stateAttr);
     }
     set({ agentState: stateAttr as AgentState });
+
+    // Resume playback if it was paused by stopAvatarSpeech() for a card/pill tap.
+    if (stateAttr === 'speaking' && get) {
+      const { avatarAudioElement, agentAudioElement } = get();
+      if (avatarAudioElement?.paused) avatarAudioElement.play().catch(() => {});
+      if (agentAudioElement?.paused) agentAudioElement.play().catch(() => {});
+    }
   }
 }
 

@@ -46,10 +46,11 @@ function ChevronIcon({ flip }: { flip?: boolean }) {
   );
 }
 
-export function ComponentDetailLayout({ cards, title, subtitle, image, followupQuestions }: LayoutProps) {
+export function ComponentDetailLayout({ cards, badge, title, subtitle, image, followupQuestions }: LayoutProps) {
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
+  const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const features = cards.filter((c) => c.type === 'feature');
-  const heroImage = (title ? resolveComponentImages(title)?.hero : undefined) ?? resolveHeroImage(image);
+  const heroImage = resolveComponentImages(badge ?? title ?? '')?.hero ?? resolveHeroImage(image);
 
   const visibleCount = 3;
   const [page, setPage] = useState(0);
@@ -118,6 +119,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
                           eventLabel: f.text,
                         },
                       });
+                      stopAvatarSpeech();
                       sendTextMessage(message);
                     }}
                     className="w-full h-24 bg-ocean text-left flex items-center px-[34.85px] transition-opacity hover:opacity-90 hover:underline animate-fade-in overflow-hidden"
@@ -164,6 +166,7 @@ export function ComponentDetailLayout({ cards, title, subtitle, image, followupQ
                         eventLabel: q,
                       },
                     });
+                    stopAvatarSpeech();
                     sendTextMessage(q);
                   }}
                   className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline"
