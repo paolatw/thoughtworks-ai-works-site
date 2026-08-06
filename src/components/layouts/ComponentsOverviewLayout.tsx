@@ -52,7 +52,9 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
             <button
               key={i}
               data-no-chat-close
-              onClick={clickable ? () => {
+              onClick={() => {
+                stopAvatarSpeech();
+                if (!clickable) return;
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 (window as any).adobeDataLayer?.push({
                   event: 'link click',
@@ -63,11 +65,9 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
                     eventLabel: c.name,
                   },
                 });
-                stopAvatarSpeech();
                 tellAgent(c.query);
-              } : undefined}
-              disabled={!clickable}
-              className="group flex flex-col text-left overflow-hidden hover:underline disabled:cursor-default"
+              }}
+              className={`group flex flex-col text-left overflow-hidden hover:underline${clickable ? '' : ' cursor-default'}`}
               style={{ animationDelay: `${i * 60}ms` }}
               data-testid="component-card"
             >
