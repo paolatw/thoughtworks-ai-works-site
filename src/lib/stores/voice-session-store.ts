@@ -10,7 +10,7 @@ import {
   Participant,
   ParticipantKind
 } from 'livekit-client';
-import { ComponentTemplate, SceneData } from '@/types';
+import { ComponentTemplate, SceneData, CardDef } from '@/types';
 import { parseDSL, type ParsedDSL } from '@/utils/parseDSL';
 import { setInformTeleRoom } from '@/utils/informTele';
 import {
@@ -137,6 +137,11 @@ interface VoiceSessionState {
   sceneActive: boolean;
   skeletonLayout: string | null;
 
+  // currentScene.id snapshot taken when a user turn starts, so we can tell
+  // whether scene_viewer actually produced a fresh scene for that turn — see
+  // SCENE_FALLBACK_TIMEOUT_MS below.
+  _pendingSceneBaselineId: string | null;
+
   // Chat panel state
   isChatPanelOpen: boolean;
 
@@ -193,6 +198,37 @@ const AGENT_STATE_ATTRIBUTE = 'lk.agent.state';
 // timeout so the (slow) response still matches a pending request.
 const AGENT_REPLY_RPC_TIMEOUT_MS = 60_000;
 
+// If scene_viewer doesn't produce a fresh scene within this window of a user
+// turn finishing, we render a generic fallback scene ourselves rather than
+// leaving the page blank/stale — see _pendingSceneBaselineId.
+const SCENE_FALLBACK_TIMEOUT_MS = 1_000;
+
+// Mirrors the canonical 11-component list documented in show-llm-system-prompt.md.
+const FALLBACK_SCENE_CARDS: CardDef[] = [
+  { type: 'component', name: 'Reverse Engineering', desc: 'Legacy extraction with CodeConcise', query: 'Show me reverse engineering' },
+  { type: 'component', name: 'Requirements Capture & Enrichment', desc: 'Turn needs into clear specs', query: 'Show me requirements capture and enrichment' },
+  { type: 'component', name: 'Context Library', desc: 'The curated knowledge agents draw on', query: 'Show me the context library' },
+  { type: 'component', name: 'Capabilities & Industry Solutions', desc: 'Reusable production IP', query: 'Show me capabilities and industry solutions' },
+  { type: 'component', name: 'Components Library', desc: 'Services, data and agents', query: 'Show me the components library' },
+  { type: 'component', name: 'Dynamic Spec Development', desc: 'The machine-readable Super Spec', query: 'Show me dynamic spec development' },
+  { type: 'component', name: 'Spec-to-Code', desc: 'Generate, assemble and test the code', query: 'Show me spec-to-code execution' },
+  { type: 'component', name: 'Runtime Operations', desc: 'AIOps: monitor, regenerate, secure', query: 'Show me runtime operations' },
+  { type: 'component', name: 'Control Plane', desc: 'Orchestration, governance, guardrails', query: 'Show me the control plane' },
+  { type: 'component', name: 'LLMs & SLMs', desc: 'The heterogeneous AI engine', query: 'Show me the LLMs and SLMs' },
+  { type: 'component', name: 'Developer Experience', desc: 'Portal, IDE and AIOps', query: 'Show me the developer experience' },
+];
+
+function buildFallbackScene(): SceneData {
+  return {
+    id: `scene-fallback-${Date.now()}`,
+    layout: 'components-overview',
+    title: 'Explore AI/works™',
+    subtitle: 'Tap a component to learn more',
+    cards: FALLBACK_SCENE_CARDS,
+    timestamp: new Date(),
+  };
+}
+
 
 export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // Initial state
@@ -241,6 +277,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   sceneFuture: [],
   sceneActive: false,
   skeletonLayout: null,
+  _pendingSceneBaselineId: null,
 
   // Chat panel
   isChatPanelOpen: false,
@@ -799,6 +836,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const trimmed = text.trim();
     if (!trimmed) return;
 
+    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null });
+
     try {
       await room.localParticipant.sendText(trimmed, { topic: 'lk.chat' });
       logSiteToAgent('sendTextMessage', { text: trimmed });
@@ -929,6 +968,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
     const trimmed = message.trim();
     if (!trimmed) return null;
+
+    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null });
 
     try {
       // Add to transcripts as user message (visible)
@@ -1331,6 +1372,10 @@ function setupRoomEventListeners(
             }
           }
         }
+      } else if (segment.final) {
+        // A new question just came in via voice — snapshot the scene as it
+        // stands now so we can tell whether scene_viewer produces a fresh one.
+        set({ _pendingSceneBaselineId: get().currentScene?.id ?? null });
       }
 
       const participantName = participant?.name || participant?.identity || 'Unknown';
@@ -1363,6 +1408,22 @@ function setupRoomEventListeners(
           sceneFuture: [],
         };
       });
+
+      if (isAgent && segment.final) {
+        const baselineId = get()._pendingSceneBaselineId;
+        setTimeout(() => {
+          const { currentScene } = get();
+          if ((currentScene?.id ?? null) !== baselineId) return;
+          warn('No scene_viewer response received in time; applying fallback scene', { segmentId: segment.id });
+          set((state) => ({
+            currentScene: buildFallbackScene(),
+            skeletonLayout: null,
+            sceneActive: true,
+            sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
+            sceneFuture: [],
+          }));
+        }, SCENE_FALLBACK_TIMEOUT_MS);
+      }
     }
   });
 
