@@ -43,7 +43,7 @@ export function WelcomeLanding() {
   const connect = useVoiceSessionStore((s) => s.connect);
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
   const avatarVideoTrack = useVoiceSessionStore((s) => s.avatarVideoTrack);
-  const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
+  const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const sceneActive = useVoiceSessionStore((s) => s.sceneActive);
   const currentScene = useVoiceSessionStore((s) => s.currentScene);
@@ -210,7 +210,7 @@ export function WelcomeLanding() {
                           },
                         });
                         stopAvatarSpeech();
-                        tellAgent(card.actionPhrase);
+                        sendTextMessage(card.actionPhrase);
                       }}
                       data-no-chat-close
                       className="welcome-card relative flex-none w-[var(--card-width)] lg:w-[312px] h-[86px] px-5 py-[31px] flex flex-col justify-center items-start bg-ocean hover-text-underline"

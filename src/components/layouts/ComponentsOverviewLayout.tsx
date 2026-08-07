@@ -25,7 +25,7 @@ const THUMBS = [
 ];
 
 export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps) {
-  const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
+  const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const items = cards.filter((c) => c.type === 'component');
 
@@ -65,7 +65,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
                     eventLabel: c.name,
                   },
                 });
-                tellAgent(c.query);
+                sendTextMessage(c.query);
               }}
               className={`group flex flex-col text-left overflow-hidden hover:underline${clickable ? '' : ' cursor-default'}`}
               style={{ animationDelay: `${i * 60}ms` }}

@@ -1003,8 +1003,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // speaking again — see updateAgentStateFromAttributes.
   stopAvatarSpeech: () => {
     const { avatarAudioElement, agentAudioElement } = get();
-    avatarAudioElement?.pause();
-    agentAudioElement?.pause();
+    if (avatarAudioElement) {
+      avatarAudioElement.pause();
+      avatarAudioElement.muted = true;
+    }
+    if (agentAudioElement) {
+      agentAudioElement.pause();
+      agentAudioElement.muted = true;
+    }
   },
 
   // Session timeout actions
@@ -1427,6 +1433,7 @@ function updateAgentStateFromAttributes(
       const { avatarAudioElement, agentAudioElement } = get();
       if (avatarAudioElement?.paused) avatarAudioElement.play().catch(() => {});
       if (agentAudioElement?.paused) agentAudioElement.play().catch(() => {});
+      applyAudioRouting(get);
     }
   }
 }

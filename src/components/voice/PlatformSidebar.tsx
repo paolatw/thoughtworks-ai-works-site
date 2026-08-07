@@ -19,7 +19,8 @@ const platformNavItems = [
 
 export function PlatformSidebar() {
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
-  const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
+  const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
+  const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const open = useVoiceSessionStore((s) => s.isPlatformSidebarOpen);
   const setOpen = useVoiceSessionStore((s) => s.setPlatformSidebarOpen);
   const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
@@ -64,7 +65,8 @@ export function PlatformSidebar() {
                 eventLabel: item.label,
               },
             });
-            tellAgent(item.teleQuery);
+            stopAvatarSpeech();
+            sendTextMessage(item.teleQuery);
             setOpen(false);
           }}
           className="text-left font-body text-[18px] font-normal text-white hover-text-underline min-h-[39px] flex items-center leading-snug"
