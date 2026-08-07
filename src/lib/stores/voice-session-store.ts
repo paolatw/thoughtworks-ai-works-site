@@ -144,6 +144,9 @@ interface VoiceSessionState {
   // greeting must never trigger one.
   _pendingSceneBaselineId: string | null;
   _pendingSceneBaselineArmed: boolean;
+  // The query/message text that started the current turn, so a fallback
+  // scene (if one is needed) can match what was actually asked.
+  _pendingSceneBaselineQuery: string | null;
 
   // Chat panel state
   isChatPanelOpen: boolean;
@@ -221,7 +224,30 @@ const FALLBACK_SCENE_CARDS: CardDef[] = [
   { type: 'component', name: 'Developer Experience', desc: 'Portal, IDE and AIOps', query: 'Show me the developer experience' },
 ];
 
-function buildFallbackScene(): SceneData {
+// Best-effort match, not exact-string — a DSL-generated card's query won't
+// always echo the canonical phrasing verbatim. A miss just falls through to
+// the generic overview fallback, which is already an acceptable default.
+function findFallbackComponentForQuery(query: string | null): CardDef | null {
+  if (!query) return null;
+  const q = query.toLowerCase();
+  return FALLBACK_SCENE_CARDS.find((c) => q.includes(String(c.name).toLowerCase())) ?? null;
+}
+
+function buildFallbackScene(query: string | null): SceneData {
+  const matched = findFallbackComponentForQuery(query);
+
+  if (matched) {
+    return {
+      id: `scene-fallback-${Date.now()}`,
+      layout: 'component-detail',
+      badge: matched.name,
+      title: `${matched.name} in AI/works™`,
+      subtitle: matched.desc,
+      cards: [],
+      timestamp: new Date(),
+    };
+  }
+
   return {
     id: `scene-fallback-${Date.now()}`,
     layout: 'components-overview',
@@ -282,6 +308,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   skeletonLayout: null,
   _pendingSceneBaselineId: null,
   _pendingSceneBaselineArmed: false,
+  _pendingSceneBaselineQuery: null,
 
   // Chat panel
   isChatPanelOpen: false,
@@ -421,6 +448,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       skeletonLayout: null,
       _pendingSceneBaselineId: null,
       _pendingSceneBaselineArmed: false,
+      _pendingSceneBaselineQuery: null,
       // Reset avatar state
       avatarEnabled: false,
       avatarVisible: true,
@@ -842,7 +870,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const trimmed = text.trim();
     if (!trimmed) return;
 
-    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true });
+    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true, _pendingSceneBaselineQuery: trimmed });
 
     try {
       await room.localParticipant.sendText(trimmed, { topic: 'lk.chat' });
@@ -975,7 +1003,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const trimmed = message.trim();
     if (!trimmed) return null;
 
-    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true });
+    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true, _pendingSceneBaselineQuery: trimmed });
 
     try {
       // Add to transcripts as user message (visible)
@@ -1381,7 +1409,7 @@ function setupRoomEventListeners(
       } else if (segment.final) {
         // A new question just came in via voice — snapshot the scene as it
         // stands now so we can tell whether scene_viewer produces a fresh one.
-        set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true });
+        set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true, _pendingSceneBaselineQuery: segment.text });
       }
 
       const participantName = participant?.name || participant?.identity || 'Unknown';
@@ -1417,13 +1445,14 @@ function setupRoomEventListeners(
 
       if (isAgent && segment.final && get()._pendingSceneBaselineArmed) {
         const baselineId = get()._pendingSceneBaselineId;
+        const baselineQuery = get()._pendingSceneBaselineQuery;
         set({ _pendingSceneBaselineArmed: false });
         setTimeout(() => {
           const { currentScene } = get();
           if ((currentScene?.id ?? null) !== baselineId) return;
           warn('No scene_viewer response received in time; applying fallback scene', { segmentId: segment.id });
           set((state) => ({
-            currentScene: buildFallbackScene(),
+            currentScene: buildFallbackScene(baselineQuery),
             skeletonLayout: null,
             sceneActive: true,
             sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
