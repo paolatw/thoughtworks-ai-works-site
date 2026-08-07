@@ -139,8 +139,11 @@ interface VoiceSessionState {
 
   // currentScene.id snapshot taken when a user turn starts, so we can tell
   // whether scene_viewer actually produced a fresh scene for that turn — see
-  // SCENE_FALLBACK_TIMEOUT_MS below.
+  // SCENE_FALLBACK_TIMEOUT_MS below. Only "armed" turns (started by a real
+  // user action) schedule a fallback check — agent-initiated speech like the
+  // greeting must never trigger one.
   _pendingSceneBaselineId: string | null;
+  _pendingSceneBaselineArmed: boolean;
 
   // Chat panel state
   isChatPanelOpen: boolean;
@@ -278,6 +281,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   sceneActive: false,
   skeletonLayout: null,
   _pendingSceneBaselineId: null,
+  _pendingSceneBaselineArmed: false,
 
   // Chat panel
   isChatPanelOpen: false,
@@ -415,6 +419,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       sceneFuture: [],
       sceneActive: false,
       skeletonLayout: null,
+      _pendingSceneBaselineId: null,
+      _pendingSceneBaselineArmed: false,
       // Reset avatar state
       avatarEnabled: false,
       avatarVisible: true,
@@ -836,7 +842,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const trimmed = text.trim();
     if (!trimmed) return;
 
-    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null });
+    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true });
 
     try {
       await room.localParticipant.sendText(trimmed, { topic: 'lk.chat' });
@@ -969,7 +975,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const trimmed = message.trim();
     if (!trimmed) return null;
 
-    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null });
+    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true });
 
     try {
       // Add to transcripts as user message (visible)
@@ -1375,7 +1381,7 @@ function setupRoomEventListeners(
       } else if (segment.final) {
         // A new question just came in via voice — snapshot the scene as it
         // stands now so we can tell whether scene_viewer produces a fresh one.
-        set({ _pendingSceneBaselineId: get().currentScene?.id ?? null });
+        set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true });
       }
 
       const participantName = participant?.name || participant?.identity || 'Unknown';
@@ -1409,8 +1415,9 @@ function setupRoomEventListeners(
         };
       });
 
-      if (isAgent && segment.final) {
+      if (isAgent && segment.final && get()._pendingSceneBaselineArmed) {
         const baselineId = get()._pendingSceneBaselineId;
+        set({ _pendingSceneBaselineArmed: false });
         setTimeout(() => {
           const { currentScene } = get();
           if ((currentScene?.id ?? null) !== baselineId) return;
