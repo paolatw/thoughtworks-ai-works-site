@@ -11,7 +11,7 @@ import {
   ParticipantKind
 } from 'livekit-client';
 import { ComponentTemplate, SceneData } from '@/types';
-import { parseDSL } from '@/utils/parseDSL';
+import { parseDSL, type ParsedDSL } from '@/utils/parseDSL';
 import { setInformTeleRoom } from '@/utils/informTele';
 import {
   logSiteToAgent,
@@ -1027,6 +1027,65 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 }));
 
+function sceneDataFromParsedDsl(
+  parsed: ParsedDSL,
+  opts?: { id?: string; footerLeft?: string; footerRight?: string },
+): SceneData {
+  return {
+    id: opts?.id || `scene-${Date.now()}`,
+    badge: parsed.badge,
+    title: parsed.title,
+    subtitle: parsed.subtitle,
+    image: parsed.image,
+    layout: parsed.layout,
+    cards: parsed.cards,
+    followupQuestions: parsed.followupQuestions,
+    footerLeft: opts?.footerLeft,
+    footerRight: opts?.footerRight,
+    timestamp: new Date(),
+  };
+}
+
+// ShowLLM is supposed to render scenes by calling an external `scene_viewer`
+// tool (never by writing DSL as plain text) — see public/prompts/show-llm-system-prompt.md.
+// When the model's tool-call fails, it sometimes narrates the call it meant to make as
+// literal text instead, either wrapped as `{ "dsl": "===CARDS===..." }` or bare. Neither
+// shape ever reaches the ui-engine:scene/setScene channels, so nothing renders and the
+// raw payload leaks into the visible chat. Detect and recover from it client-side.
+const DSL_JSON_LEAK_RE = /\{\s*"dsl"\s*:/;
+const DSL_BARE_LEAK_RE = /={3}\s*CARDS\s*={3}/i;
+
+function recoverLeakedSceneDsl(text: string): { cleanText: string; dsl: string | null } {
+  const jsonMatch = DSL_JSON_LEAK_RE.exec(text);
+  if (jsonMatch) {
+    const cleanText = text.slice(0, jsonMatch.index).replace(/[-–—]+\s*$/, '').trim();
+    const jsonSlice = text.slice(jsonMatch.index);
+    try {
+      const parsed = JSON.parse(jsonSlice);
+      if (typeof parsed.dsl === 'string') return { cleanText, dsl: parsed.dsl };
+    } catch {
+      // Fall back to extracting just the "dsl" string value, in case the JSON
+      // is malformed/truncated (e.g. the model's output got cut off mid-object).
+      const valueMatch = /"dsl"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(jsonSlice);
+      if (valueMatch) {
+        try {
+          return { cleanText, dsl: JSON.parse(`"${valueMatch[1]}"`) };
+        } catch {
+          // Give up recovering the DSL, but still return the cleaned text.
+        }
+      }
+    }
+    return { cleanText, dsl: null };
+  }
+
+  const bareMatch = DSL_BARE_LEAK_RE.exec(text);
+  if (bareMatch) {
+    return { cleanText: text.slice(0, bareMatch.index).trim(), dsl: text.slice(bareMatch.index) };
+  }
+
+  return { cleanText: text, dsl: null };
+}
+
 function applyAudioRouting(get: () => VoiceSessionState) {
   const {
     avatarEnabled,
@@ -1253,10 +1312,31 @@ function setupRoomEventListeners(
         participant?.kind === ParticipantKind.AGENT ||
         participant?.identity === agentParticipant?.identity;
 
+      let text = segment.text;
+      let recoveredScene: SceneData | null = null;
+
+      if (isAgent) {
+        const { cleanText, dsl } = recoverLeakedSceneDsl(text);
+        if (dsl !== null) {
+          text = cleanText;
+          if (segment.final) {
+            try {
+              const parsed = parseDSL(dsl);
+              if (parsed.cards.length > 0 || parsed.layout) {
+                recoveredScene = sceneDataFromParsedDsl(parsed);
+                warn('Recovered scene_viewer DSL that leaked into transcript text', { segmentId: segment.id });
+              }
+            } catch (err) {
+              console.error('Failed to parse leaked scene_viewer DSL from transcript:', err);
+            }
+          }
+        }
+      }
+
       const participantName = participant?.name || participant?.identity || 'Unknown';
       const entry: TranscriptEntry = {
         id: segment.id,
-        text: segment.text,
+        text,
         participant: isAgent ? 'agent' : 'user',
         participantName,
         timestamp: new Date(),
@@ -1264,16 +1344,24 @@ function setupRoomEventListeners(
         isAgent,
       };
 
-      logSpeech(isAgent ? 'agent' : 'user', segment.text, segment.final, { id: segment.id, participantName });
+      logSpeech(isAgent ? 'agent' : 'user', text, segment.final, { id: segment.id, participantName });
 
       set((state) => {
         const existingIndex = state.transcripts.findIndex((t) => t.id === segment.id);
-        if (existingIndex >= 0) {
-          const updated = [...state.transcripts];
-          updated[existingIndex] = entry;
-          return { transcripts: updated };
-        }
-        return { transcripts: [...state.transcripts, entry] };
+        const transcripts = existingIndex >= 0
+          ? state.transcripts.map((t, i) => (i === existingIndex ? entry : t))
+          : [...state.transcripts, entry];
+
+        if (!recoveredScene) return { transcripts };
+
+        return {
+          transcripts,
+          currentScene: recoveredScene,
+          skeletonLayout: null,
+          sceneActive: true,
+          sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
+          sceneFuture: [],
+        };
       });
     }
   });
@@ -1330,19 +1418,11 @@ function setupRoomEventListeners(
         if (message.dsl && typeof message.dsl === 'string') {
           // New DSL path — parse pipe-delimited format
           const parsed = parseDSL(message.dsl);
-          sceneData = {
-            id: message.id || `scene-${Date.now()}`,
-            badge: parsed.badge,
-            title: parsed.title,
-            subtitle: parsed.subtitle,
-            image: parsed.image,
-            layout: parsed.layout,
-            cards: parsed.cards,
-            followupQuestions: parsed.followupQuestions,
+          sceneData = sceneDataFromParsedDsl(parsed, {
+            id: message.id,
             footerLeft: message.footerLeft,
             footerRight: message.footerRight,
-            timestamp: new Date(),
-          };
+          });
         } else {
           // Legacy JSON path (backward compat during migration)
           sceneData = {
