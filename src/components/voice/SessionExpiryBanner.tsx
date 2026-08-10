@@ -36,17 +36,20 @@ export function SessionExpiryBanner() {
   if (!showExpiryBanner) return null;
 
   return (
-    <div className="fixed top-[96px] right-6 z-[9000] flex w-full max-w-[427px] items-center gap-2 rounded-[12px] bg-white/95 p-4 shadow-lg">
-      <div className="relative shrink-0 size-[41px]">
+    <div
+      className="fixed bottom-4 left-[var(--grid-margin)] right-[var(--grid-margin)] z-[9000] flex items-center gap-1.5 rounded-[12px] bg-white/95 px-4 py-2 shadow-lg
+        md:bottom-auto md:left-auto md:top-[96px] md:right-6 md:w-full md:max-w-[427px] md:gap-2 md:p-4"
+    >
+      <div className="relative h-[41px] w-9 shrink-0 md:w-[41px]">
         <img
           src={assetPath('/images/icons/session-expiry-warning.svg')}
           alt=""
           className="absolute inset-0 block size-full"
         />
       </div>
-      <div className="flex flex-1 flex-col items-start gap-2">
+      <div className="flex flex-1 flex-col items-start gap-1 md:gap-2">
         <div className="flex w-full items-start justify-between">
-          <p className="font-body text-[16px] text-[#261a00]">
+          <p className="font-body text-[14px] text-[#261a00] md:text-[16px]">
             <span className="font-bold">Your session will end in</span>{' '}
             <span className="font-bold text-black">{formatCountdown(remainingMs)}</span>
           </p>
@@ -59,7 +62,7 @@ export function SessionExpiryBanner() {
             <X className="h-4 w-4" strokeWidth={2} />
           </button>
         </div>
-        <p className="font-body text-[16px] text-[#261a00]">
+        <p className="font-body text-[14px] text-[#261a00] md:text-[16px]">
           Start a new conversation to continue.
         </p>
       </div>
