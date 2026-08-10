@@ -77,11 +77,11 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
         className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50"
         style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
       >
-        At Thoughtworks, we&rsquo;re exploring new ways for companies to
-        engage with their customers. This experimental beta avatar offers a
-        new way to discover AI/works&#8482;. As the experience is still
-        evolving, responses may occasionally be inaccurate or unexpected. Try
-        it out and let us know what you think.
+        You&rsquo;re chatting with an AI-powered avatar from Thoughtworks.
+        It&rsquo;s an evolving beta, built on the current version of our
+        AI/works&#8482; knowledge base. AI can get things wrong, so please
+        check anything important before acting on it. Give it a try and tell
+        us when we miss it.
       </p>
       {ctaVisible && (
         <div
