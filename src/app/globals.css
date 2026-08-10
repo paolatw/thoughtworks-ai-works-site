@@ -300,19 +300,19 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
 .typing-dot:nth-child(3) { animation-delay: 0.4s; }
 
 /* ── Thinking Indicator (ControlBar header) ── */
-@keyframes thinking-star-glow {
-  0%, 100% { opacity: 0.45; filter: drop-shadow(0 0 2px rgba(255,255,255,0.3)); }
-  50%       { opacity: 1;    filter: drop-shadow(0 0 7px rgba(255,255,255,0.85)); }
+@keyframes thinking-star-scale {
+  0%, 100% { transform: scale(0.6); }
+  50%       { transform: scale(1.15); }
 }
 .thinking-star-1 {
-  animation: thinking-star-glow 1.2s ease-in-out infinite;
+  animation: thinking-star-scale 1.2s ease-in-out infinite;
 }
 .thinking-star-2 {
-  animation: thinking-star-glow 1.2s ease-in-out infinite;
+  animation: thinking-star-scale 1.2s ease-in-out infinite;
   animation-delay: 0.4s;
 }
 .thinking-star-3 {
-  animation: thinking-star-glow 1.2s ease-in-out infinite;
+  animation: thinking-star-scale 1.2s ease-in-out infinite;
   animation-delay: 0.8s;
 }
 
@@ -325,8 +325,28 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   display: inline-block;
   animation: thinking-dot 1.4s ease-in-out infinite;
 }
-.thinking-dot:nth-child(2) { animation-delay: 0.2s; }
-.thinking-dot:nth-child(3) { animation-delay: 0.4s; }
+.thinking-dot-2 { animation-delay: 0.2s; }
+.thinking-dot-3 { animation-delay: 0.4s; }
+
+@keyframes thinking-text-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.thinking-text-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255,255,255,0.45) 0%,
+    rgba(255,255,255,0.45) 40%,
+    #ffffff 50%,
+    rgba(255,255,255,0.45) 60%,
+    rgba(255,255,255,0.45) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: thinking-text-shimmer 2s linear infinite;
+}
 
 /* ── Sleep Mode (dim after mouse idle) ── */
 .telelabor-panel .chat-message-bubble,
