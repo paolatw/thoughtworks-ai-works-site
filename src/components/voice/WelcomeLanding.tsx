@@ -56,7 +56,11 @@ export function WelcomeLanding() {
 
   const [page, setPage] = useState(0);
   const [wideDesktop, setWideDesktop] = useState(false);
-  const direction = useRef(1); // 1 = forward (next), -1 = backward (prev)
+  // Adaptive step cadence, matching the rhythm of thoughtworks.com/ai/works's
+  // card-carousel-with-animation__track: rapid successive clicks snap fast,
+  // a single/deliberate click glides in slower.
+  const lastNavAtRef = useRef(0);
+  const stepDurationRef = useRef(0.6);
 
   useEffect(() => {
     const mql = window.matchMedia('(min-width: 1200px)');
@@ -104,15 +108,22 @@ export function WelcomeLanding() {
     setPage((p) => Math.min(p, maxPage));
   }, [maxPage]);
 
+  const stepCadence = useCallback(() => {
+    const now = Date.now();
+    const elapsed = now - lastNavAtRef.current;
+    lastNavAtRef.current = now;
+    stepDurationRef.current = elapsed < 500 ? 0.4 : elapsed < 1200 ? 1 : 2;
+  }, []);
+
   const scrollPrev = useCallback(() => {
-    direction.current = -1;
+    stepCadence();
     setPage((p) => (p > 0 ? p - 1 : maxPage));
-  }, [maxPage]);
+  }, [maxPage, stepCadence]);
 
   const scrollNext = useCallback(() => {
-    direction.current = 1;
+    stepCadence();
     setPage((p) => (p < maxPage ? p + 1 : 0));
-  }, [maxPage]);
+  }, [maxPage, stepCadence]);
 
   // When a scene is active, hide completely
   if (hasScene) return null;
@@ -190,9 +201,9 @@ export function WelcomeLanding() {
               >
                 <motion.div
                   key={page}
-                  initial={{ x: direction.current * 40, opacity: 0 }}
+                  initial={{ x: 56, opacity: 0 }}
                   animate={{ x: 0, opacity: 1 }}
-                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  transition={{ duration: stepDurationRef.current, ease: [0.22, 1, 0.36, 1] }}
                   className="flex justify-start items-center gap-[var(--grid-gutter)]"
                 >
                   {visibleCards.map((card, idx) => (
