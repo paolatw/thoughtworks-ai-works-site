@@ -95,6 +95,8 @@ interface VoiceSessionState {
   // Session timeout
   sessionStartTime: number | null;
   showTimeoutModal: boolean;
+  showExpiryBanner: boolean;
+  _expiryBannerShown: boolean;
   _timeoutCheckInterval: NodeJS.Timeout | null;
 
   // Agent
@@ -192,6 +194,7 @@ interface VoiceSessionState {
 
   // Session timeout actions
   refreshSession: () => Promise<void>;
+  dismissExpiryBanner: () => void;
 }
 
 
@@ -277,6 +280,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // Session timeout state
   sessionStartTime: null,
   showTimeoutModal: false,
+  showExpiryBanner: false,
+  _expiryBannerShown: false,
   _timeoutCheckInterval: null,
 
   // Avatar state
@@ -752,6 +757,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         // Reset timeout state
         sessionStartTime: null,
         showTimeoutModal: false,
+        showExpiryBanner: false,
+        _expiryBannerShown: false,
         _timeoutCheckInterval: null,
       });
       logLifecycle('session disconnected');
@@ -1094,11 +1101,15 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     log('Refreshing session due to timeout');
     logLifecycle('session refresh triggered');
     
-    set({ showTimeoutModal: false });
-    
+    set({ showTimeoutModal: false, showExpiryBanner: false });
+
     // Disconnect current session and create a new one
     await disconnect();
     await connect();
+  },
+
+  dismissExpiryBanner: () => {
+    set({ showExpiryBanner: false });
   },
 }));
 
@@ -1752,7 +1763,8 @@ function startTimeoutCheck(
   get: () => VoiceSessionState
 ) {
   const TIMEOUT_TIME = 10 * 60 * 1000; // 10 minutes
-  const CHECK_INTERVAL = 10 * 1000; // Check every 10 seconds
+  const EXPIRY_WARNING_TIME = 8 * 60 * 1000; // 8 minutes - show expiry banner with 2:00 countdown
+  const CHECK_INTERVAL = 1000; // Check every second, so the banner countdown ticks precisely
 
   // Clear any existing interval
   const { _timeoutCheckInterval } = get();
@@ -1761,8 +1773,8 @@ function startTimeoutCheck(
   }
 
   const interval = setInterval(() => {
-    const { sessionStartTime, sessionState, refreshSession } = get();
-    
+    const { sessionStartTime, sessionState, _expiryBannerShown, refreshSession } = get();
+
     if (sessionState !== 'connected' || !sessionStartTime) {
       return;
     }
@@ -1774,11 +1786,18 @@ function startTimeoutCheck(
       // 10 minutes reached - show modal (user must click to refresh)
       log('Session timeout reached (10 minutes), showing modal');
       logLifecycle('session timeout reached', { elapsed });
-      set({ showTimeoutModal: true });
-      
+      set({ showTimeoutModal: true, showExpiryBanner: false });
+
       // Stop the interval - no more checks needed until user refreshes
       clearInterval(interval);
       set({ _timeoutCheckInterval: null });
+    } else if (elapsed >= EXPIRY_WARNING_TIME && !_expiryBannerShown) {
+      // 8 minutes reached - show the "session will end in 2:00" banner.
+      // _expiryBannerShown (separate from showExpiryBanner) latches so that
+      // dismissing the banner via the close button doesn't bring it back.
+      log('Session expiry warning reached (8 minutes), showing banner');
+      logLifecycle('session expiry banner shown', { elapsed });
+      set({ showExpiryBanner: true, _expiryBannerShown: true });
     }
   }, CHECK_INTERVAL);
 

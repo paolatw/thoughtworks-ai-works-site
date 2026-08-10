@@ -7,6 +7,7 @@ import { SceneLayout } from '@/components/voice/SceneLayout';
 import { ControlBar } from '@/components/voice/ControlBar';
 import { ChatPanel } from '@/components/voice/ChatPanel';
 import { SessionTimeoutModal } from '@/components/voice/SessionTimeoutModal';
+import { SessionExpiryBanner } from '@/components/voice/SessionExpiryBanner';
 import { PlatformSidebar } from '@/components/voice/PlatformSidebar';
 import { GridOverlay } from '@/components/dev/GridOverlay';
 
@@ -71,6 +72,7 @@ export default function RootLayout({
           <PlatformSidebar />
           <ChatPanel />
           <SessionTimeoutModal />
+          <SessionExpiryBanner />
           {process.env.NODE_ENV === 'development' && <GridOverlay />}
         </VoiceSessionProvider>
         {/*
