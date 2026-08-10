@@ -48,6 +48,7 @@ if [ "$DEPLOY_BACKEND" = true ]; then
     --region="$REGION" \
     --platform=managed \
     --allow-unauthenticated \
+    --min-instances=1 \
     --service-account="ai-works-conversation@${PROJECT}.iam.gserviceaccount.com" \
     --update-secrets=SESSION_TOKEN_SECRET=session-token-secret:latest \
     --project="$PROJECT"
