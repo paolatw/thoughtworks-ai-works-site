@@ -11,7 +11,7 @@
  *   npm run test:hallucination
  *
  * With LLM judge:
- *   ANTHROPIC_API_KEY=sk-ant-... npm run test:hallucination
+ *   CEREBRAS_API_KEY=csk-... npm run test:hallucination
  */
 
 import { defineConfig } from '@playwright/test';

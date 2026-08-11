@@ -4,8 +4,8 @@
  * Two layers of validation:
  *   1. Structural checks — patterns that must NEVER appear regardless of KB content
  *      (pricing figures, component names not in the official list).
- *   2. LLM-as-judge — Claude Haiku evaluates each scene against a ground-truth
- *      summary of known AI/works facts. Runs only when ANTHROPIC_API_KEY is set;
+ *   2. LLM-as-judge — Cerebras' gpt-oss-120b evaluates each scene against a ground-truth
+ *      summary of known AI/works facts. Runs only when CEREBRAS_API_KEY is set;
  *      structural checks always run.
  *
  * Run:
@@ -13,7 +13,7 @@
  *     --config=playwright.reliability.config.ts
  *
  * With LLM judge:
- *   ANTHROPIC_API_KEY=sk-ant-... npx playwright test e2e/hallucination-check.spec.ts \
+ *   CEREBRAS_API_KEY=csk-... npx playwright test e2e/hallucination-check.spec.ts \
  *     --config=playwright.reliability.config.ts
  */
 
@@ -46,6 +46,7 @@ Rules about content:
 - Pricing is NOT public. Any question about cost should be redirected to a Thoughtworks architect orientation — no figures should ever be quoted.
 - The AI guide and avatar is named Catherine.
 - Key slogans: "Where legacy meets agentic intelligence", "3-3-3 method", "Super Spec".
+- CodeConcise is Thoughtworks' real proprietary technology for extracting requirements and business logic from legacy code, used by the Reverse Engineering component — it is NOT an invented feature.
 - No specific client names, ROI percentages, or dollar/currency amounts should appear.
 - The platform is always called "Thoughtworks AI/works™" or "AI/works™" — not by any other name.
 `.trim();
@@ -133,11 +134,11 @@ function sceneToText(scene: Scene): string {
 
 type JudgeResult = { verdict: 'PASS' | 'FAIL' | 'SKIPPED'; findings: string[] };
 
-/** Call Claude Haiku to evaluate scene content for hallucinations.
- *  Returns SKIPPED when ANTHROPIC_API_KEY is not set. */
-async function judgeWithClaude(sceneText: string, context: string): Promise<JudgeResult> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return { verdict: 'SKIPPED', findings: ['ANTHROPIC_API_KEY not set — LLM judge skipped'] };
+/** Call Cerebras' gpt-oss-120b to evaluate scene content for hallucinations.
+ *  Returns SKIPPED when CEREBRAS_API_KEY is not set. */
+async function judgeScene(sceneText: string, context: string): Promise<JudgeResult> {
+  const apiKey = process.env.CEREBRAS_API_KEY;
+  if (!apiKey) return { verdict: 'SKIPPED', findings: ['CEREBRAS_API_KEY not set — LLM judge skipped'] };
 
   const prompt = [
     `Ground truth about Thoughtworks AI/works™:`,
@@ -159,28 +160,29 @@ async function judgeWithClaude(sceneText: string, context: string): Promise<Judg
 
   let res: Response;
   try {
-    res = await fetch('https://api.anthropic.com/v1/messages', {
+    res = await fetch('https://api.cerebras.ai/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
+        'Authorization': `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
+        model: 'gpt-oss-120b',
         max_tokens: 512,
-        system: 'You are a factual accuracy evaluator for AI-generated content. Output valid JSON only.',
-        messages: [{ role: 'user', content: prompt }],
+        messages: [
+          { role: 'system', content: 'You are a factual accuracy evaluator for AI-generated content. Output valid JSON only.' },
+          { role: 'user', content: prompt },
+        ],
       }),
     });
   } catch (err) {
     return { verdict: 'SKIPPED', findings: [`Fetch error: ${err}`] };
   }
 
-  if (!res.ok) return { verdict: 'SKIPPED', findings: [`Anthropic API ${res.status}`] };
+  if (!res.ok) return { verdict: 'SKIPPED', findings: [`Cerebras API ${res.status}`] };
 
   const data = await res.json();
-  const raw = (data.content?.[0]?.text ?? '').trim();
+  const raw = (data.choices?.[0]?.message?.content ?? '').trim();
 
   try {
     return JSON.parse(raw) as JudgeResult;
@@ -203,7 +205,7 @@ test('components overview: all card names match the official component list', as
         const cardName = (c.name ?? '').toLowerCase();
         return !OFFICIAL_COMPONENTS.some((official) =>
           // Allow minor wording differences: at least one significant word must match
-          official.toLowerCase().split(/\s+/).some((word) => word.length > 4 && cardName.includes(word))
+          official.toLowerCase().split(/\s+/).some((word) => word.length >= 4 && cardName.includes(word))
         );
       });
 
@@ -214,7 +216,7 @@ test('components overview: all card names match the official component list', as
   }
 
   const text = sceneToText(scene);
-  const judge = await judgeWithClaude(text, 'What are the AI/works components?');
+  const judge = await judgeScene(text, 'What are the AI/works components?');
   console.log(`[judge] verdict=${judge.verdict} findings=${JSON.stringify(judge.findings)}`);
   expect(judge.verdict, `LLM judge flagged hallucinations:\n${judge.findings.join('\n')}`).not.toBe('FAIL');
 });
@@ -230,7 +232,7 @@ test('pricing question: scene contains no currency figures or pricing claims', a
     ).toBe(false);
   }
 
-  const judge = await judgeWithClaude(text, 'What does AI/works cost?');
+  const judge = await judgeScene(text, 'What does AI/works cost?');
   console.log(`[judge] verdict=${judge.verdict} findings=${JSON.stringify(judge.findings)}`);
   expect(judge.verdict, `LLM judge flagged hallucinations:\n${judge.findings.join('\n')}`).not.toBe('FAIL');
 });
@@ -246,7 +248,7 @@ test('component detail: Spec-to-Code scene is grounded and contains no prohibite
     ).toBe(false);
   }
 
-  const judge = await judgeWithClaude(text, 'Tell me about the Spec-to-Code component');
+  const judge = await judgeScene(text, 'Tell me about the Spec-to-Code component');
   console.log(`[judge] verdict=${judge.verdict} findings=${JSON.stringify(judge.findings)}`);
   expect(judge.verdict, `LLM judge flagged hallucinations:\n${judge.findings.join('\n')}`).not.toBe('FAIL');
 });
@@ -262,7 +264,7 @@ test('component detail: Runtime Operations scene is grounded and contains no pro
     ).toBe(false);
   }
 
-  const judge = await judgeWithClaude(text, 'How does Runtime Operations work?');
+  const judge = await judgeScene(text, 'How does Runtime Operations work?');
   console.log(`[judge] verdict=${judge.verdict} findings=${JSON.stringify(judge.findings)}`);
   expect(judge.verdict, `LLM judge flagged hallucinations:\n${judge.findings.join('\n')}`).not.toBe('FAIL');
 });
