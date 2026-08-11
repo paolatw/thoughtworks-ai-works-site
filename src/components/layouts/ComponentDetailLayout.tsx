@@ -93,7 +93,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
               Mobile: normal stacked flow with gap-[24px]. */}
         <div className="flex flex-col items-start lg:h-full">
           {subtitle && (
-            <p className="font-body text-[20px] font-normal leading-[24px] text-white w-full">
+            <p className="font-body text-[18px] lg:text-[20px] font-normal leading-[24px] text-white w-full">
               Ask me more about {subtitle.charAt(0).toLowerCase() + subtitle.slice(1)}
             </p>
           )}
@@ -144,7 +144,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
             <h2 className="font-body text-[28px] font-bold leading-[34px] text-white">
               Ask another question
             </h2>
-            <p className="font-body text-[20px] font-normal leading-[32.5px] text-white">
+            <p className="font-body text-[18px] lg:text-[20px] font-normal leading-[32.5px] text-white">
               Or pick a question below to continue conversation
             </p>
           </div>

@@ -181,18 +181,18 @@ export function WelcomeLanding() {
               </button>
             )}
 
-          <main className="flex flex-col justify-start min-w-0 w-full lg:max-w-[1000px]">
+          <main className="flex flex-col flex-1 lg:flex-none justify-start min-w-0 w-full lg:max-w-[1000px]">
               <h1 className="font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] w-full break-words [overflow-wrap:anywhere]"
                 style={{ maxWidth: 'var(--text-mobile-cap)' }}>
                 Ask me anything about AI/works&trade;
               </h1>
 
-              <p className="font-body text-base sm:text-lg md:text-[20px] font-normal leading-[1.6] md:leading-[32.5px] text-white mt-3 sm:mt-4 lg:mt-[42px]">
+              <p className="font-body text-[18px] lg:text-[20px] font-normal leading-[1.6] md:leading-[32.5px] text-white mt-3 sm:mt-4 lg:mt-[42px]">
                 Or pick a question below to get started.
               </p>
 
               <div
-                className="welcome-cards-row mt-16 sm:mt-7 lg:mt-[28px] w-full lg:max-w-[1000px] overflow-hidden"
+                className="welcome-cards-row mt-auto lg:mt-[28px] w-full lg:max-w-[1000px] overflow-hidden"
                 style={
                   isPlatformSidebarOpen
                     ? { maxWidth: 'calc(100vw - var(--glass-chat-width) - 317px - var(--grid-gutter))' }
@@ -379,7 +379,7 @@ export function WelcomeLanding() {
             <RiMicAiLine aria-hidden="true" className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
           </div>
           <p className="font-body text-sm sm:text-base font-normal leading-relaxed text-white">
-            To enable the voice conversation, we need access to your microphone. Your audio data will be processed in real time to facilitate the interaction and will not be stored after the session ends.
+            To enable the voice conversation, we need access to your microphone. Your audio will be processed in real time to support the interaction and stored for a short period to help improve the experience.
           </p>
         </div>
       </main>

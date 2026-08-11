@@ -31,14 +31,14 @@ function setupStore(overrides: Record<string, unknown> = {}) {
 }
 
 describe('WelcomeLanding cards row spacing', () => {
-  it('welcome-cards-row has correct responsive top margin', () => {
+  it('welcome-cards-row docks to the bottom on mobile/tablet, matches Figma spacing on desktop', () => {
     setupStore({ sessionState: 'connected', avatarVideoTrack: {} });
     const { container } = render(<WelcomeLanding knowledgeBaseQuestions={[]} />);
 
     const row = container.querySelector('.welcome-cards-row');
     expect(row).not.toBeNull();
-    expect(row!.className).toContain('mt-16');
-    expect(row!.className).toContain('sm:mt-7');
+    expect(row!.className).toContain('mt-auto');
+    expect(row!.className).toContain('lg:mt-[28px]');
   });
 });
 
