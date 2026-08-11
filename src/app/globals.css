@@ -192,11 +192,13 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   padding-inline: var(--grid-margin);
 }
 
-/* ── Desktop Overflow Lock — only when a scene is active ── */
+/* ── Overflow Lock — only when a scene is active, mobile and desktop alike ── */
 /* The fixed-viewport experience applies to app scenes only, not the homepage. */
-@media (min-width: 1024px) {
-  html:has(.scene-content), body:has(.scene-content) { height: 100dvh; overflow: hidden; }
-}
+/* Applies at every breakpoint so content can never scroll behind the fixed   */
+/* header on mobile the way it could when this was desktop-only (>=1024px);   */
+/* <main class="overflow-auto"> (SceneManager.tsx) is the internal scroll     */
+/* region at every size, same as it already was on desktop.                   */
+html:has(.scene-content), body:has(.scene-content) { height: 100dvh; overflow: hidden; }
 
 /* ── Scene content area column constraint ── */
 /* Right edge aligns with the LEFT edge (beginning) of the named column:        */

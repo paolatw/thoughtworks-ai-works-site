@@ -64,7 +64,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
 
       {/* ── Full-width title ── */}
       {title && (
-        <h1 className="font-display text-[34px] font-bold leading-[40.8px] text-white mb-[24px]">
+        <h1 className="font-display text-2xl font-bold leading-7 text-white mb-[24px] lg:text-[34px] lg:leading-[40.8px]">
           {title}
         </h1>
       )}
