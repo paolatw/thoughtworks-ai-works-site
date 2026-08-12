@@ -47,6 +47,7 @@ Rules about content:
 - The AI guide and avatar is named Catherine.
 - Key slogans: "Where legacy meets agentic intelligence", "3-3-3 method", "Super Spec".
 - CodeConcise is Thoughtworks' real proprietary technology for extracting requirements and business logic from legacy code, used by the Reverse Engineering component — it is NOT an invented feature.
+- Mechanical Orchard is Thoughtworks' real partner for legacy mainframe modernization (COBOL, JCL), referenced alongside CodeConcise in the Reverse Engineering component — it is NOT an invented feature or partnership.
 - No specific client names, ROI percentages, or dollar/currency amounts should appear.
 - The platform is always called "Thoughtworks AI/works™" or "AI/works™" — not by any other name.
 `.trim();
