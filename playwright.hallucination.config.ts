@@ -15,6 +15,23 @@
  */
 
 import { defineConfig } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
+
+// Load .env.local so CEREBRAS_API_KEY (and similar) reach process.env without
+// requiring the caller to export them manually. Values already set in the
+// environment take precedence over the file.
+const envLocalPath = path.resolve(__dirname, '.env.local');
+if (fs.existsSync(envLocalPath)) {
+  for (const line of fs.readFileSync(envLocalPath, 'utf8').split('\n')) {
+    const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)?\s*$/);
+    if (!match) continue;
+    const [, key, value = ''] = match;
+    if (process.env[key] === undefined) {
+      process.env[key] = value.replace(/^['"]|['"]$/g, '');
+    }
+  }
+}
 
 export default defineConfig({
   testDir: './e2e',
