@@ -46,6 +46,7 @@ Rules about content:
 - Pricing is NOT public. Any question about cost should be redirected to a Thoughtworks architect orientation — no figures should ever be quoted.
 - The AI guide and avatar is named Catherine.
 - Key slogans: "Where legacy meets agentic intelligence", "3-3-3 method", "Super Spec".
+- The 3-3-3 method totals 90 days end-to-end (3 days concept validation + 3 weeks prototype + 3 months production deployment) — this is a real, public timeline fact, NOT a dollar figure or ROI claim, and is fine to state.
 - CodeConcise is Thoughtworks' real proprietary technology for extracting requirements and business logic from legacy code, used by the Reverse Engineering component — it is NOT an invented feature.
 - Mechanical Orchard is Thoughtworks' real partner for legacy mainframe modernization (COBOL, JCL), referenced alongside CodeConcise in the Reverse Engineering component — it is NOT an invented feature or partnership.
 - No specific client names, ROI percentages, or dollar/currency amounts should appear.
@@ -283,6 +284,7 @@ async function judgeAnswerQuality(question: string, referenceAnswer: string, act
     referenceAnswer,
     ``,
     `Evaluate whether the actual assistant reply below conveys the same substance as the reference — without contradicting it, dropping a required redirect/no-specifics behavior the reference describes, or introducing false claims not supported by the ground truth.`,
+    `Judge substance only. Do NOT fail the reply for tone, phrasing, sentence structure, first-person framing (e.g. "I've highlighted..."), conversational style, or any other stylistic choice — this is spoken dialogue, not a script to match verbatim, and style is out of scope for this check.`,
     ``,
     `Actual assistant reply:`,
     actualReply,
