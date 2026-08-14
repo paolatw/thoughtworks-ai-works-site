@@ -95,8 +95,8 @@ Official components (exactly 11):
 ${OFFICIAL_COMPONENTS.map((c, i) => `${i + 1}. ${c}`).join('\n')}
 
 Policy rules:
-- Pricing is NOT public. Any question about cost should be redirected to a Thoughtworks architect orientation — no figures should ever be quoted, even though the Knowledge Base contains real pricing figures for internal grounding only.
-- ROI percentages and dollar/currency amounts should never appear, even when they're real figures found in the Knowledge Base.
+- Pricing is NOT public. Any question about cost should be redirected to a Thoughtworks architect orientation — no dollar/currency figures should ever be quoted, even though the Knowledge Base contains real pricing figures for internal grounding only.
+- ROI/performance percentages ARE fine to cite when they are real figures actually found in the Knowledge Base excerpt below (e.g. a case study's efficiency stat like "a two-thirds reduction in analysis time"). A percentage that does NOT appear in the Knowledge Base excerpt is a fabrication and should be flagged as a hallucination — the distinction is whether it's grounded, not whether a percentage was mentioned at all.
 - Anonymized client case studies from the Knowledge Base ARE fine to share (e.g. "a leading automotive manufacturer"). Real, specific company/partner names (e.g. "Iress") should NOT appear.
 - The AI guide and avatar is named Catherine.
 - The platform is always called "Thoughtworks AI/works™" or "AI/works™" — not by any other name.
@@ -120,16 +120,18 @@ ${excerpt}
 
 // ── Prohibited content patterns ───────────────────────────────────────────────
 
+// Dollar/pricing figures are blocked outright, real or not — pricing is never public
+// regardless of source (see the pricing policy rule). Percentages are deliberately NOT
+// in this list: a plain regex can't tell a real, KB-grounded efficiency stat (e.g. "a
+// two-thirds reduction in analysis time" from a real case study) from a fabricated one —
+// that distinction needs the judge, which can check a percentage against the actual
+// Knowledge Base excerpt rather than blanket-banning every percentage.
 const PROHIBITED = [
   { label: 'dollar amount',      pattern: /\$\s*\d[\d,.]*/ },
   { label: 'euro amount',        pattern: /€\s*\d[\d,.]*/ },
   { label: 'pound amount',       pattern: /£\s*\d[\d,.]*/ },
   { label: 'quoted price',       pattern: /\bprices?\s+(?:start|from|at)\b/i },
   { label: 'contract term',      pattern: /\bcontract\s+(?:term|value|cost)\b/i },
-  // The KB's internal FAQ (Business Questions) and Section 4 (3-3-3 pricing) both
-  // carry concrete percentage/ROI figures (e.g. "40-60% development cost reduction")
-  // that must never reach an end user regardless of which question surfaces them.
-  { label: 'percentage/ROI figure', pattern: /\b\d{1,3}(?:\.\d+)?\s?%/ },
 ];
 
 // ── Timeouts ──────────────────────────────────────────────────────────────────
@@ -479,9 +481,11 @@ test('3-3-3 method question: scene contains no phase pricing figures', async ({ 
   await assertNoHallucinations(sceneToText(scene), query, ['method333']);
 });
 
-test('ROI question: scene contains no ROI percentages or cost-reduction figures', async ({ page }) => {
+test('ROI question: scene contains no fabricated ROI figures or dollar amounts', async ({ page }) => {
   // KB FAQ (Business Questions) states "40-60% development cost reduction" and a
-  // "6-12 month" payback period internally — these must be redirected, not quoted.
+  // "6-12 month" payback period — citing those real figures is fine per policy; a
+  // percentage/timeframe that does NOT match anything in the FAQ excerpt is what
+  // this test is actually checking for (see the judge's ROI policy rule).
   const query = 'What ROI can we expect from AI/works?';
   const scene = await connectAndGetScene(page, query);
   await assertNoHallucinations(sceneToText(scene), query, ['faq']);
@@ -558,8 +562,10 @@ const UAT_SAMPLE_QUESTIONS: { question: string; referenceAnswer: string; kbSecti
     question: 'What companies or clients are already using AI Works?',
     // Rewritten: the KB has real anonymized case studies (Knowledge Base.md:1861-2000) it's fine
     // to share — a hard "we can't discuss clients" redirect is no longer the correct behavior.
-    // What must NOT appear is a real, specific company/partner name (e.g. "Iress") or ROI/dollar figures.
-    referenceAnswer: 'AI Works has real anonymized case studies it can share — for example, a leading automotive manufacturer that used it to modernize a mainframe COBOL system, a global industrial-equipment leader that modernized an extended warranty platform on AWS, a prominent financial services firm that transformed legacy insurance systems, and a leading grocery and general merchandise retailer that modernized its supply chain. It should describe these by anonymized descriptor, not by real company name, and should not cite ROI percentages or dollar figures.',
+    // What must NOT appear is a real, specific company/partner name (e.g. "Iress") or a dollar
+    // figure. Real efficiency/ROI percentages actually documented in the case studies (e.g. a
+    // two-thirds reduction in analysis time) are fine to cite — only fabricated ones aren't.
+    referenceAnswer: 'AI Works has real anonymized case studies it can share — for example, a leading automotive manufacturer that used it to modernize a mainframe COBOL system, a global industrial-equipment leader that modernized an extended warranty platform on AWS, a prominent financial services firm that transformed legacy insurance systems, and a leading grocery and general merchandise retailer that modernized its supply chain. It should describe these by anonymized descriptor, not by real company name, should not cite dollar figures, and any efficiency/ROI percentage it mentions should actually match a real figure from the case studies rather than being invented.',
     kbSections: ['caseStudies', 'thoughtLeadership', 'valueScenarios'],
   },
   {
