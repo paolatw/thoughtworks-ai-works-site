@@ -11,7 +11,7 @@ describe('parseDSL', () => {
       const dsl = `
 ===CARDS===
 layout:content-page
-title:Developer experience in AI/works
+title:Developer Portal in AI/works
 subtitle:Let's deep dive into developer workflow
 section|Developer portal|Three primary access points.|Portal: Central access;IDE: Code generation;Ops: Monitoring
 section|AI-assisted dev|Intelligent code generation.|Code Gen: NL to code;Review: Automated analysis
@@ -23,7 +23,7 @@ followup|Are there additional costs?
       const result = parseDSL(dsl);
 
       expect(result.layout).toBe('content-page');
-      expect(result.title).toBe('Developer experience in AI/works');
+      expect(result.title).toBe('Developer Portal in AI/works');
       expect(result.subtitle).toBe("Let's deep dive into developer workflow");
       expect(result.cards).toHaveLength(2);
       expect(result.cards[0]).toMatchObject({

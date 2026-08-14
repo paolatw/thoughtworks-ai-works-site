@@ -18,9 +18,9 @@ const ENTRIES: [string, string, string][] = [
   ['context library',
     'context library 640x440_3604.png',
     'context library 800x800_3604.png'],
-  ['developer experience',
-    'developer experience 640x440_3604.png',
-    'developer experience 800x800_3604.png'],
+  ['developer portal',
+    'developer portal 640x440_3604.png',
+    'developer portal 800x800_3604.png'],
   ['requirements capture & enrichment',
     'req captura and enrichment 640x440_3604.png',
     'req captura and enrichment 800x800_3604.png'],
@@ -61,7 +61,7 @@ export function resolveComponentImages(name: string): ComponentImageSet | undefi
   if (!key) return undefined;
   if (map[key]) return map[key];
 
-  // Scene titles are full sentences (e.g. "Developer experience in AI/works™"),
+  // Scene titles are full sentences (e.g. "Developer Portal in AI/works™"),
   // not the bare component name, so fall back to a substring match.
   for (const k of Object.keys(map)) {
     if (key.includes(k)) return map[k];

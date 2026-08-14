@@ -224,7 +224,7 @@ const FALLBACK_SCENE_CARDS: CardDef[] = [
   { type: 'component', name: 'Runtime Operations', desc: 'AIOps: monitor, regenerate, secure', query: 'Show me runtime operations' },
   { type: 'component', name: 'Control Plane', desc: 'Orchestration, governance, guardrails', query: 'Show me the control plane' },
   { type: 'component', name: 'LLMs & SLMs', desc: 'The heterogeneous AI engine', query: 'Show me the LLMs and SLMs' },
-  { type: 'component', name: 'Developer Experience', desc: 'Portal, IDE and AIOps', query: 'Show me the developer experience' },
+  { type: 'component', name: 'Developer Portal', desc: 'Portal, IDE and AIOps', query: 'Show me the developer portal' },
 ];
 
 // Best-effort match, not exact-string — a DSL-generated card's query won't

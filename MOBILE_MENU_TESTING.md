@@ -63,7 +63,7 @@ The mobile menu will ONLY appear when ALL these conditions are met:
 7. **Test menu functionality:**
    - Click the menu button → dropdown expands
    - Verify all 9 navigation items are visible:
-     - Developer experience
+     - Developer Portal
      - Reverse engineering
      - Requirement capture & Enrichment
      - Context Library
@@ -111,7 +111,7 @@ window.innerWidth
 │                         │
 │  [Dropdown menu when    │
 │   expanded]             │
-│  • Developer experience │
+│  • Developer Portal │
 │  • Reverse engineering  │
 │  • ... (7 more items)   │
 └─────────────────────────┘

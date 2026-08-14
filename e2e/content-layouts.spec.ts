@@ -25,7 +25,7 @@ test.describe('Content page layout', () => {
     await injectScene(page, {
       id: 'test-content-page',
       layout: 'layout:content-page',
-      title: 'Developer experience in AI/works',
+      title: 'Developer Portal in AI/works',
       subtitle: 'Deep dive into developer workflow',
       cards: [
         { type: 'section', heading: 'Developer portal', summary: 'Three access points.', body: 'Portal: Central;IDE: Code gen;Ops: Monitoring' },
@@ -35,7 +35,7 @@ test.describe('Content page layout', () => {
       timestamp: new Date().toISOString(),
     });
 
-    await expect(page.getByText('Developer experience in AI/works')).toBeVisible();
+    await expect(page.getByText('Developer Portal in AI/works')).toBeVisible();
     await expect(page.getByText('Deep dive into developer workflow')).toBeVisible();
     await expect(page.getByText('Developer portal')).toBeVisible();
     await expect(page.getByText('AI-assisted dev')).toBeVisible();

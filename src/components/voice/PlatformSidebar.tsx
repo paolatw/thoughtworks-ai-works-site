@@ -6,7 +6,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 const AVATAR_READY_FALLBACK_MS = 8000;
 
 const platformNavItems = [
-  { label: 'Developer experience', teleQuery: 'Show me about the developer experience' },
+  { label: 'Developer Portal', teleQuery: 'Show me about the developer portal' },
   { label: 'Reverse engineering', teleQuery: 'Show me reverse engineering capabilities' },
   { label: 'Requirement capture & Enrichment', teleQuery: 'Show me requirements capture and enrichment' },
   { label: 'Context Library', teleQuery: 'Show me about the context library' },

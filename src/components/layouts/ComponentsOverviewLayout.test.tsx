@@ -13,10 +13,10 @@ import { ComponentsOverviewLayout } from './ComponentsOverviewLayout';
 const MOCK_CARDS = [
   {
     type: 'component' as const,
-    name: 'Developer experience',
+    name: 'Developer Portal',
     desc: 'Central developer portal for all capabilities',
     image: '',
-    query: 'Tell me about developer experience',
+    query: 'Tell me about the developer portal',
   },
   {
     type: 'component' as const,
@@ -38,7 +38,7 @@ describe('ComponentsOverviewLayout — card hover underline', () => {
   it('each card button carries hover:underline so text-decoration inherits on hover', () => {
     render(<ComponentsOverviewLayout cards={MOCK_CARDS} title="Explore" />);
 
-    const buttons = screen.getAllByRole('button', { name: /developer experience|reverse engineering/i });
+    const buttons = screen.getAllByRole('button', { name: /developer portal|reverse engineering/i });
     buttons.forEach((btn) => {
       expect(btn.className).toContain('hover:underline');
     });
@@ -47,7 +47,7 @@ describe('ComponentsOverviewLayout — card hover underline', () => {
   it('card titles are rendered inside the button so they inherit hover:underline', () => {
     render(<ComponentsOverviewLayout cards={MOCK_CARDS} title="Explore" />);
 
-    for (const name of ['Developer experience', 'Reverse engineering']) {
+    for (const name of ['Developer Portal', 'Reverse engineering']) {
       const h3 = screen.getByText(name);
       const btn = h3.closest('button');
       expect(btn).not.toBeNull();
@@ -98,7 +98,7 @@ describe('ComponentsOverviewLayout — card info section style (Figma 1043-6809)
   it('card title and description have no relative positioning needed (no overlay)', () => {
     render(<ComponentsOverviewLayout cards={MOCK_CARDS} title="Explore" />);
 
-    for (const text of ['Developer experience', 'Reverse engineering']) {
+    for (const text of ['Developer Portal', 'Reverse engineering']) {
       const el = screen.getByText(text);
       expect(el.className).not.toContain('relative');
     }

@@ -46,7 +46,7 @@ component|Spec-to-Code|Generate, assemble and test the code|—|Show me spec-to-
 component|Runtime Operations|AIOps: monitor, regenerate, secure|—|Show me runtime operations
 component|Control Plane|Orchestration, governance, guardrails|—|Show me the control plane
 component|LLMs & SLMs|The heterogeneous AI engine|—|Show me the LLMs and SLMs
-component|Developer Experience|Portal, IDE and AIOps|—|Show me the developer experience
+component|Developer Portal|Portal, IDE and AIOps|—|Show me the developer portal
 ===END===
 ```
 
@@ -59,8 +59,8 @@ A large hero image on the left, and on the right a sub-heading plus a short stac
 ```
 ===CARDS===
 layout:component-detail
-badge:Developer Experience
-title:Developer experience in AI/works™
+badge:Developer Portal
+title:Developer Portal in AI/works™
 subtitle:Learn more about developer workflow and environments
 image:/images/components/hero.jpg
 feature|Central developer portal for all capabilities|Tell me about the developer portal
@@ -3026,17 +3026,17 @@ component|Reverse Engineering|Legacy extraction with CodeConcise|—|Show me rev
 component|Spec-to-Code|Generate, assemble and test the code|—|Show me spec-to-code execution
 component|Runtime Operations|AIOps: monitor, regenerate, secure|—|Show me runtime operations
 component|Control Plane|Orchestration, governance, guardrails|—|Show me the control plane
-component|Developer Experience|Portal, IDE and AIOps|—|Show me the developer experience
+component|Developer Portal|Portal, IDE and AIOps|—|Show me the developer portal
 ===END===
 ```
 
-### Layout B — a single component (e.g. Developer Experience)
+### Layout B — a single component (e.g. Developer Portal)
 
 ```
 ===CARDS===
 layout:component-detail
-badge:Developer Experience
-title:Developer experience in AI/works™
+badge:Developer Portal
+title:Developer Portal in AI/works™
 subtitle:Learn more about developer workflow and environments
 image:/images/components/hero.jpg
 feature|Central developer portal for all capabilities|How does the AI/works developer portal work?
@@ -3045,7 +3045,7 @@ feature|Operations environment for monitoring and incident response|How does the
 ===END===
 ```
 
-> Note: each `query` is about THAT specific feature, not "show me more about Developer Experience". If the pill says "IDE environment for capturing requirements", the query asks about capturing requirements in the IDE — not about the parent component.
+> Note: each `query` is about THAT specific feature, not "show me more about Developer Portal". If the pill says "IDE environment for capturing requirements", the query asks about capturing requirements in the IDE — not about the parent component.
 
 ### Layout B — an overview answer (e.g. "What is AI/works?")
 

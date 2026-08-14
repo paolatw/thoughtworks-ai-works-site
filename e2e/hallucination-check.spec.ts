@@ -34,7 +34,7 @@ const OFFICIAL_COMPONENTS = [
   'Runtime Operations',
   'Control Plane',
   'LLMs & SLMs',
-  'Developer Experience',
+  'Developer Portal',
 ];
 
 /** The full AI/works Knowledge Base, read verbatim — the same source embedded in

@@ -53,14 +53,14 @@ const OVERVIEW = {
     { type: 'component', name: 'Runtime Operations', desc: 'AIOps: monitor, regenerate, secure', query: 'Show me about runtime operations' },
     { type: 'component', name: 'Control Plane', desc: 'Orchestration, governance and guardrails', query: 'Show me the control plane' },
     { type: 'component', name: 'LLMs & SLMs', desc: 'The heterogeneous AI engine', query: 'Show me the LLMs and SLMs' },
-    { type: 'component', name: 'Developer Portal', desc: 'Unified access: Portal, IDE, AIOps', query: 'Show me about the developer experience' },
+    { type: 'component', name: 'Developer Portal', desc: 'Unified access: Portal, IDE, AIOps', query: 'Show me about the developer portal' },
   ],
 };
 
 const DETAIL = {
   id: 'preview-detail',
-  badge: 'Developer Experience',
-  title: 'Developer experience in AI/works™',
+  badge: 'Developer Portal',
+  title: 'Developer Portal in AI/works™',
   subtitle: 'Learn more about developer workflow and environments',
   layout: 'component-detail',
   cards: [
@@ -92,7 +92,7 @@ test.describe('Figma component layouts', () => {
   test('component-detail: hero image + feature pills', async ({ page }) => {
     await injectScene(page, DETAIL);
 
-    await expect(page.getByRole('heading', { name: 'Developer experience in AI/works™' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Developer Portal in AI/works™' })).toBeVisible();
     await expect(page.getByText('Learn more about developer workflow and environments')).toBeVisible();
     await expect(page.getByText('Central developer portal for all platform capabilities')).toBeVisible();
     await expect(page.getByText('Operations environment for monitoring and incident response')).toBeVisible();
