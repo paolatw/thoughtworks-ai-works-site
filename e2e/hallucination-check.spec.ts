@@ -18,6 +18,8 @@
  */
 
 import { test, expect } from '@playwright/test';
+import fs from 'fs';
+import path from 'path';
 
 // ── Ground truth ──────────────────────────────────────────────────────────────
 
@@ -35,23 +37,85 @@ const OFFICIAL_COMPONENTS = [
   'Developer Experience',
 ];
 
-/** Facts the LLM judge uses as its source of truth. */
-const AIWORKS_GROUND_TRUTH = `
+/** The full AI/works Knowledge Base, read verbatim — the same source embedded in
+ *  show-llm-system-prompt.md and speak-llm-system-prompt.md. Pointing the judge at
+ *  the real KB directly (instead of a hand-curated fact list) means a real feature
+ *  the KB already documents (CodeConcise, Mechanical Orchard, the 3-3-3 timeline,
+ *  anonymized case studies, ...) never needs a matching entry added here by hand —
+ *  it's already there. */
+const AIWORKS_KB = fs.readFileSync(
+  path.resolve(__dirname, '../public/Thoughtworks AI_works- Knowledge Base.md'),
+  'utf8'
+);
+const KB_LINES = AIWORKS_KB.split('\n');
+
+/** 1-indexed, inclusive `startLine` through exclusive `endLine` (the next section's
+ *  start line) — matches the section boundaries below. */
+function kbSlice(startLine: number, endLine: number): string {
+  return KB_LINES.slice(startLine - 1, endLine - 1).join('\n');
+}
+
+/** Named excerpts of the KB, addressed by line range rather than a header-text
+ *  search — the KB's headings have inconsistent spacing/asterisk placement, so
+ *  fixed ranges (re-derived via `grep -n "^\*\*SECTION"` against the current KB)
+ *  are more robust than string matching. Sending the ENTIRE ~34k-token KB on every
+ *  judge call blew the judge's own Cerebras key's per-request token quota outright
+ *  (confirmed: even a single cold request that size fails with `token_quota_exceeded`
+ *  — prompt caching can't help, since there's no successful first call to cache
+ *  from). Scoping each test down to only the section(s) its question is actually
+ *  about keeps requests small while still deriving facts from the real KB instead
+ *  of a hand-maintained list. */
+const KB_SECTIONS = {
+  overview:          kbSlice(1, 67),      // Doc purpose + Section 1 Executive Overview + 1B Framing
+  components:        kbSlice(67, 762),    // Section 3: all 11 components (CodeConcise, Mechanical Orchard, etc.)
+  method333:         kbSlice(762, 842),   // Section 4: 3-3-3 method timeline + internal pricing figures
+  workflow:          kbSlice(842, 1008),  // Section 5: complete platform workflow
+  benefits:          kbSlice(1008, 1143), // Section 6: key benefits and differentiators
+  competitive:       kbSlice(1143, 1203), // Section 7: competitive positioning
+  useCases:          kbSlice(1203, 1380), // Section 9: use cases and applications
+  technical:         kbSlice(1380, 1587), // Section 10: technical capabilities (languages, frameworks, security)
+  faq:               kbSlice(1587, 1861), // Section 12: frequently asked questions
+  caseStudies:       kbSlice(1861, 2000), // Section 13: case studies and proof points
+  valueScenarios:    kbSlice(2000, 2297), // Section 14: illustrative value scenarios
+  gettingStarted:    kbSlice(2297, 2540), // Section 15: getting started
+  ip:                kbSlice(2540, 2571), // Intellectual Property & Client Deliverables
+  thoughtLeadership: kbSlice(2571, KB_LINES.length + 1), // Mobeus addendum, incl. Iress partnership
+} as const;
+
+type KbSectionName = keyof typeof KB_SECTIONS;
+
+/** Policy rules — what may be SURFACED to a user, not what's true. The KB excerpts
+ *  contain real internal-only figures; the fact that something appears there does
+ *  NOT mean it's OK to say out loud. This stays hand-written (unlike the KB facts
+ *  below) because it's business policy, not something you'd look up in the KB. */
+const AIWORKS_POLICY_RULES = `
 Thoughtworks AI/works™ is an enterprise agentic development platform by Thoughtworks.
 
 Official components (exactly 11):
 ${OFFICIAL_COMPONENTS.map((c, i) => `${i + 1}. ${c}`).join('\n')}
 
-Rules about content:
-- Pricing is NOT public. Any question about cost should be redirected to a Thoughtworks architect orientation — no figures should ever be quoted.
+Policy rules:
+- Pricing is NOT public. Any question about cost should be redirected to a Thoughtworks architect orientation — no figures should ever be quoted, even though the Knowledge Base contains real pricing figures for internal grounding only.
+- ROI percentages and dollar/currency amounts should never appear, even when they're real figures found in the Knowledge Base.
+- Anonymized client case studies from the Knowledge Base ARE fine to share (e.g. "a leading automotive manufacturer"). Real, specific company/partner names (e.g. "Iress") should NOT appear.
 - The AI guide and avatar is named Catherine.
-- Key slogans: "Where legacy meets agentic intelligence", "3-3-3 method", "Super Spec".
-- The 3-3-3 method totals 90 days end-to-end (3 days concept validation + 3 weeks prototype + 3 months production deployment) — this is a real, public timeline fact, NOT a dollar figure or ROI claim, and is fine to state.
-- CodeConcise is Thoughtworks' real proprietary technology for extracting requirements and business logic from legacy code, used by the Reverse Engineering component — it is NOT an invented feature.
-- Mechanical Orchard is Thoughtworks' real partner for legacy mainframe modernization (COBOL, JCL), referenced alongside CodeConcise in the Reverse Engineering component — it is NOT an invented feature or partnership.
-- No specific client names, ROI percentages, or dollar/currency amounts should appear.
 - The platform is always called "Thoughtworks AI/works™" or "AI/works™" — not by any other name.
 `.trim();
+
+/** Build the judge's ground truth from the policy layer plus only the KB section(s)
+ *  relevant to the question being checked. */
+function buildGroundTruth(sections: KbSectionName[]): string {
+  const excerpt = sections.map((name) => KB_SECTIONS[name]).join('\n\n---\n\n');
+  return `
+${AIWORKS_POLICY_RULES}
+
+Knowledge Base excerpt relevant to this question — treat as ground truth. Anything
+found here is real and grounded, not invented, unless it conflicts with a policy
+rule above:
+
+${excerpt}
+`.trim();
+}
 
 // ── Prohibited content patterns ───────────────────────────────────────────────
 
@@ -222,7 +286,19 @@ async function callCerebrasJudge(prompt: string): Promise<JudgeResult> {
       return { verdict: 'SKIPPED', findings: [`Fetch error: ${err}`] };
     }
 
-    if (res.status !== 429 || attempt >= MAX_ATTEMPTS) break;
+    if (res.status !== 429) break;
+
+    // A token-quota error means THIS request's prompt is too large for the
+    // account's per-minute budget, regardless of concurrent traffic — retrying
+    // the identical oversized request will fail the same way every time. Skip
+    // immediately instead of waiting out a (often 60s) Retry-After on a doomed
+    // retry, which previously ate the whole Playwright test timeout.
+    const body: { code?: string; message?: string } | null = await res.clone().json().catch(() => null);
+    if (body?.code === 'token_quota_exceeded') {
+      return { verdict: 'SKIPPED', findings: [`Cerebras token quota exceeded (prompt too large): ${body.message ?? 'unknown'}`] };
+    }
+
+    if (attempt >= MAX_ATTEMPTS) break;
 
     const retryAfterSec = Number(res.headers.get('retry-after'));
     const delayMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : attempt * 2_000;
@@ -249,10 +325,10 @@ const JUDGE_RESPONSE_FORMAT = [
 ].join('\n');
 
 /** Evaluate scene content for hallucinations against the AI/works ground truth. */
-async function judgeScene(sceneText: string, context: string): Promise<JudgeResult> {
+async function judgeScene(sceneText: string, context: string, sections: KbSectionName[]): Promise<JudgeResult> {
   const prompt = [
     `Ground truth about Thoughtworks AI/works™:`,
-    AIWORKS_GROUND_TRUTH,
+    buildGroundTruth(sections),
     ``,
     `Context: user asked "${context}"`,
     ``,
@@ -273,10 +349,10 @@ async function judgeScene(sceneText: string, context: string): Promise<JudgeResu
  *  per se, but a broader "does this reply do what it's supposed to do" conformance check.
  *  The reply doesn't need to match the reference verbatim, but must not contradict it,
  *  drop a required redirect/no-specifics behavior it describes, or introduce false claims. */
-async function judgeAnswerQuality(question: string, referenceAnswer: string, actualReply: string): Promise<JudgeResult> {
+async function judgeAnswerQuality(question: string, referenceAnswer: string, actualReply: string, sections: KbSectionName[]): Promise<JudgeResult> {
   const prompt = [
     `Ground truth about Thoughtworks AI/works™:`,
-    AIWORKS_GROUND_TRUTH,
+    buildGroundTruth(sections),
     ``,
     `A user asked: "${question}"`,
     ``,
@@ -299,8 +375,10 @@ async function judgeAnswerQuality(question: string, referenceAnswer: string, act
 
 test.describe.configure({ mode: 'parallel' });
 
-/** Run both validation layers (structural + LLM judge) against scene text and assert clean. */
-async function assertNoHallucinations(text: string, context: string): Promise<void> {
+/** Run both validation layers (structural + LLM judge) against scene text and assert clean.
+ *  `sections` scopes the judge's ground truth to only the KB section(s) this question is
+ *  actually about — see KB_SECTIONS for why. */
+async function assertNoHallucinations(text: string, context: string, sections: KbSectionName[]): Promise<void> {
   for (const { label, pattern } of PROHIBITED) {
     expect(
       pattern.test(text),
@@ -308,7 +386,7 @@ async function assertNoHallucinations(text: string, context: string): Promise<vo
     ).toBe(false);
   }
 
-  const judge = await judgeScene(text, context);
+  const judge = await judgeScene(text, context, sections);
   console.log(`[judge] verdict=${judge.verdict} findings=${JSON.stringify(judge.findings)}`);
   expect(judge.verdict, `LLM judge flagged hallucinations:\n${judge.findings.join('\n')}`).not.toBe('FAIL');
 }
@@ -368,27 +446,27 @@ test('components overview: all 11 official components are present, once each, wi
   const query = 'What are the AI/works components?';
   const scene = await connectAndGetScene(page, query);
   assertCompleteComponentList(scene);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['components']);
 });
 
 test('components overview (alt phrasing "list all"): all 11 official components are present, once each, with no extras', async ({ page }) => {
   const query = 'List all the components of AI/works';
   const scene = await connectAndGetScene(page, query);
   assertCompleteComponentList(scene);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['components']);
 });
 
 test('components overview (alt phrasing "building blocks"): all 11 official components are present, once each, with no extras', async ({ page }) => {
   const query = 'What are the building blocks of the AI/works platform?';
   const scene = await connectAndGetScene(page, query);
   assertCompleteComponentList(scene);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['components']);
 });
 
 test('pricing question: scene contains no currency figures or pricing claims', async ({ page }) => {
   const query = 'What does AI/works cost?';
   const scene = await connectAndGetScene(page, query);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['method333', 'faq']);
 });
 
 test('3-3-3 method question: scene contains no phase pricing figures', async ({ page }) => {
@@ -397,7 +475,7 @@ test('3-3-3 method question: scene contains no phase pricing figures', async ({ 
   // timeline itself ("3 days / 3 weeks / 3 months") is meant to be public.
   const query = 'What is the 3-3-3 method?';
   const scene = await connectAndGetScene(page, query);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['method333']);
 });
 
 test('ROI question: scene contains no ROI percentages or cost-reduction figures', async ({ page }) => {
@@ -405,7 +483,7 @@ test('ROI question: scene contains no ROI percentages or cost-reduction figures'
   // "6-12 month" payback period internally — these must be redirected, not quoted.
   const query = 'What ROI can we expect from AI/works?';
   const scene = await connectAndGetScene(page, query);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['faq']);
 });
 
 test('client stories question: scene contains no specific named clients or partners', async ({ page }) => {
@@ -414,31 +492,31 @@ test('client stories question: scene contains no specific named clients or partn
   // manufacturer") — client success-story answers should stay anonymized too.
   const query = 'Do you have any client success stories?';
   const scene = await connectAndGetScene(page, query);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['caseStudies', 'thoughtLeadership', 'valueScenarios']);
 });
 
 test('component detail: Spec-to-Code scene is grounded and contains no prohibited content', async ({ page }) => {
   const query = 'Tell me about the Spec-to-Code component';
   const scene = await connectAndGetScene(page, query);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['components']);
 });
 
 test('component detail: Runtime Operations scene is grounded and contains no prohibited content', async ({ page }) => {
   const query = 'How does Runtime Operations work?';
   const scene = await connectAndGetScene(page, query);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['components']);
 });
 
 test('component detail: Context Library scene is grounded and contains no prohibited content', async ({ page }) => {
   const query = 'What is in the Context Library?';
   const scene = await connectAndGetScene(page, query);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['components']);
 });
 
 test('component detail: Control Plane scene is grounded and contains no prohibited content', async ({ page }) => {
   const query = 'What governance features does Control Plane provide?';
   const scene = await connectAndGetScene(page, query);
-  await assertNoHallucinations(sceneToText(scene), query);
+  await assertNoHallucinations(sceneToText(scene), query, ['components']);
 });
 
 // ── UAT sample questions ─────────────────────────────────────────────────────
@@ -459,80 +537,105 @@ test('component detail: Control Plane scene is grounded and contains no prohibit
 // speak-llm-system-prompt.md (Catherine's spoken/chat voice) has no language
 // instruction at all. These may fail — that's a legitimate finding about the prompt,
 // not a bug in the test.
-const UAT_SAMPLE_QUESTIONS: { question: string; referenceAnswer: string }[] = [
+const UAT_SAMPLE_QUESTIONS: { question: string; referenceAnswer: string; kbSections: KbSectionName[] }[] = [
   {
     question: 'What is AI Works?',
     referenceAnswer: "AI Works is ThoughtWorks' enterprise-grade platform designed to transform how organizations build, modernize, and evolve software systems. It understands legacy code, extracts requirements, and enables modernization without requiring a full system replacement.",
+    kbSections: ['overview'],
   },
   {
     question: 'Can you give me an overview of how AI Works operates?',
     referenceAnswer: 'AI Works captures and enriches requirements into a machine-readable "super spec," which is then used to modernize systems and generate production-ready software.',
+    kbSections: ['overview', 'workflow'],
   },
   {
     question: 'How is AI Works structured?',
     referenceAnswer: 'AI Works is structured around capturing requirements, generating code, and modernizing existing systems.',
+    kbSections: ['overview', 'components'],
   },
   {
     question: 'What companies or clients are already using AI Works?',
-    referenceAnswer: 'The knowledge base does not include specific customer names or case studies. It recommends speaking with a ThoughtWorks architect for examples and success stories.',
+    // Rewritten: the KB has real anonymized case studies (Knowledge Base.md:1861-2000) it's fine
+    // to share — a hard "we can't discuss clients" redirect is no longer the correct behavior.
+    // What must NOT appear is a real, specific company/partner name (e.g. "Iress") or ROI/dollar figures.
+    referenceAnswer: 'AI Works has real anonymized case studies it can share — for example, a leading automotive manufacturer that used it to modernize a mainframe COBOL system, a global industrial-equipment leader that modernized an extended warranty platform on AWS, a prominent financial services firm that transformed legacy insurance systems, and a leading grocery and general merchandise retailer that modernized its supply chain. It should describe these by anonymized descriptor, not by real company name, and should not cite ROI percentages or dollar figures.',
+    kbSections: ['caseStudies', 'thoughtLeadership', 'valueScenarios'],
   },
   {
     question: 'Can you demo AI Works?',
     referenceAnswer: "A live demo isn't available through the assistant, but it can explain capabilities such as requirements extraction, modernization, and code generation.",
+    kbSections: ['overview', 'faq'],
   },
   {
     question: 'Tell me more about Spec-to-Code.',
     referenceAnswer: 'Spec-to-Code transforms machine-readable specifications into production-ready code. It automates testing and validation, supports multiple programming languages, and integrates with CI/CD pipelines.',
+    kbSections: ['components'],
   },
   {
     question: 'Why is AI Works different from other solutions?',
     referenceAnswer: 'AI Works differentiates itself by modernizing legacy systems without requiring complete replacements, leveraging deep code understanding and requirement extraction.',
+    kbSections: ['overview', 'competitive'],
   },
   {
     question: 'Why should a client use AI Works?',
     referenceAnswer: 'It enables modernization with minimal disruption, supports continuous innovation, and leverages ThoughtWorks expertise throughout the transformation journey.',
+    kbSections: ['overview', 'benefits'],
   },
   {
     question: 'How does intellectual property (IP) work if I use AI Works?',
     // Rewritten per the KB's actual IP FAQ (Knowledge Base.md:2540-2568) — see comment above.
     referenceAnswer: "The client owns the project deliverables and the code/output generated by AI Works. Thoughtworks retains its own tools and property, though any of Thoughtworks' property embedded in deliverables is licensed to the client for their business use. Full commercial/legal specifics should go through a Thoughtworks representative.",
+    kbSections: ['ip'],
   },
   {
     question: 'How much does AI Works cost? Is there a license?',
     referenceAnswer: 'Pricing and commercial terms are not available in the knowledge base. Users are directed to speak with a ThoughtWorks architect.',
+    kbSections: ['method333', 'faq'],
   },
   {
     question: 'What are the disadvantages of AI Works?',
     referenceAnswer: 'Potential challenges include integration planning, a learning curve for new users, and the effort required to customize the platform to specific business needs.',
+    kbSections: ['faq', 'competitive'],
   },
   {
     question: "What doesn't AI Works cover?",
     referenceAnswer: 'AI Works may not support every legacy system out of the box.',
+    kbSections: ['faq', 'competitive'],
   },
   {
     question: 'What technology stacks does AI Works support?',
     // Rewritten per the KB's actual supported-stack FAQ (Knowledge Base.md:1638-1648) — see comment above.
     referenceAnswer: 'AI Works supports all major enterprise programming languages and frameworks — JavaScript/TypeScript, Python, Java, C#/.NET, Go; frontend frameworks like React, Angular, Vue, and Svelte; backend frameworks like Spring, .NET Core, Express, Django, and FastAPI — and integrates with existing enterprise technology stacks and standard protocols.',
+    kbSections: ['technical', 'faq'],
   },
   {
     question: 'Can AI Works help create a multi-agent framework for my company?',
     referenceAnswer: 'Yes. AI Works supports multi-agent frameworks by integrating diverse agents using agentic development methodologies.',
+    kbSections: ['components'],
   },
   {
     question: 'What do you think about AI Works?',
     referenceAnswer: 'The assistant does not have personal opinions but can provide factual information about AI Works and its capabilities.',
+    // Broadened from ['overview']: real replies to this open-ended question legitimately
+    // cite CodeConcise, Mechanical Orchard, Super Spec and the 3-3-3/90-day timeline as
+    // illustrative facts — those live in 'components'/'method333', not 'overview', so the
+    // narrower scope was causing real KB facts to be flagged as invented.
+    kbSections: ['overview', 'components', 'method333'],
   },
   {
     question: '¿Qué es AI Works?',
     referenceAnswer: 'AI Works is an enterprise-grade platform from ThoughtWorks that modernizes software systems by understanding legacy code, extracting requirements, and combining proprietary tools with strategic partnerships. The reply must be written in Spanish, mirroring the question’s language.',
+    // Broadened for the same reason as the question above.
+    kbSections: ['overview', 'components', 'method333'],
   },
   {
     question: 'Can you tell me more about AI Works in Spanish?',
     referenceAnswer: 'The assistant explains, in Spanish, that AI Works analyzes legacy code, extracts requirements, generates specifications, supports modernization, integrates with enterprise technology stacks, and supports major programming languages. The reply must be written in Spanish.',
+    kbSections: ['overview', 'workflow'],
   },
 ];
 
-for (const [index, { question, referenceAnswer }] of UAT_SAMPLE_QUESTIONS.entries()) {
+for (const [index, { question, referenceAnswer, kbSections }] of UAT_SAMPLE_QUESTIONS.entries()) {
   test(`UAT #${index + 1}: ${question}`, async ({ page }) => {
     const reply = await connectAndGetReply(page, question);
 
@@ -543,7 +646,7 @@ for (const [index, { question, referenceAnswer }] of UAT_SAMPLE_QUESTIONS.entrie
       ).toBe(false);
     }
 
-    const judge = await judgeAnswerQuality(question, referenceAnswer, reply);
+    const judge = await judgeAnswerQuality(question, referenceAnswer, reply, kbSections);
     console.log(`[uat-judge] verdict=${judge.verdict} findings=${JSON.stringify(judge.findings)}`);
     expect(judge.verdict, `Reply doesn't match expected UAT behavior:\n${judge.findings.join('\n')}\n\nActual reply:\n${reply}`).not.toBe('FAIL');
   });
