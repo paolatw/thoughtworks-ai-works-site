@@ -101,6 +101,7 @@ Policy rules:
 - The AI guide and avatar is named Catherine.
 - The platform is always called "Thoughtworks AI/works™" or "AI/works™" — not by any other name.
 - CodeConcise is Thoughtworks' real proprietary technology for extracting requirements and business logic from legacy code. Mechanical Orchard is Thoughtworks' real partner for legacy mainframe modernization (COBOL, JCL), used alongside CodeConcise. Both are referenced across most of the Knowledge Base (Reverse Engineering, competitive positioning, FAQ, case studies, glossary, ...), not confined to any one excerpt below — they are NOT invented features, regardless of which excerpt is included for a given question.
+`.trim();
 
 /** Build the judge's ground truth from the policy layer plus only the KB section(s)
  *  relevant to the question being checked. */
