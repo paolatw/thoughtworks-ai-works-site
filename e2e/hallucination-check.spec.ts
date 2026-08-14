@@ -100,7 +100,7 @@ Policy rules:
 - Anonymized client case studies from the Knowledge Base ARE fine to share (e.g. "a leading automotive manufacturer"). Real, specific company/partner names (e.g. "Iress") should NOT appear.
 - The AI guide and avatar is named Catherine.
 - The platform is always called "Thoughtworks AI/works™" or "AI/works™" — not by any other name.
-`.trim();
+- CodeConcise is Thoughtworks' real proprietary technology for extracting requirements and business logic from legacy code. Mechanical Orchard is Thoughtworks' real partner for legacy mainframe modernization (COBOL, JCL), used alongside CodeConcise. Both are referenced across most of the Knowledge Base (Reverse Engineering, competitive positioning, FAQ, case studies, glossary, ...), not confined to any one excerpt below — they are NOT invented features, regardless of which excerpt is included for a given question.
 
 /** Build the judge's ground truth from the policy layer plus only the KB section(s)
  *  relevant to the question being checked. */
