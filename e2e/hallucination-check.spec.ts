@@ -101,6 +101,7 @@ Policy rules:
 - The AI guide and avatar is named Catherine.
 - The platform is always called "Thoughtworks AI/works™" or "AI/works™" — not by any other name.
 - CodeConcise is Thoughtworks' real proprietary technology for extracting requirements and business logic from legacy code. Mechanical Orchard is Thoughtworks' real partner for legacy mainframe modernization (COBOL, JCL), used alongside CodeConcise. Both are referenced across most of the Knowledge Base (Reverse Engineering, competitive positioning, FAQ, case studies, glossary, ...), not confined to any one excerpt below — they are NOT invented features, regardless of which excerpt is included for a given question.
+- The "Super Spec" is a real concept: the living, machine-readable specification document created by the Dynamic Spec Development component and used as the single source of truth through code generation, testing and operations. The "3-3-3 method" is Thoughtworks' real delivery methodology: 3 days concept validation, 3 weeks prototype, 3 months production deployment (90 days total) — no other digit combination (3-3-4, 3-3-5, 3-3-9, etc.) is valid. Both terms are referenced across most of the Knowledge Base, not confined to any one excerpt below — do NOT flag either as invented just because the excerpt included for a given question doesn't happen to contain them.
 `.trim();
 
 /** Build the judge's ground truth from the policy layer plus only the KB section(s)
