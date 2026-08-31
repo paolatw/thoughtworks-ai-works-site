@@ -97,7 +97,7 @@ export function ControlBar() {
   const toggleChatPanel = useVoiceSessionStore((s) => s.toggleChatPanel);
   const activateMicrophone = useVoiceSessionStore((s) => s.activateMicrophone);
   const agentState = useVoiceSessionStore((s) => s.agentState);
-  const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
+  const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
 
   // Avatar load state — used to gate the controls so nothing interactive appears
   // until the avatar is fully loaded and playing.
@@ -185,7 +185,7 @@ export function ControlBar() {
       },
     });
     if (!isVolumeMuted) playUISound('off', 'avatar');
-    stopAvatarSpeech();
+    sendTextMessage('stop');
   };
 
   const handleToggleVolume = () => {
