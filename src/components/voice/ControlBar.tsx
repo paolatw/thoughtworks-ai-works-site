@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { playUISound } from '@/utils/soundGenerator';
@@ -13,6 +13,14 @@ import { ThinkingIndicator } from './ThinkingIndicator';
 // reveal the controls anyway after this delay so the user is never permanently
 // locked out. Mirrors the greeting-trigger fallback in the session store.
 const AVATAR_READY_FALLBACK_MS = 8000;
+
+// How long the "Stop speaking" onboarding tooltip stays visible once the
+// controls first become ready.
+const STOP_TOOLTIP_VISIBLE_MS = 3000;
+
+// How long the mouse must dwell over the Stop button before the tooltip
+// reappears on hover.
+const STOP_TOOLTIP_HOVER_DELAY_MS = 1000;
 
 function IconStop() {
   return (
@@ -141,6 +149,46 @@ export function ControlBar() {
     }
   }, [controlsReady, activateMicrophone]);
 
+  // Onboarding tooltip on the Stop button — shown once controls become ready
+  // (auto-dismissed after STOP_TOOLTIP_VISIBLE_MS), and again on any hover
+  // that dwells for STOP_TOOLTIP_HOVER_DELAY_MS without a click. Rendered as
+  // a fixed-position element measured off the button's own rect (rather than
+  // absolutely positioned inside the header) because the header has
+  // `overflow-hidden`, which would otherwise clip it.
+  const stopButtonRef = useRef<HTMLDivElement>(null);
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [stopButtonCenterX, setStopButtonCenterX] = useState<number | null>(null);
+  const [loadTooltipActive, setLoadTooltipActive] = useState(false);
+  const [hoverTooltipActive, setHoverTooltipActive] = useState(false);
+  const showStopTooltip = loadTooltipActive || hoverTooltipActive;
+
+  useEffect(() => {
+    if (!controlsReady) return;
+    const measure = () => {
+      const rect = stopButtonRef.current?.getBoundingClientRect();
+      if (rect) setStopButtonCenterX(rect.left + rect.width / 2);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    setLoadTooltipActive(true);
+    const timer = setTimeout(() => setLoadTooltipActive(false), STOP_TOOLTIP_VISIBLE_MS);
+    return () => {
+      window.removeEventListener('resize', measure);
+      clearTimeout(timer);
+    };
+  }, [controlsReady]);
+
+  const handleStopMouseEnter = () => {
+    hoverTimerRef.current = setTimeout(() => setHoverTooltipActive(true), STOP_TOOLTIP_HOVER_DELAY_MS);
+  };
+  const handleStopMouseLeave = () => {
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    setHoverTooltipActive(false);
+  };
+
   const handleToggleChat = () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).adobeDataLayer?.push({
@@ -172,6 +220,13 @@ export function ControlBar() {
   };
 
   const handleStopSpeaking = () => {
+    // A click means the hover-dwell tooltip should never appear for this hover.
+    if (hoverTimerRef.current) {
+      clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+    setHoverTooltipActive(false);
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).adobeDataLayer?.push({
       event: 'link click',
@@ -264,13 +319,15 @@ export function ControlBar() {
                 <ThinkingIndicator />
 
                 {/* Stop speaking */}
-                <button
-                  onClick={handleStopSpeaking}
-                  className="w-4 h-4 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520]"
-                  title="Stop speaking"
-                >
-                  <IconStop />
-                </button>
+                <div ref={stopButtonRef} onMouseEnter={handleStopMouseEnter} onMouseLeave={handleStopMouseLeave}>
+                  <button
+                    onClick={handleStopSpeaking}
+                    aria-label="Stop speaking"
+                    className="w-4 h-4 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520]"
+                  >
+                    <IconStop />
+                  </button>
+                </div>
 
                 {/* Volume toggle */}
                 <button
@@ -315,6 +372,22 @@ export function ControlBar() {
             )}
           </div>
         </header>
+      )}
+
+      {controlsReady && stopButtonCenterX !== null && (
+        <div
+          className={`fixed top-16 md:top-20 z-[70] transition-opacity duration-300 ${showStopTooltip ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+          style={{ left: stopButtonCenterX, transform: 'translateX(-50%)' }}
+        >
+          <div className="relative mt-2">
+            <div className="absolute left-1/2 -translate-x-1/2 -top-[5px] w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-b-[6px] border-b-[#edf1f3]" />
+            <div className="bg-[#edf1f3] rounded-[8px] px-[12px] py-[8px] shadow-[0px_4px_6px_rgba(0,0,0,0.12)] w-fit">
+              <p className="font-['Inter'] text-[14px] font-normal leading-normal text-black whitespace-nowrap">
+                To interrupt a response, say &apos;<span className="font-bold">stop</span>&apos; or click here
+              </p>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
