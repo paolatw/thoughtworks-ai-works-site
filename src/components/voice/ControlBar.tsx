@@ -238,13 +238,6 @@ export function ControlBar() {
             {controlsReady && (
               <div className="flex items-center gap-[8px] md:gap-[12px]">
                 <ThinkingIndicator />
-                {/* Mic status indicator — desktop only */}
-                <div className="hidden md:flex h-[33px] px-[17px] py-[9px] border border-white/0 backdrop-blur-[2px] items-center gap-[8px]">
-                  <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isMuted ? 'bg-gray-400' : 'bg-[#f16079]'}`} />
-                  <span className="font-['Inter'] text-[12px] font-normal leading-[16px] text-white whitespace-nowrap">
-                    {isMuted ? 'Mic Muted' : 'Mic Active'}
-                  </span>
-                </div>
 
                 {/* Volume toggle */}
                 <button
