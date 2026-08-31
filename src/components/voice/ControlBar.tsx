@@ -14,6 +14,14 @@ import { ThinkingIndicator } from './ThinkingIndicator';
 // locked out. Mirrors the greeting-trigger fallback in the session store.
 const AVATAR_READY_FALLBACK_MS = 8000;
 
+function IconStop() {
+  return (
+    <svg className="w-3.5 h-3.5 md:w-5 md:h-5" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M10 20C4.47715 20 0 15.5228 0 10C0 4.47715 4.47715 0 10 0C15.5228 0 20 4.47715 20 10C20 15.5228 15.5228 20 10 20ZM10 18C14.4183 18 18 14.4183 18 10C18 5.58172 14.4183 2 10 2C5.58172 2 2 5.58172 2 10C2 14.4183 5.58172 18 10 18ZM7 7H13V13H7V7Z" fill="white"/>
+    </svg>
+  );
+}
+
 function IconMicOn() {
   return (
     <svg className="w-3 h-4 md:w-3 md:h-4" viewBox="0 0 12 16" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -88,6 +96,8 @@ export function ControlBar() {
   const toggleVolume = useVoiceSessionStore((s) => s.toggleVolume);
   const toggleChatPanel = useVoiceSessionStore((s) => s.toggleChatPanel);
   const activateMicrophone = useVoiceSessionStore((s) => s.activateMicrophone);
+  const agentState = useVoiceSessionStore((s) => s.agentState);
+  const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
 
   // Avatar load state — used to gate the controls so nothing interactive appears
   // until the avatar is fully loaded and playing.
@@ -96,6 +106,7 @@ export function ControlBar() {
   const avatarVideoReady = useVoiceSessionStore((s) => s.avatarVideoReady);
 
   const isConnected = sessionState === 'connected';
+  const isSpeaking = agentState === 'speaking';
 
   // The avatar is "fully loaded" only once its <video> element has actually
   // started playing (avatarVideoReady === true) — NOT when the LiveKit track is
@@ -160,6 +171,21 @@ export function ControlBar() {
     });
     if (!isVolumeMuted) playUISound(isMuted ? 'on' : 'off', 'mic');
     toggleMute();
+  };
+
+  const handleStopSpeaking = () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (window as any).adobeDataLayer?.push({
+      event: 'link click',
+      content: {
+        eventAction: 'Control Bar',
+        eventCategory: 'Media Controls',
+        eventDestination: '',
+        eventLabel: 'Stop speaking',
+      },
+    });
+    if (!isVolumeMuted) playUISound('off', 'avatar');
+    stopAvatarSpeech();
   };
 
   const handleToggleVolume = () => {
@@ -238,6 +264,15 @@ export function ControlBar() {
             {controlsReady && (
               <div className="flex items-center gap-[8px] md:gap-[12px]">
                 <ThinkingIndicator />
+
+                {/* Stop speaking */}
+                <button
+                  onClick={handleStopSpeaking}
+                  className={`w-4 h-4 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isSpeaking ? 'bg-[#001520]' : ''}`}
+                  title="Stop speaking"
+                >
+                  <IconStop />
+                </button>
 
                 {/* Volume toggle */}
                 <button
