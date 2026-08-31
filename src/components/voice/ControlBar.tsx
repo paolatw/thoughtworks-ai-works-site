@@ -96,7 +96,6 @@ export function ControlBar() {
   const toggleVolume = useVoiceSessionStore((s) => s.toggleVolume);
   const toggleChatPanel = useVoiceSessionStore((s) => s.toggleChatPanel);
   const activateMicrophone = useVoiceSessionStore((s) => s.activateMicrophone);
-  const agentState = useVoiceSessionStore((s) => s.agentState);
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
 
   // Avatar load state — used to gate the controls so nothing interactive appears
@@ -106,7 +105,6 @@ export function ControlBar() {
   const avatarVideoReady = useVoiceSessionStore((s) => s.avatarVideoReady);
 
   const isConnected = sessionState === 'connected';
-  const isSpeaking = agentState === 'speaking';
 
   // The avatar is "fully loaded" only once its <video> element has actually
   // started playing (avatarVideoReady === true) — NOT when the LiveKit track is
@@ -268,7 +266,7 @@ export function ControlBar() {
                 {/* Stop speaking */}
                 <button
                   onClick={handleStopSpeaking}
-                  className={`w-4 h-4 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520] ${isSpeaking ? 'bg-[#001520]' : ''}`}
+                  className="w-4 h-4 md:w-[35px] md:h-[35px] border border-white/0 backdrop-blur-[2px] flex items-center justify-center transition-colors hover:bg-[#001520]"
                   title="Stop speaking"
                 >
                   <IconStop />

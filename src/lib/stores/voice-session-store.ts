@@ -1683,6 +1683,13 @@ function registerRpcHandlers(
       const payload = JSON.parse(data.payload);
       log('RPC: setScene', payload);
 
+      if (get()._suppressNextSceneUpdate) {
+        set({ _suppressNextSceneUpdate: false });
+        const response = { success: true };
+        logAgentToSite('setScene', payload, response);
+        return JSON.stringify(response);
+      }
+
       const sceneData: SceneData = {
         id: payload.id || `scene-${Date.now()}`,
         badge: payload.badge,
