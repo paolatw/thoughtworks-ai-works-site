@@ -149,6 +149,11 @@ interface VoiceSessionState {
   // The query/message text that started the current turn, so a fallback
   // scene (if one is needed) can match what was actually asked.
   _pendingSceneBaselineQuery: string | null;
+  // When true, the next scene/skeleton update from ui-engine:scene is dropped
+  // instead of applied — used for control messages (e.g. the Stop button's
+  // "stop") whose reply shouldn't change what's on screen. Consumed (reset to
+  // false) as soon as one scene message has been swallowed.
+  _suppressNextSceneUpdate: boolean;
 
   // Chat panel state
   isChatPanelOpen: boolean;
@@ -173,7 +178,7 @@ interface VoiceSessionState {
   toggleAvatarVisible: () => void;
   toggleAvatarHard: () => Promise<void>;
   setAvatarVideoReady: (ready: boolean) => void;
-  sendTextMessage: (text: string) => Promise<void>;
+  sendTextMessage: (text: string, opts?: { suppressSceneUpdate?: boolean }) => Promise<void>;
   toggleChatPanel: () => void;
   setPlatformSidebarOpen: (open: boolean) => void;
   setOverlayExpanded: (expanded: boolean) => void;
@@ -314,6 +319,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   _pendingSceneBaselineId: null,
   _pendingSceneBaselineArmed: false,
   _pendingSceneBaselineQuery: null,
+  _suppressNextSceneUpdate: false,
 
   // Chat panel
   isChatPanelOpen: false,
@@ -454,6 +460,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       _pendingSceneBaselineId: null,
       _pendingSceneBaselineArmed: false,
       _pendingSceneBaselineQuery: null,
+      _suppressNextSceneUpdate: false,
       // Reset avatar state
       avatarEnabled: false,
       avatarVisible: true,
@@ -870,14 +877,23 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   // Send typed text input to the agent
-  sendTextMessage: async (text: string) => {
+  sendTextMessage: async (text: string, opts?: { suppressSceneUpdate?: boolean }) => {
     const { room } = get();
     if (!room?.localParticipant) return;
 
     const trimmed = text.trim();
     if (!trimmed) return;
 
-    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true, _pendingSceneBaselineQuery: trimmed });
+    const suppressSceneUpdate = !!opts?.suppressSceneUpdate;
+    set({
+      _pendingSceneBaselineId: get().currentScene?.id ?? null,
+      // A suppressed turn's reply is never expected to bring its own scene, so
+      // it must not arm the fallback-scene timer either — otherwise the
+      // generic fallback would render 1s later regardless.
+      _pendingSceneBaselineArmed: !suppressSceneUpdate,
+      _pendingSceneBaselineQuery: trimmed,
+      _suppressNextSceneUpdate: suppressSceneUpdate,
+    });
 
     try {
       await room.localParticipant.sendText(trimmed, { topic: 'lk.chat' });
@@ -1516,11 +1532,17 @@ function setupRoomEventListeners(
       logDataChannel('ui-engine:scene', message);
 
       if (message.type === 'skeleton') {
+        if (get()._suppressNextSceneUpdate) return;
         set({
           skeletonLayout: message.layout || message.skeleton || null,
           sceneActive: true,
         });
       } else if (message.type === 'scene') {
+        if (get()._suppressNextSceneUpdate) {
+          set({ _suppressNextSceneUpdate: false });
+          return;
+        }
+
         let sceneData: SceneData;
 
         if (message.dsl && typeof message.dsl === 'string') {

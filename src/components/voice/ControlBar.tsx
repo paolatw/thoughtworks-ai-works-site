@@ -185,7 +185,7 @@ export function ControlBar() {
       },
     });
     if (!isVolumeMuted) playUISound('off', 'avatar');
-    sendTextMessage('stop');
+    sendTextMessage('stop', { suppressSceneUpdate: true });
   };
 
   const handleToggleVolume = () => {
