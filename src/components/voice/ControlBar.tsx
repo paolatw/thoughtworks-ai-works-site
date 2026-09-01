@@ -16,7 +16,7 @@ const AVATAR_READY_FALLBACK_MS = 8000;
 
 // How long the "Stop speaking" onboarding tooltip stays visible once the
 // controls first become ready.
-const STOP_TOOLTIP_VISIBLE_MS = 3000;
+const STOP_TOOLTIP_VISIBLE_MS = 4000;
 
 // How long the mouse must dwell over the Stop button before the tooltip
 // reappears on hover.
