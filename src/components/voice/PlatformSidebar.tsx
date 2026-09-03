@@ -17,6 +17,20 @@ const platformNavItems = [
   { label: 'Runtime Operations', teleQuery: 'Show me about runtime operations' },
 ];
 
+const agentWorksNavItems = [
+  { label: 'Mandatory Enforcement', teleQuery: 'Show me about mandatory enforcement' },
+  { label: 'Agent Identity & Trust', teleQuery: 'Show me about agents as first-class identities' },
+  { label: 'Authority & Delegation', teleQuery: 'Show me how authority narrows across delegation' },
+  { label: 'Compliant-Path Solver', teleQuery: 'Show me the compliant-path solver' },
+  { label: 'Governed Sandbox Execution', teleQuery: 'Show me governed sandbox execution' },
+  { label: 'Model Access & Cost Control', teleQuery: 'Show me governed model access and cost control' },
+  { label: 'Governed Tools & MCP', teleQuery: 'Show me governed tools and MCP' },
+  { label: 'Evaluation & Tuning', teleQuery: 'Show me evaluation and tuning' },
+  { label: 'Observability & Audit', teleQuery: 'Show me observability and audit' },
+  { label: 'Multi-Tenancy & Isolation', teleQuery: 'Show me multi-tenancy and isolation' },
+  { label: 'Deployment & Operations', teleQuery: 'Show me deployment and operations' },
+];
+
 export function PlatformSidebar() {
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
@@ -26,6 +40,9 @@ export function PlatformSidebar() {
   const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const avatarVideoReady = useVoiceSessionStore((s) => s.avatarVideoReady);
+  const activeContext = useVoiceSessionStore((s) => s.activeContext);
+
+  const navItems = activeContext === 'agentworks' ? agentWorksNavItems : platformNavItems;
 
   const isConnected = sessionState === 'connected';
   const avatarPending = isConnected && avatarEnabled && avatarVisible && !avatarVideoReady;
@@ -51,7 +68,7 @@ export function PlatformSidebar() {
 
   const NavList = () => (
     <nav className="flex flex-col gap-[13px] overflow-y-auto flex-1">
-      {platformNavItems.map((item) => (
+      {navItems.map((item) => (
         <button
           key={item.label}
           onClick={() => {

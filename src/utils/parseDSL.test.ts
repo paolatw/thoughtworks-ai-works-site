@@ -59,6 +59,56 @@ stat|Uptime|94.3%|down|bad|—|—
     });
   });
 
+  describe('context: directive', () => {
+    it('parses a valid context value', () => {
+      const dsl = `
+===CARDS===
+layout:component-detail
+badge:Agent/works
+context:agentworks
+title:What is Agent/works?
+feature|Wraps every execution in an enforcement layer|—
+===END===
+      `;
+
+      const result = parseDSL(dsl);
+
+      expect(result.context).toBe('agentworks');
+    });
+
+    it('ignores an unrecognized context value', () => {
+      const dsl = `
+===CARDS===
+layout:component-detail
+badge:Developer Portal
+context:something-else
+title:Developer Portal
+feature|Central developer portal for all capabilities|—
+===END===
+      `;
+
+      const result = parseDSL(dsl);
+
+      expect(result.context).toBeUndefined();
+    });
+
+    it('leaves context undefined when the directive is absent', () => {
+      const dsl = `
+===CARDS===
+layout:components-overview
+badge:Two Platforms
+title:Which platform would you like to explore?
+component|AI/works™|Build software with AI assistance|—|Tell me about AI/works
+component|Agent/works|Govern and run AI agents safely|—|Tell me about Agent/works
+===END===
+      `;
+
+      const result = parseDSL(dsl);
+
+      expect(result.context).toBeUndefined();
+    });
+  });
+
   describe('section card type', () => {
     it('parses section|heading|summary|body correctly', () => {
       const dsl = `

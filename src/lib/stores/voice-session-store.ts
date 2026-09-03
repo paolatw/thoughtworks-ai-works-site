@@ -10,7 +10,7 @@ import {
   Participant,
   ParticipantKind
 } from 'livekit-client';
-import { ComponentTemplate, SceneData, CardDef } from '@/types';
+import { ComponentTemplate, SceneData, CardDef, AvatarContext } from '@/types';
 import { parseDSL, type ParsedDSL } from '@/utils/parseDSL';
 import { setInformTeleRoom } from '@/utils/informTele';
 import {
@@ -138,6 +138,11 @@ interface VoiceSessionState {
   sceneFuture: SceneData[];
   sceneActive: boolean;
   skeletonLayout: string | null;
+
+  // Last known active product (aiworks/agentworks), sticky across scene changes —
+  // drives product-specific UI (e.g. PlatformSidebar's nav list) independent of
+  // whether a scene is currently showing.
+  activeContext: AvatarContext | null;
 
   // currentScene.id snapshot taken when a user turn starts, so we can tell
   // whether scene_viewer actually produced a fresh scene for that turn — see
@@ -316,6 +321,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   sceneFuture: [],
   sceneActive: false,
   skeletonLayout: null,
+  activeContext: null,
   _pendingSceneBaselineId: null,
   _pendingSceneBaselineArmed: false,
   _pendingSceneBaselineQuery: null,
@@ -985,7 +991,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   navigateSceneBack: () => {
-    const { sceneHistory, currentScene, sceneFuture } = get();
+    const { sceneHistory, currentScene, sceneFuture, activeContext } = get();
     if (sceneHistory.length > 0) {
       const newHistory = [...sceneHistory];
       const previous = newHistory.pop()!;
@@ -995,6 +1001,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         sceneHistory: newHistory,
         sceneFuture: newFuture,
         sceneActive: true,
+        activeContext: previous.context ?? activeContext,
       });
     } else {
       set({ sceneActive: false, currentScene: null, sceneHistory: [], sceneFuture: [] });
@@ -1002,7 +1009,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   navigateSceneForward: () => {
-    const { sceneFuture, currentScene, sceneHistory } = get();
+    const { sceneFuture, currentScene, sceneHistory, activeContext } = get();
     if (sceneFuture.length > 0) {
       const [next, ...rest] = sceneFuture;
       const newHistory = currentScene ? [...sceneHistory, currentScene] : sceneHistory;
@@ -1011,6 +1018,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         sceneHistory: newHistory,
         sceneFuture: rest,
         sceneActive: true,
+        activeContext: next.context ?? activeContext,
       });
     }
   },
@@ -1142,6 +1150,7 @@ function sceneDataFromParsedDsl(
     layout: parsed.layout,
     cards: parsed.cards,
     followupQuestions: parsed.followupQuestions,
+    context: parsed.context,
     footerLeft: opts?.footerLeft,
     footerRight: opts?.footerRight,
     timestamp: new Date(),
@@ -1467,6 +1476,7 @@ function setupRoomEventListeners(
           sceneActive: true,
           sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
           sceneFuture: [],
+          activeContext: recoveredScene.context ?? state.activeContext,
         };
       });
 
@@ -1563,6 +1573,7 @@ function setupRoomEventListeners(
             layout: message.layout,
             cards: message.cards || [],
             maxRows: message.maxRows,
+            context: (message.context === 'aiworks' || message.context === 'agentworks') ? message.context : undefined,
             footerLeft: message.footerLeft,
             footerRight: message.footerRight,
             timestamp: new Date(),
@@ -1575,6 +1586,7 @@ function setupRoomEventListeners(
           sceneActive: true,
           sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
           sceneFuture: [],
+          activeContext: sceneData.context ?? state.activeContext,
         }));
       }
     } catch (err) {
@@ -1698,6 +1710,7 @@ function registerRpcHandlers(
         layout: payload.layout,
         cards: payload.cards || [],
         maxRows: payload.maxRows,
+        context: (payload.context === 'aiworks' || payload.context === 'agentworks') ? payload.context : undefined,
         footerLeft: payload.footerLeft,
         footerRight: payload.footerRight,
         timestamp: new Date(),
@@ -1708,6 +1721,7 @@ function registerRpcHandlers(
         sceneActive: true,
         sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
         sceneFuture: [],
+        activeContext: sceneData.context ?? state.activeContext,
       }));
 
       const response = { success: true };

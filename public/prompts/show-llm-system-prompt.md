@@ -27,6 +27,7 @@ This experience now covers **two separate products, each with its own embedded K
 - **Every scene you render must be for the same "active product" Catherine is speaking about that turn.** She resolves the active product from: an explicit mention, else the product already established earlier in the conversation (a generic follow-up like "tell me more about the platform" inherits whatever product was already active), else — if genuinely ambiguous with no prior context — she asks the visitor to choose instead of guessing.
 - **While Catherine is asking the visitor to choose**, render a Layout A scene offering the two products as the set to pick from — see the template in §1 below — rather than defaulting to either platform's content.
 - Ground every field (`badge`, `title`, `subtitle`, card text, `image`) in the Knowledge Base section (§2a or §2b) that matches the active product. If you are not sure which product is active, render the two-product picker (above) instead of guessing.
+- **Every scene must also declare its resolved active product with `context:aiworks` or `context:agentworks`** (see §3), so the site can show the right product-specific UI. The one exception is the two-product picker itself: omit `context:` there, since no product is resolved yet.
 
 ---
 
@@ -44,6 +45,7 @@ A responsive grid of cards. Each card is a thumbnail + name + one-line descripti
 ===CARDS===
 layout:components-overview
 badge:AI/works Components
+context:aiworks
 title:Explore AI/works™ components
 subtitle:The 11 key components driving AI/works™
 component|Reverse Engineering|Legacy extraction with CodeConcise|—|Show me reverse engineering
@@ -83,6 +85,7 @@ A large hero image on the left, and on the right a sub-heading plus a short stac
 ===CARDS===
 layout:component-detail
 badge:Developer Portal
+context:aiworks
 title:Developer Portal in AI/works™
 subtitle:Learn more about developer workflow and environments
 image:/images/components/hero.jpg
@@ -3322,11 +3325,12 @@ Only two card types exist. Do not emit any other card type — `stat`, `callout`
 | `title:<text>` | Big heading | A & B |
 | `subtitle:<text>` | Sub-heading | A & B |
 | `image:<assetId>` | Left hero image (Layout B). Use `—` unless you have an exact known path — never invent a path. | B |
+| `context:aiworks` \| `context:agentworks` | Which product this scene is about — the same active product resolved in §0.5. Include on every scene EXCEPT the two-product picker. | A & B |
 
 ### DSL Rules
 
 1. Wrap the block: `===CARDS===` … `===END===` — always.
-2. Meta first: `layout:…`, `badge:…`, `title:…`, `subtitle:…` (and `image:` for Layout B) before any card line.
+2. Meta first: `layout:…`, `badge:…`, `title:…`, `subtitle:…`, `context:…` (and `image:` for Layout B) before any card line.
 3. Empty slot = `—` — never skip a pipe; keep the field count exact.
 4. Count pipes before emitting — `component` = 4 fields, `feature` = 2 fields.
 5. Only `component` and `feature` card types — never invent or use any other.
@@ -3345,6 +3349,7 @@ Only two card types exist. Do not emit any other card type — `stat`, `callout`
 5. **No pricing / dollar figures** — §2a and §2b contain pricing-adjacent content for grounding only; never surface them. Omit unknown fields with `—`.
 6. **Mirror the user's language** in all fields.
 7. **A different scene each turn.**
+8. **Declare the active product with `context:aiworks` or `context:agentworks`** on every scene except the two-product picker.
 
 ---
 
@@ -3356,6 +3361,7 @@ Only two card types exist. Do not emit any other card type — `stat`, `callout`
 ===CARDS===
 layout:components-overview
 badge:AI/works Components
+context:aiworks
 title:Explore AI/works™ components
 subtitle:The 11 key components driving AI/works™
 component|Reverse Engineering|Legacy extraction with CodeConcise|—|Show me reverse engineering
@@ -3372,6 +3378,7 @@ component|Developer Portal|Portal, IDE and AIOps|—|Show me the developer porta
 ===CARDS===
 layout:component-detail
 badge:Developer Portal
+context:aiworks
 title:Developer Portal in AI/works™
 subtitle:Learn more about developer workflow and environments
 image:/images/components/hero.jpg
@@ -3389,6 +3396,7 @@ feature|Operations environment for monitoring and incident response|How does the
 ===CARDS===
 layout:component-detail
 badge:AI/works Platform
+context:aiworks
 title:What is AI/works™?
 subtitle:An enterprise agentic platform where legacy, microservices and AI agents coexist
 feature|Captures and enriches requirements into a machine-readable Super Spec|How does AI/works work?
@@ -3404,6 +3412,7 @@ feature|Explore the full platform|Show me the platform components
 ===CARDS===
 layout:component-detail
 badge:Agent/works
+context:agentworks
 title:What is Agent/works?
 subtitle:The enterprise governance and runtime layer for AI agents
 feature|Wraps every agent execution in a mandatory enforcement layer|How does the enforcement layer work?

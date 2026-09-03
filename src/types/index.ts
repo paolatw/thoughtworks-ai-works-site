@@ -23,9 +23,14 @@ export interface SessionDefaults {
 
 // Scene system types
 
+// Which product the avatar is currently discussing — drives which product-specific
+// UI (e.g. PlatformSidebar's nav list) is shown, independent of scene content.
+export type AvatarContext = 'aiworks' | 'agentworks';
+
 export interface SceneData {
   id: string;             // Unique scene ID
   badge?: string;         // Context label
+  context?: AvatarContext; // Active product this scene is about
   title?: string;         // Main heading
   subtitle?: string;      // Subheading
   image?: string;         // Hero/feature image URL (content layouts)

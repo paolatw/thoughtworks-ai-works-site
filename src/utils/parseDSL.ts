@@ -25,6 +25,7 @@
 
 export { type CardDef } from '@/types/cards';
 import type { CardDef } from '@/types/cards';
+import type { AvatarContext } from '@/types';
 
 export interface ParsedDSL {
     layout?: string;
@@ -33,6 +34,7 @@ export interface ParsedDSL {
     subtitle?: string;
     image?: string;
     followupQuestions?: string[];
+    context?: AvatarContext;
     cards: CardDef[];
 }
 
@@ -556,6 +558,14 @@ export function parseDSL(raw: string): ParsedDSL {
         if (line.startsWith('title:'))    { result.title    = line.slice('title:'.length).trim();    continue; }
         if (line.startsWith('subtitle:')) { result.subtitle = line.slice('subtitle:'.length).trim(); continue; }
         if (line.startsWith('image:'))    { result.image    = n(line.slice('image:'.length));        continue; }
+
+        // Which product this scene is about — invalid/hallucinated values are dropped
+        // rather than stored, since downstream state (activeContext) is sticky.
+        if (line.startsWith('context:')) {
+            const val = n(line.slice('context:'.length))?.toLowerCase();
+            if (val === 'aiworks' || val === 'agentworks') result.context = val;
+            continue;
+        }
 
         // Certified layout recipes → resolve to layout code
         if (line.startsWith('certified-layout:')) {
