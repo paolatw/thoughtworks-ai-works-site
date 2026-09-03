@@ -1240,7 +1240,7 @@ function resolveAgentParticipant(
 }
 
 // Helper: Set up room event listeners
-function setupRoomEventListeners(
+export function setupRoomEventListeners(
   room: Room,
   set: (state: Partial<VoiceSessionState> | ((state: VoiceSessionState) => Partial<VoiceSessionState>)) => void,
   get: () => VoiceSessionState
@@ -1661,7 +1661,7 @@ function updateAgentStateFromAttributes(
 }
 
 // Helper: Register RPC handlers for agent UI control
-function registerRpcHandlers(
+export function registerRpcHandlers(
   room: Room,
   set: (state: Partial<VoiceSessionState> | ((state: VoiceSessionState) => Partial<VoiceSessionState>)) => void,
   get: () => VoiceSessionState

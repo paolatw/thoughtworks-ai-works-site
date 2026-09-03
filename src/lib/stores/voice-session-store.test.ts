@@ -1,0 +1,266 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { RoomEvent, ParticipantKind } from 'livekit-client';
+import {
+  useVoiceSessionStore,
+  setupRoomEventListeners,
+  registerRpcHandlers,
+} from './voice-session-store';
+import type { SceneData } from '@/types';
+
+// Minimal stand-in for a LiveKit Room — captures registered event/RPC handlers
+// so tests can fire them directly, without a real WebRTC connection.
+function createFakeRoom() {
+  const listeners: Record<string, Array<(...args: any[]) => void>> = {};
+  const rpcHandlers: Record<string, (data: { payload: string }) => Promise<string>> = {};
+  return {
+    on: vi.fn((event: string, handler: (...args: any[]) => void) => {
+      (listeners[event] ??= []).push(handler);
+    }),
+    once: vi.fn(),
+    removeAllListeners: vi.fn(),
+    remoteParticipants: new Map(),
+    localParticipant: {
+      registerRpcMethod: vi.fn((name: string, handler: any) => {
+        rpcHandlers[name] = handler;
+      }),
+    },
+    emit(event: string, ...args: any[]) {
+      (listeners[event] ?? []).forEach((h) => h(...args));
+    },
+    rpcHandlers,
+  } as any;
+}
+
+function encode(message: unknown): Uint8Array {
+  return new TextEncoder().encode(JSON.stringify(message));
+}
+
+function scene(overrides: Partial<SceneData> = {}): SceneData {
+  return {
+    id: `scene-${Math.random()}`,
+    timestamp: new Date(),
+    ...overrides,
+  };
+}
+
+describe('voice-session-store — activeContext stickiness', () => {
+  beforeEach(() => {
+    useVoiceSessionStore.setState({
+      currentScene: null,
+      sceneHistory: [],
+      sceneFuture: [],
+      activeContext: null,
+    });
+  });
+
+  describe('navigateSceneForward', () => {
+    it("adopts the next scene's context when it has one", () => {
+      useVoiceSessionStore.setState({
+        currentScene: scene({ context: 'aiworks' }),
+        sceneFuture: [scene({ context: 'agentworks' })],
+        activeContext: 'aiworks',
+      });
+
+      useVoiceSessionStore.getState().navigateSceneForward();
+
+      expect(useVoiceSessionStore.getState().activeContext).toBe('agentworks');
+    });
+
+    it('keeps the previous activeContext when the next scene has none', () => {
+      useVoiceSessionStore.setState({
+        currentScene: scene({ context: 'agentworks' }),
+        sceneFuture: [scene()], // e.g. a legacy JSON scene with no context
+        activeContext: 'agentworks',
+      });
+
+      useVoiceSessionStore.getState().navigateSceneForward();
+
+      expect(useVoiceSessionStore.getState().activeContext).toBe('agentworks');
+    });
+  });
+
+  describe('navigateSceneBack', () => {
+    it("adopts the previous scene's context when it has one", () => {
+      useVoiceSessionStore.setState({
+        currentScene: scene({ context: 'agentworks' }),
+        sceneHistory: [scene({ context: 'aiworks' })],
+        activeContext: 'agentworks',
+      });
+
+      useVoiceSessionStore.getState().navigateSceneBack();
+
+      expect(useVoiceSessionStore.getState().activeContext).toBe('aiworks');
+    });
+
+    it('keeps the current activeContext when the history scene has none', () => {
+      useVoiceSessionStore.setState({
+        currentScene: scene({ context: 'agentworks' }),
+        sceneHistory: [scene()],
+        activeContext: 'agentworks',
+      });
+
+      useVoiceSessionStore.getState().navigateSceneBack();
+
+      expect(useVoiceSessionStore.getState().activeContext).toBe('agentworks');
+    });
+  });
+
+  describe('clearScene', () => {
+    it('leaves activeContext untouched after the scene is cleared', () => {
+      useVoiceSessionStore.setState({
+        currentScene: scene({ context: 'agentworks' }),
+        activeContext: 'agentworks',
+      });
+
+      useVoiceSessionStore.getState().clearScene();
+
+      expect(useVoiceSessionStore.getState().currentScene).toBeNull();
+      expect(useVoiceSessionStore.getState().activeContext).toBe('agentworks');
+    });
+  });
+});
+
+describe('ui-engine:scene DataReceived — context propagation', () => {
+  let room: ReturnType<typeof createFakeRoom>;
+
+  beforeEach(() => {
+    room = createFakeRoom();
+    useVoiceSessionStore.setState({
+      currentScene: null,
+      sceneHistory: [],
+      sceneFuture: [],
+      activeContext: null,
+      sceneActive: false,
+      _suppressNextSceneUpdate: false,
+    });
+    setupRoomEventListeners(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+  });
+
+  it('adopts context from a DSL scene message', () => {
+    const dsl = [
+      '===CARDS===',
+      'layout:component-detail',
+      'badge:Agent/works',
+      'context:agentworks',
+      'title:What is Agent/works?',
+      'feature|Wraps every execution in an enforcement layer|—',
+      '===END===',
+    ].join('\n');
+
+    room.emit(RoomEvent.DataReceived, encode({ type: 'scene', dsl }), undefined, undefined, 'ui-engine:scene');
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.currentScene?.context).toBe('agentworks');
+    expect(state.activeContext).toBe('agentworks');
+  });
+
+  it('adopts context from a legacy JSON scene message (no dsl field)', () => {
+    room.emit(
+      RoomEvent.DataReceived,
+      encode({ type: 'scene', badge: 'AI/works Platform', title: 'What is AI/works?', context: 'aiworks', cards: [] }),
+      undefined,
+      undefined,
+      'ui-engine:scene',
+    );
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.currentScene?.context).toBe('aiworks');
+    expect(state.activeContext).toBe('aiworks');
+  });
+
+  it('drops an invalid context value and keeps the prior activeContext (sticky)', () => {
+    useVoiceSessionStore.setState({ activeContext: 'agentworks' });
+
+    room.emit(
+      RoomEvent.DataReceived,
+      encode({ type: 'scene', badge: 'Something', context: 'bogus', cards: [] }),
+      undefined,
+      undefined,
+      'ui-engine:scene',
+    );
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.currentScene?.context).toBeUndefined();
+    expect(state.activeContext).toBe('agentworks');
+  });
+
+  it('ignores data on other topics', () => {
+    room.emit(
+      RoomEvent.DataReceived,
+      encode({ type: 'scene', context: 'agentworks', cards: [] }),
+      undefined,
+      undefined,
+      'tool-activity',
+    );
+
+    expect(useVoiceSessionStore.getState().currentScene).toBeNull();
+    expect(useVoiceSessionStore.getState().activeContext).toBeNull();
+  });
+});
+
+describe('setScene RPC — context propagation', () => {
+  let room: ReturnType<typeof createFakeRoom>;
+
+  beforeEach(() => {
+    room = createFakeRoom();
+    useVoiceSessionStore.setState({
+      currentScene: null,
+      sceneHistory: [],
+      sceneFuture: [],
+      activeContext: null,
+      _suppressNextSceneUpdate: false,
+    });
+    registerRpcHandlers(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+  });
+
+  it('adopts context from the setScene RPC payload', async () => {
+    await room.rpcHandlers.setScene({
+      payload: JSON.stringify({ badge: 'Agent/works', context: 'agentworks', cards: [] }),
+    });
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.currentScene?.context).toBe('agentworks');
+    expect(state.activeContext).toBe('agentworks');
+  });
+
+  it('drops an invalid context value in the RPC payload and keeps activeContext sticky', async () => {
+    useVoiceSessionStore.setState({ activeContext: 'aiworks' });
+
+    await room.rpcHandlers.setScene({
+      payload: JSON.stringify({ badge: 'Something', context: 'nope', cards: [] }),
+    });
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.currentScene?.context).toBeUndefined();
+    expect(state.activeContext).toBe('aiworks');
+  });
+});
+
+describe('leaked scene DSL recovery — context propagation', () => {
+  let room: ReturnType<typeof createFakeRoom>;
+
+  beforeEach(() => {
+    room = createFakeRoom();
+    useVoiceSessionStore.setState({
+      currentScene: null,
+      sceneHistory: [],
+      sceneFuture: [],
+      activeContext: null,
+      transcripts: [],
+      _pendingSceneBaselineArmed: false,
+    });
+    setupRoomEventListeners(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+  });
+
+  it('recovers a DSL block that leaked into spoken text and adopts its context', () => {
+    const leaked =
+      'Sure, let me show you.===CARDS===\nlayout:component-detail\nbadge:Agent/works\ncontext:agentworks\ntitle:What is Agent/works?\nfeature|Wraps every execution in an enforcement layer|—\n===END===';
+    const segments = [{ id: 'seg-1', text: leaked, final: true }];
+
+    room.emit(RoomEvent.TranscriptionReceived, segments, { identity: 'agent-1', kind: ParticipantKind.AGENT }, {});
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.currentScene?.context).toBe('agentworks');
+    expect(state.activeContext).toBe('agentworks');
+  });
+});

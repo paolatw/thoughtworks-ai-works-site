@@ -18,17 +18,10 @@ const platformNavItems = [
 ];
 
 const agentWorksNavItems = [
-  { label: 'Mandatory Enforcement', teleQuery: 'Show me about mandatory enforcement' },
-  { label: 'Agent Identity & Trust', teleQuery: 'Show me about agents as first-class identities' },
-  { label: 'Authority & Delegation', teleQuery: 'Show me how authority narrows across delegation' },
-  { label: 'Compliant-Path Solver', teleQuery: 'Show me the compliant-path solver' },
-  { label: 'Governed Sandbox Execution', teleQuery: 'Show me governed sandbox execution' },
-  { label: 'Model Access & Cost Control', teleQuery: 'Show me governed model access and cost control' },
-  { label: 'Governed Tools & MCP', teleQuery: 'Show me governed tools and MCP' },
-  { label: 'Evaluation & Tuning', teleQuery: 'Show me evaluation and tuning' },
-  { label: 'Observability & Audit', teleQuery: 'Show me observability and audit' },
-  { label: 'Multi-Tenancy & Isolation', teleQuery: 'Show me multi-tenancy and isolation' },
-  { label: 'Deployment & Operations', teleQuery: 'Show me deployment and operations' },
+  { label: 'Policy enforcement', teleQuery: 'Show me about policy enforcement' },
+  { label: 'Observability and controls', teleQuery: 'Show me about observability and controls' },
+  { label: 'Registry and runtime', teleQuery: 'Show me about registry and runtime' },
+  { label: 'External agent governance', teleQuery: 'Show me about external agent governance' },
 ];
 
 export function PlatformSidebar() {
