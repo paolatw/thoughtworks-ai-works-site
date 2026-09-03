@@ -1141,6 +1141,7 @@ function sceneDataFromParsedDsl(
   parsed: ParsedDSL,
   opts?: { id?: string; footerLeft?: string; footerRight?: string },
 ): SceneData {
+  console.log('[avatar-context] DSL scene parsed — context:', parsed.context ?? '(none — no valid context: line found in the DSL)');
   return {
     id: opts?.id || `scene-${Date.now()}`,
     badge: parsed.badge,
@@ -1469,6 +1470,7 @@ export function setupRoomEventListeners(
 
         if (!recoveredScene) return { transcripts };
 
+        console.log('[avatar-context] recovered leaked scene DSL — context:', recoveredScene.context ?? '(none)');
         return {
           transcripts,
           currentScene: recoveredScene,
@@ -1565,6 +1567,7 @@ export function setupRoomEventListeners(
           });
         } else {
           // Legacy JSON path (backward compat during migration)
+          console.log('[avatar-context] legacy JSON scene — raw context field:', message.context ?? '(none)');
           sceneData = {
             id: message.id || `scene-${Date.now()}`,
             badge: message.badge,
@@ -1588,6 +1591,7 @@ export function setupRoomEventListeners(
           sceneFuture: [],
           activeContext: sceneData.context ?? state.activeContext,
         }));
+        console.log('[avatar-context] scene applied — sceneData.context:', sceneData.context ?? '(none)', '| activeContext is now:', get().activeContext);
       }
     } catch (err) {
       console.error('Error parsing ui-engine:scene data:', err);
@@ -1702,6 +1706,8 @@ export function registerRpcHandlers(
         return JSON.stringify(response);
       }
 
+      console.log('[avatar-context] setScene RPC — raw context field:', payload.context ?? '(none)');
+
       const sceneData: SceneData = {
         id: payload.id || `scene-${Date.now()}`,
         badge: payload.badge,
@@ -1723,6 +1729,7 @@ export function registerRpcHandlers(
         sceneFuture: [],
         activeContext: sceneData.context ?? state.activeContext,
       }));
+      console.log('[avatar-context] scene applied — sceneData.context:', sceneData.context ?? '(none)', '| activeContext is now:', get().activeContext);
 
       const response = { success: true };
       logAgentToSite('setScene', payload, response);

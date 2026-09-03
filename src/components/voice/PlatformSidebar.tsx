@@ -37,6 +37,10 @@ export function PlatformSidebar() {
 
   const navItems = activeContext === 'agentworks' ? agentWorksNavItems : platformNavItems;
 
+  useEffect(() => {
+    console.log('[avatar-context] PlatformSidebar activeContext:', activeContext ?? '(none)', '→ showing', activeContext === 'agentworks' ? 'Agent/works' : 'AI/works', 'nav items');
+  }, [activeContext]);
+
   const isConnected = sessionState === 'connected';
   const avatarPending = isConnected && avatarEnabled && avatarVisible && !avatarVideoReady;
 
