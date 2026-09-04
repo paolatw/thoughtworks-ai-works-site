@@ -35,7 +35,8 @@ export function PlatformSidebar() {
   const avatarVideoReady = useVoiceSessionStore((s) => s.avatarVideoReady);
   const activeContext = useVoiceSessionStore((s) => s.activeContext);
 
-  const navItems = activeContext === 'agentworks' ? agentWorksNavItems : platformNavItems;
+  // Default to Agent/works when no context has been established yet.
+  const navItems = activeContext === 'aiworks' ? platformNavItems : agentWorksNavItems;
 
   useEffect(() => {
     console.log('[avatar-context] PlatformSidebar activeContext:', activeContext ?? '(none)', '→ showing', activeContext === 'agentworks' ? 'Agent/works' : 'AI/works', 'nav items');

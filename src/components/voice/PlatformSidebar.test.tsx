@@ -45,13 +45,7 @@ describe('PlatformSidebar', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  describe('AI/works nav list (default)', () => {
-    it('shows AI/works nav items when no product has been established yet', () => {
-      render(<PlatformSidebar />);
-      expect(screen.getByText('Developer Portal')).toBeInTheDocument();
-      expect(screen.queryByText('Policy enforcement')).not.toBeInTheDocument();
-    });
-
+  describe('AI/works nav list', () => {
     it('shows AI/works nav items when activeContext is "aiworks"', () => {
       vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
         selector(makeStore({ activeContext: 'aiworks' })),
@@ -62,14 +56,17 @@ describe('PlatformSidebar', () => {
     });
   });
 
-  describe('Agent/works nav list', () => {
-    beforeEach(() => {
+  describe('Agent/works nav list (default)', () => {
+    it('shows Agent/works nav items when no product has been established yet', () => {
+      render(<PlatformSidebar />);
+      expect(screen.getByText('Policy enforcement')).toBeInTheDocument();
+      expect(screen.queryByText('Developer Portal')).not.toBeInTheDocument();
+    });
+
+    it('shows Agent/works nav items when activeContext is "agentworks"', () => {
       vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
         selector(makeStore({ activeContext: 'agentworks' })),
       );
-    });
-
-    it('shows Agent/works nav items instead of AI/works ones', () => {
       render(<PlatformSidebar />);
       expect(screen.getByText('Policy enforcement')).toBeInTheDocument();
       expect(screen.queryByText('Developer Portal')).not.toBeInTheDocument();
