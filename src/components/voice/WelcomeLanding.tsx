@@ -8,36 +8,95 @@ import { RiMicAiLine } from '@remixicon/react';
 import { BackNav } from './BackNav';
 import { PageFooter } from '@/components/shared/PageFooter';
 import { assetPath } from '@/lib/utils';
+import type { AvatarContext } from '@/types';
 
 const agentName = 'Catherine';
 
+interface LandingContent {
+  heroHeading: React.ReactNode;
+  heroSubtitle: string;
+  connectedHeading: string;
+  cards: { question: string; actionPhrase: string }[];
+}
 
-const defaultCards = [
-  {
-    question: 'How does AI/works™ work?',
-    actionPhrase: 'Show me how it works',
+const CONTENT_BY_CONTEXT: Record<AvatarContext, LandingContent> = {
+  aiworks: {
+    heroHeading: (
+      <>
+        Hello, I&rsquo;m {agentName},
+        <br />
+        your AI guide to AI/works&trade;
+      </>
+    ),
+    heroSubtitle:
+      'Ask me anything about the Thoughtworks Agentic Development Platform, its capabilities, its architecture, and how it fits your organization.',
+    connectedHeading: 'Ask me anything about AI/works™',
+    cards: [
+      {
+        question: 'How does AI/works™ work?',
+        actionPhrase: 'Show me how it works',
+      },
+      {
+        question: 'What is your delivery approach?',
+        actionPhrase: 'Show me the delivery approach',
+      },
+      {
+        question: 'What makes AI/works™ different?',
+        actionPhrase: 'Show me the differentiators of AI/works™',
+      },
+      {
+        question: 'Can AI/works™ work with our existing systems?',
+        actionPhrase: 'Show me the integration capabilities',
+      },
+      {
+        question: 'How does AI/works™ keep systems up to date?',
+        actionPhrase: 'Show me the update process',
+      },
+      {
+        question: 'How quickly can we get to production?',
+        actionPhrase: 'Show me the time to production',
+      },
+    ],
   },
-  {
-    question: 'What is your delivery approach?',
-    actionPhrase: 'Show me the delivery approach',
+  agentworks: {
+    heroHeading: (
+      <>
+        Hello, I&rsquo;m {agentName},
+        <br />
+        your guide to Agent/works
+      </>
+    ),
+    heroSubtitle:
+      "Ask me anything about Agent/works — Thoughtworks' platform for running AI agents under enterprise governance, enforcing what each agent is allowed to do, every time it acts.",
+    connectedHeading: 'Ask me anything about Agent/works',
+    cards: [
+      {
+        question: 'What is Agent/works?',
+        actionPhrase: 'Show me what Agent/works is',
+      },
+      {
+        question: 'How does policy enforcement work?',
+        actionPhrase: 'Show me how policy enforcement works',
+      },
+      {
+        question: 'How is agent authority kept in check?',
+        actionPhrase: 'Show me how agent authority is governed',
+      },
+      {
+        question: 'How does it make agent activity auditable?',
+        actionPhrase: 'Show me the observability and audit capabilities',
+      },
+      {
+        question: 'How does it compare to cloud-provider agent platforms?',
+        actionPhrase: 'Show me how Agent/works compares to cloud-provider agent platforms',
+      },
+      {
+        question: 'How does Agent/works work with AI/works?',
+        actionPhrase: 'Show me how Agent/works works with AI/works',
+      },
+    ],
   },
-  {
-    question: 'What makes AI/works™ different?',
-    actionPhrase: 'Show me the differentiators of AI/works™',
-  },
-  {
-    question: 'Can AI/works™ work with our existing systems?',
-    actionPhrase: 'Show me the integration capabilities',
-  },
-  {
-    question: 'How does AI/works™ keep systems up to date?',
-    actionPhrase: 'Show me the update process',
-  },
-  {
-    question: 'How quickly can we get to production?',
-    actionPhrase: 'Show me the time to production',
-  },
-];
+};
 
 export function WelcomeLanding() {
   const connect = useVoiceSessionStore((s) => s.connect);
@@ -49,6 +108,16 @@ export function WelcomeLanding() {
   const currentScene = useVoiceSessionStore((s) => s.currentScene);
   const isPlatformSidebarOpen = useVoiceSessionStore((s) => s.isPlatformSidebarOpen);
   const setPlatformSidebarOpen = useVoiceSessionStore((s) => s.setPlatformSidebarOpen);
+  const storeContext = useVoiceSessionStore((s) => s.activeContext) ?? 'agentworks';
+  // The static export always ships 'agentworks' HTML (there's no server request to read the
+  // ?context= param from) — mirror the `wideDesktop` pattern below and only switch to the
+  // real, URL-derived context after mount, once React is past hydration reconciliation.
+  const [hasMounted, setHasMounted] = useState(false);
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+  const activeContext = hasMounted ? storeContext : 'agentworks';
+  const content = CONTENT_BY_CONTEXT[activeContext];
   const isConnecting = sessionState === 'connecting';
   const isConnected = sessionState === 'connected';
   const hasVideo = isConnected && !!avatarVideoTrack;
@@ -70,7 +139,7 @@ export function WelcomeLanding() {
     return () => mql.removeEventListener('change', handler);
   }, []);
 
-  const connectedCards = defaultCards;
+  const connectedCards = content.cards;
 
   const visibleCount = wideDesktop ? 3 : 2;
   // Always advance 1 card at a time — every breakpoint uses a peek carousel
@@ -184,7 +253,7 @@ export function WelcomeLanding() {
           <main className="flex flex-col flex-1 lg:flex-none justify-start min-w-0 w-full lg:max-w-[1000px]">
               <h1 className="font-display text-[24px] sm:text-[28px] md:text-[34px] font-bold leading-[1.2] md:leading-[40.8px] text-white mt-6 sm:mt-8 lg:mt-[34px] w-full break-words [overflow-wrap:anywhere]"
                 style={{ maxWidth: 'var(--text-mobile-cap)' }}>
-                Ask me anything about AI/works&trade;
+                {content.connectedHeading}
               </h1>
 
               <p className="font-body text-[18px] lg:text-[20px] font-normal leading-[1.6] md:leading-[32.5px] text-white mt-3 sm:mt-4 lg:mt-[42px]">
@@ -322,9 +391,7 @@ export function WelcomeLanding() {
             maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 4 - var(--grid-gutter)), var(--text-mobile-cap), 100%)',
           }}
         >
-          Hello, I&rsquo;m {agentName},
-          <br />
-          your AI guide to AI/works&trade;
+          {content.heroHeading}
         </h1>
 
         <p
@@ -334,9 +401,7 @@ export function WelcomeLanding() {
             maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 7 - var(--grid-gutter)), var(--text-mobile-cap), 100%)',
           }}
         >
-          Ask me anything about the Thoughtworks Agentic Development
-          Platform, its capabilities, its architecture, and how it fits your
-          organization.
+          {content.heroSubtitle}
         </p>
 
 

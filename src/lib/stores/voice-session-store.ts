@@ -12,6 +12,7 @@ import {
 } from 'livekit-client';
 import { ComponentTemplate, SceneData, CardDef, AvatarContext } from '@/types';
 import { parseDSL, type ParsedDSL } from '@/utils/parseDSL';
+import { resolveContextFromSearch } from '@/lib/urlContext';
 import { setInformTeleRoom } from '@/utils/informTele';
 import {
   logSiteToAgent,
@@ -321,7 +322,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   sceneFuture: [],
   sceneActive: false,
   skeletonLayout: null,
-  activeContext: null,
+  activeContext: typeof window !== 'undefined' ? resolveContextFromSearch(window.location.search) : 'agentworks',
   _pendingSceneBaselineId: null,
   _pendingSceneBaselineArmed: false,
   _pendingSceneBaselineQuery: null,
