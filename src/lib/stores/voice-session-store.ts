@@ -1853,11 +1853,23 @@ function startTimeoutCheck(
       // 10 minutes reached - show modal (user must click to refresh)
       log('Session timeout reached (10 minutes), showing modal');
       logLifecycle('session timeout reached', { elapsed });
-      set({ showTimeoutModal: true, showExpiryBanner: false });
 
       // Stop the interval - no more checks needed until user refreshes
       clearInterval(interval);
       set({ _timeoutCheckInterval: null });
+
+      const { agentState, disconnect } = get();
+      if (agentState === 'speaking') {
+        // Avatar is still mid-speech - interrupt it by ending the conversation,
+        // then surface the modal once teardown completes so disconnect()'s own
+        // state reset (which sets showTimeoutModal back to false) doesn't hide it.
+        log('Avatar speaking at timeout, ending conversation to interrupt it');
+        disconnect().finally(() => {
+          set({ showTimeoutModal: true, showExpiryBanner: false });
+        });
+      } else {
+        set({ showTimeoutModal: true, showExpiryBanner: false });
+      }
     } else if (elapsed >= EXPIRY_WARNING_TIME && !_expiryBannerShown) {
       // 8 minutes reached - show the "session will end in 2:00" banner.
       // _expiryBannerShown (separate from showExpiryBanner) latches so that
