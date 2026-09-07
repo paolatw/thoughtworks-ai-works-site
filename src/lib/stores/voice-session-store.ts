@@ -238,26 +238,41 @@ const FALLBACK_SCENE_CARDS: CardDef[] = [
   { type: 'component', name: 'Developer Portal', desc: 'Portal, IDE and AIOps', query: 'Show me the developer portal' },
 ];
 
+// Mirrors the Agent/works nav list in PlatformSidebar.tsx.
+const AGENTWORKS_FALLBACK_SCENE_CARDS: CardDef[] = [
+  { type: 'component', name: 'Policy enforcement', desc: 'Every agent execution is wrapped in a mandatory enforcement layer', query: 'Show me about policy enforcement' },
+  { type: 'component', name: 'Observability and controls', desc: 'Every authorization decision is a first-class audit record', query: 'Show me about observability and controls' },
+  { type: 'component', name: 'Registry and runtime', desc: 'Governed sandbox execution, model access and tool use', query: 'Show me about registry and runtime' },
+  { type: 'component', name: 'External agent governance', desc: 'Third-party and vendor agents held to the same guardrails', query: 'Show me about external agent governance' },
+];
+
+function fallbackCardsFor(context: AvatarContext): CardDef[] {
+  return context === 'aiworks' ? FALLBACK_SCENE_CARDS : AGENTWORKS_FALLBACK_SCENE_CARDS;
+}
+
 // Best-effort match, not exact-string — a DSL-generated card's query won't
 // always echo the canonical phrasing verbatim. A miss just falls through to
 // the generic overview fallback, which is already an acceptable default.
-function findFallbackComponentForQuery(query: string | null): CardDef | null {
+function findFallbackComponentForQuery(query: string | null, context: AvatarContext): CardDef | null {
   if (!query) return null;
   const q = query.toLowerCase();
-  return FALLBACK_SCENE_CARDS.find((c) => q.includes(String(c.name).toLowerCase())) ?? null;
+  return fallbackCardsFor(context).find((c) => q.includes(String(c.name).toLowerCase())) ?? null;
 }
 
-function buildFallbackScene(query: string | null): SceneData {
-  const matched = findFallbackComponentForQuery(query);
+// `context` defaults to 'agentworks' at the call site whenever no active
+// product has been established yet — see activeContext's initial state below.
+function buildFallbackScene(query: string | null, context: AvatarContext): SceneData {
+  const matched = findFallbackComponentForQuery(query, context);
 
   if (matched) {
     return {
       id: `scene-fallback-${Date.now()}`,
       layout: 'component-detail',
       badge: matched.name,
-      title: `${matched.name} in AI/works™`,
+      title: context === 'aiworks' ? `${matched.name} in AI/works™` : `${matched.name} in Agent/works`,
       subtitle: matched.desc,
       cards: [],
+      context,
       timestamp: new Date(),
     };
   }
@@ -265,9 +280,10 @@ function buildFallbackScene(query: string | null): SceneData {
   return {
     id: `scene-fallback-${Date.now()}`,
     layout: 'components-overview',
-    title: 'Explore AI/works™',
-    subtitle: 'Tap a component to learn more',
-    cards: FALLBACK_SCENE_CARDS,
+    title: context === 'aiworks' ? 'Explore AI/works™' : 'Explore Agent/works',
+    subtitle: context === 'aiworks' ? 'Tap a component to learn more' : 'Tap a capability to learn more',
+    cards: fallbackCardsFor(context),
+    context,
     timestamp: new Date(),
   };
 }
@@ -1492,7 +1508,7 @@ export function setupRoomEventListeners(
           if ((currentScene?.id ?? null) !== baselineId) return;
           warn('No scene_viewer response received in time; applying fallback scene', { segmentId: segment.id });
           set((state) => ({
-            currentScene: buildFallbackScene(baselineQuery),
+            currentScene: buildFallbackScene(baselineQuery, state.activeContext ?? 'agentworks'),
             skeletonLayout: null,
             sceneActive: true,
             sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
