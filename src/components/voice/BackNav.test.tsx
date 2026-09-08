@@ -5,15 +5,16 @@ const mockNavigateSceneBack = vi.fn();
 const mockSendTextMessage = vi.fn();
 const mockPlayUISound = vi.fn();
 
-vi.mock('@/lib/stores/voice-session-store', () => ({
-  useVoiceSessionStore: vi.fn(),
-}));
+vi.mock('@/lib/stores/voice-session-store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/stores/voice-session-store')>();
+  return { ...actual, useVoiceSessionStore: vi.fn() };
+});
 
 vi.mock('@/utils/soundGenerator', () => ({
   playUISound: (...args: unknown[]) => mockPlayUISound(...args),
 }));
 
-import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { useVoiceSessionStore, SCENE_NAV_INTERRUPT_MESSAGE } from '@/lib/stores/voice-session-store';
 import { BackNav } from './BackNav';
 
 function makeStore(overrides: Record<string, any> = {}) {
@@ -46,7 +47,7 @@ describe('BackNav', () => {
       fireEvent.click(screen.getByText('Back'));
 
       expect(mockPlayUISound).toHaveBeenCalledWith('off', 'avatar');
-      expect(mockSendTextMessage).toHaveBeenCalledWith('stop', { suppressSceneUpdate: true });
+      expect(mockSendTextMessage).toHaveBeenCalledWith(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
       expect(mockNavigateSceneBack).toHaveBeenCalled();
     });
 
@@ -58,7 +59,7 @@ describe('BackNav', () => {
       fireEvent.click(screen.getByText('Back'));
 
       expect(mockPlayUISound).not.toHaveBeenCalled();
-      expect(mockSendTextMessage).toHaveBeenCalledWith('stop', { suppressSceneUpdate: true });
+      expect(mockSendTextMessage).toHaveBeenCalledWith(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
       expect(mockNavigateSceneBack).toHaveBeenCalled();
     });
   });

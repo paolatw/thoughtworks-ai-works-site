@@ -223,6 +223,12 @@ const AGENT_REPLY_RPC_TIMEOUT_MS = 60_000;
 // leaving the page blank/stale — see _pendingSceneBaselineId.
 const SCENE_FALLBACK_TIMEOUT_MS = 1_000;
 
+// Sent (with suppressSceneUpdate) when the visitor navigates scene history via
+// Back/Forward, to interrupt the avatar without triggering the "stop"/pause
+// acknowledgment — see the dedicated prompt rule in speak-llm-system-prompt.md.
+// Deliberately distinct from the literal 'stop' text the Stop button sends.
+export const SCENE_NAV_INTERRUPT_MESSAGE = "Let's look at something else";
+
 // Mirrors the canonical 11-component list documented in show-llm-system-prompt.md.
 const FALLBACK_SCENE_CARDS: CardDef[] = [
   { type: 'component', name: 'Reverse Engineering', desc: 'Legacy extraction with CodeConcise', query: 'Show me reverse engineering' },

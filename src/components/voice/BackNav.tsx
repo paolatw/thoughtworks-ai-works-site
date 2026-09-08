@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { useVoiceSessionStore, SCENE_NAV_INTERRUPT_MESSAGE } from '@/lib/stores/voice-session-store';
 import { BeforeYouGoModal } from '@/components/ui/BeforeYouGoModal';
 import { ThankYouModal } from '@/components/ui/ThankYouModal';
 import { playUISound } from '@/utils/soundGenerator';
@@ -62,7 +62,7 @@ export function BackNav({ className }: BackNavProps) {
       // suppressSceneUpdate guards against a stray reply-driven scene update
       // overriding the scene we're about to navigate to.
       if (!isVolumeMuted) playUISound('off', 'avatar');
-      sendTextMessage('stop', { suppressSceneUpdate: true });
+      sendTextMessage(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
       // Go to the previous scene — or, if there's no history, this clears the
       // scene and returns to the home/landing page.
       navigateSceneBack();

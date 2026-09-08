@@ -1,6 +1,6 @@
 'use client';
 
-import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { useVoiceSessionStore, SCENE_NAV_INTERRUPT_MESSAGE } from '@/lib/stores/voice-session-store';
 import { SceneManager } from '@/components/voice/SceneManager';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
@@ -24,7 +24,7 @@ function SceneKeyboardNav() {
       // ControlBar "Stop speaking" button and BackNav's click handler.
       const interruptSpeech = () => {
         if (!isVolumeMuted) playUISound('off', 'avatar');
-        sendTextMessage('stop', { suppressSceneUpdate: true });
+        sendTextMessage(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
       };
 
       if (e.key === 'ArrowLeft' || e.key === 'Backspace') {

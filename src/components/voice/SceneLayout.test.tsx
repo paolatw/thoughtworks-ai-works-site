@@ -6,9 +6,10 @@ const mockNavigateSceneForward = vi.fn();
 const mockSendTextMessage = vi.fn();
 const mockPlayUISound = vi.fn();
 
-vi.mock('@/lib/stores/voice-session-store', () => ({
-  useVoiceSessionStore: vi.fn(),
-}));
+vi.mock('@/lib/stores/voice-session-store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/stores/voice-session-store')>();
+  return { ...actual, useVoiceSessionStore: vi.fn() };
+});
 
 vi.mock('@/utils/soundGenerator', () => ({
   playUISound: (...args: unknown[]) => mockPlayUISound(...args),
@@ -24,7 +25,7 @@ vi.mock('@/components/voice/SceneManager', () => ({
   SceneManager: () => null,
 }));
 
-import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { useVoiceSessionStore, SCENE_NAV_INTERRUPT_MESSAGE } from '@/lib/stores/voice-session-store';
 import { SceneLayout } from './SceneLayout';
 
 function makeState(overrides: Record<string, any> = {}) {
@@ -66,7 +67,7 @@ describe('SceneKeyboardNav', () => {
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
 
     expect(mockPlayUISound).toHaveBeenCalledWith('off', 'avatar');
-    expect(mockSendTextMessage).toHaveBeenCalledWith('stop', { suppressSceneUpdate: true });
+    expect(mockSendTextMessage).toHaveBeenCalledWith(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
     expect(mockNavigateSceneBack).toHaveBeenCalled();
   });
 
@@ -76,7 +77,7 @@ describe('SceneKeyboardNav', () => {
 
     fireEvent.keyDown(window, { key: 'Backspace' });
 
-    expect(mockSendTextMessage).toHaveBeenCalledWith('stop', { suppressSceneUpdate: true });
+    expect(mockSendTextMessage).toHaveBeenCalledWith(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
     expect(mockNavigateSceneBack).toHaveBeenCalled();
   });
 
@@ -87,7 +88,7 @@ describe('SceneKeyboardNav', () => {
     fireEvent.keyDown(window, { key: 'ArrowRight' });
 
     expect(mockPlayUISound).toHaveBeenCalledWith('off', 'avatar');
-    expect(mockSendTextMessage).toHaveBeenCalledWith('stop', { suppressSceneUpdate: true });
+    expect(mockSendTextMessage).toHaveBeenCalledWith(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
     expect(mockNavigateSceneForward).toHaveBeenCalled();
   });
 
@@ -98,7 +99,7 @@ describe('SceneKeyboardNav', () => {
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
 
     expect(mockPlayUISound).not.toHaveBeenCalled();
-    expect(mockSendTextMessage).toHaveBeenCalledWith('stop', { suppressSceneUpdate: true });
+    expect(mockSendTextMessage).toHaveBeenCalledWith(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
   });
 
   it('does nothing when there is no history to go back to', () => {
