@@ -54,6 +54,8 @@ function makeStore(overrides: Record<string, any> = {}) {
     // BackNav (renders inside SceneManager)
     navigateSceneBack: mockNavigateSceneBack,
     isMuted: false,
+    isVolumeMuted: false,
+    sendTextMessage: mockTellAgent,
     // PageFooter (renders inside SceneManager)
     sessionStartTime: null,
     ...overrides,

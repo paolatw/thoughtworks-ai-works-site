@@ -4,6 +4,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { SceneManager } from '@/components/voice/SceneManager';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { playUISound } from '@/utils/soundGenerator';
 
 /** Always-mounted keyboard navigation for scene back/forward */
 function SceneKeyboardNav() {
@@ -16,16 +17,26 @@ function SceneKeyboardNav() {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return;
 
-      const { sceneActive, sceneFuture, sceneHistory } = useVoiceSessionStore.getState();
+      const { sceneActive, sceneFuture, sceneHistory, isVolumeMuted, sendTextMessage } = useVoiceSessionStore.getState();
+
+      // Interrupt the avatar before navigating — otherwise it keeps talking
+      // about the scene that's about to disappear. Same mechanism as the
+      // ControlBar "Stop speaking" button and BackNav's click handler.
+      const interruptSpeech = () => {
+        if (!isVolumeMuted) playUISound('off', 'avatar');
+        sendTextMessage('stop', { suppressSceneUpdate: true });
+      };
 
       if (e.key === 'ArrowLeft' || e.key === 'Backspace') {
         if (sceneActive && sceneHistory.length > 0) {
           e.preventDefault();
+          interruptSpeech();
           navigateSceneBack();
         }
       } else if (e.key === 'ArrowRight') {
         if (sceneFuture.length > 0) {
           e.preventDefault();
+          interruptSpeech();
           navigateSceneForward();
         }
       }
