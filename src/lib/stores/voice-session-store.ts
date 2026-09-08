@@ -1481,6 +1481,10 @@ export function setupRoomEventListeners(
         const { cleanText, dsl } = recoverLeakedSceneDsl(text);
         if (dsl !== null) {
           text = cleanText;
+          // Cut audio off as soon as the leak starts (segments stream in near
+          // real-time with playback) instead of waiting for the full raw DSL
+          // block to finish being spoken.
+          get().stopAvatarSpeech();
           if (segment.final) {
             try {
               const parsed = parseDSL(dsl);
