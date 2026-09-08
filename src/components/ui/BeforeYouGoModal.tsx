@@ -6,12 +6,20 @@ import { X } from 'lucide-react';
 import { MarketoContactForm } from './MarketoContactForm';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 
+// Which product's site the "Back to..." button sends the visitor to —
+// defaults to Agent/works when no context has been established yet, matching
+// the site-wide default (PlatformSidebar, WelcomeLanding, fallback scenes).
+const BACK_TO_WORKS = {
+  aiworks: { label: 'Back to AI/works™', href: 'https://www.thoughtworks.com/ai/works' },
+  agentworks: { label: 'Back to Agent/works™', href: 'https://www.thoughtworks.com/agent/works#about' },
+} as const;
+
 interface BeforeYouGoModalProps {
   open: boolean;
   /** Dismiss the modal and stay in the experience (backdrop / Escape). */
   onClose: () => void;
-  /** Leave and go back to where the visitor came from. */
-  onLeave: () => void;
+  /** Leave and go back to where the visitor came from — receives the resolved destination URL. */
+  onLeave: (href: string) => void;
   /** Called after the Marketo form is successfully submitted. */
   onFormSuccess?: () => void;
 }
@@ -20,6 +28,8 @@ export function BeforeYouGoModal({ open, onClose, onLeave, onFormSuccess }: Befo
   const [mounted, setMounted] = useState(false);
   const [showContactForm, setShowContactForm] = useState(false);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
+  const activeContext = useVoiceSessionStore((s) => s.activeContext);
+  const { label: backToWorksLabel, href: backToWorksHref } = BACK_TO_WORKS[activeContext === 'aiworks' ? 'aiworks' : 'agentworks'];
 
   useEffect(() => setMounted(true), []);
 
@@ -115,15 +125,15 @@ export function BeforeYouGoModal({ open, onClose, onLeave, onFormSuccess }: Befo
                     content: {
                       eventAction: 'Before you go',
                       eventCategory: 'Exit Modal',
-                      eventDestination: 'https://www.thoughtworks.com/ai/works',
-                      eventLabel: 'Back to AI/works™',
+                      eventDestination: backToWorksHref,
+                      eventLabel: backToWorksLabel,
                     },
                   });
-                  onLeave();
+                  onLeave(backToWorksHref);
                 }}
                 className="flex h-[34px] items-center justify-center border border-[#bd4257] px-8 py-[13px] font-body text-[16px] font-bold leading-none tracking-[0.176px] text-black whitespace-nowrap transition-colors hover:bg-[#bd4257]/10"
               >
-                Back to AI/works&trade;
+                {backToWorksLabel}
               </button>
               <button
                 onClick={() => {

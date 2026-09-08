@@ -98,8 +98,8 @@ export function BackNav({ className }: BackNavProps) {
       <BeforeYouGoModal
         open={showLeaveModal}
         onClose={() => setShowLeaveModal(false)}
-        onLeave={() => {
-          window.location.href = 'https://www.thoughtworks.com/ai/works';
+        onLeave={(href) => {
+          window.location.href = href;
         }}
         onFormSuccess={() => {
           setShowLeaveModal(false);

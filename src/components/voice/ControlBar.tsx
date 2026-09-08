@@ -272,8 +272,8 @@ export function ControlBar() {
     setShowLeaveModal(true);
   };
 
-  const handleLeave = () => {
-    window.location.href = 'https://www.thoughtworks.com/ai/works';
+  const handleLeave = (href: string) => {
+    window.location.href = href;
   };
 
   const zIndex = isChatPanelOpen ? 'z-[100]' : 'z-[60]';
