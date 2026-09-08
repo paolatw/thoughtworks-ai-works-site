@@ -100,6 +100,12 @@ interface VoiceSessionState {
   _expiryBannerShown: boolean;
   _timeoutCheckInterval: NodeJS.Timeout | null;
 
+  // Inactivity nudge — independent of sessionStartTime; resets on every user
+  // action (see recordActivity), so unlike the expiry banner it can show,
+  // dismiss, and re-show repeatedly within one session.
+  _lastActivityAt: number | null;
+  showInactivityBanner: boolean;
+
   // Agent
   agentName: string | null;
   currentAgentName: string | null;
@@ -206,6 +212,7 @@ interface VoiceSessionState {
   // Session timeout actions
   refreshSession: () => Promise<void>;
   dismissExpiryBanner: () => void;
+  recordActivity: () => void;
 }
 
 
@@ -310,6 +317,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   showExpiryBanner: false,
   _expiryBannerShown: false,
   _timeoutCheckInterval: null,
+  _lastActivityAt: null,
+  showInactivityBanner: false,
 
   // Avatar state
   avatarEnabled: false,
@@ -565,6 +574,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
           _preWarm: null,
           _preWarmState: 'idle',
           sessionStartTime: now,
+          _lastActivityAt: now,
         });
         applyAudioRouting(get);
         logLifecycle('session connected', { sessionId, path: 'fast' });
@@ -678,6 +688,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         conversationId,
         sessionState: 'connected',
         sessionStartTime: now,
+        _lastActivityAt: now,
       });
       applyAudioRouting(get);
       logLifecycle('session connected', { sessionId: sessionData.sessionId, path: 'slow' });
@@ -790,6 +801,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         showExpiryBanner: false,
         _expiryBannerShown: false,
         _timeoutCheckInterval: null,
+        showInactivityBanner: false,
+        _lastActivityAt: null,
       });
       logLifecycle('session disconnected');
     }
@@ -830,6 +843,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   // Toggle avatar visibility (soft)
   toggleAvatarVisible: () => {
+    get().recordActivity();
     const { avatarVisible } = get();
     set({ avatarVisible: !avatarVisible });
   },
@@ -845,6 +859,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   toggleAvatarHard: async () => {
     const { room, agentParticipant, avatarEnabled, avatarAvailable } = get();
     if (!room?.localParticipant || !avatarAvailable) return;
+
+    get().recordActivity();
 
     let targetAgent = agentParticipant;
     if (!targetAgent) {
@@ -906,6 +922,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
     const trimmed = text.trim();
     if (!trimmed) return;
+
+    get().recordActivity();
 
     const suppressSceneUpdate = !!opts?.suppressSceneUpdate;
     set({
@@ -988,6 +1006,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     const { room, agentParticipant } = get();
     if (!room?.localParticipant || !agentParticipant) return;
 
+    get().recordActivity();
+
     const rpcPayload = { templateId, formId, values };
     try {
       const response = await room.localParticipant.performRpc({
@@ -1008,6 +1028,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   navigateSceneBack: () => {
+    get().recordActivity();
     const { sceneHistory, currentScene, sceneFuture, activeContext } = get();
     if (sceneHistory.length > 0) {
       const newHistory = [...sceneHistory];
@@ -1026,6 +1047,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   navigateSceneForward: () => {
+    get().recordActivity();
     const { sceneFuture, currentScene, sceneHistory, activeContext } = get();
     if (sceneFuture.length > 0) {
       const [next, ...rest] = sceneFuture;
@@ -1050,6 +1072,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
     const trimmed = message.trim();
     if (!trimmed) return null;
+
+    get().recordActivity();
 
     set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true, _pendingSceneBaselineQuery: trimmed });
 
@@ -1156,6 +1180,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   dismissExpiryBanner: () => {
     set({ showExpiryBanner: false });
+  },
+
+  recordActivity: () => {
+    set({ _lastActivityAt: Date.now(), showInactivityBanner: false });
   },
 }));
 
@@ -1465,10 +1493,15 @@ export function setupRoomEventListeners(
             }
           }
         }
-      } else if (segment.final) {
-        // A new question just came in via voice — snapshot the scene as it
-        // stands now so we can tell whether scene_viewer produces a fresh one.
-        set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true, _pendingSceneBaselineQuery: segment.text });
+      } else {
+        // User speech — counts as activity as soon as it starts, not just once final.
+        get().recordActivity();
+
+        if (segment.final) {
+          // A new question just came in via voice — snapshot the scene as it
+          // stands now so we can tell whether scene_viewer produces a fresh one.
+          set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true, _pendingSceneBaselineQuery: segment.text });
+        }
       }
 
       const participantName = participant?.name || participant?.identity || 'Unknown';
@@ -1836,7 +1869,9 @@ function startTimeoutCheck(
 ) {
   const TIMEOUT_TIME = 10 * 60 * 1000; // 10 minutes
   const EXPIRY_WARNING_TIME = 8 * 60 * 1000; // 8 minutes - show expiry banner with 2:00 countdown
-  const CHECK_INTERVAL = 1000; // Check every second, so the banner countdown ticks precisely
+  const INACTIVITY_WARNING_TIME = 2 * 60 * 1000; // 2 minutes idle - show "still there?" banner with 2:00 countdown
+  const INACTIVITY_TIMEOUT_TIME = 4 * 60 * 1000; // 4 minutes idle - force session end
+  const CHECK_INTERVAL = 1000; // Check every second, so banner countdowns tick precisely
 
   // Clear any existing interval
   const { _timeoutCheckInterval } = get();
@@ -1870,18 +1905,57 @@ function startTimeoutCheck(
         // state reset (which sets showTimeoutModal back to false) doesn't hide it.
         log('Avatar speaking at timeout, ending conversation to interrupt it');
         disconnect().finally(() => {
-          set({ showTimeoutModal: true, showExpiryBanner: false });
+          set({ showTimeoutModal: true, showExpiryBanner: false, showInactivityBanner: false });
         });
       } else {
-        set({ showTimeoutModal: true, showExpiryBanner: false });
+        set({ showTimeoutModal: true, showExpiryBanner: false, showInactivityBanner: false });
       }
-    } else if (elapsed >= EXPIRY_WARNING_TIME && !_expiryBannerShown) {
+      return;
+    }
+
+    if (elapsed >= EXPIRY_WARNING_TIME) {
       // 8 minutes reached - show the "session will end in 2:00" banner.
       // _expiryBannerShown (separate from showExpiryBanner) latches so that
       // dismissing the banner via the close button doesn't bring it back.
-      log('Session expiry warning reached (8 minutes), showing banner');
-      logLifecycle('session expiry banner shown', { elapsed });
-      set({ showExpiryBanner: true, _expiryBannerShown: true });
+      // The session-length banner takes priority over the inactivity nudge
+      // below, so once we're past this mark we always return here instead of
+      // falling through to the inactivity check.
+      if (!_expiryBannerShown) {
+        log('Session expiry warning reached (8 minutes), showing banner');
+        logLifecycle('session expiry banner shown', { elapsed });
+        set({ showExpiryBanner: true, _expiryBannerShown: true, showInactivityBanner: false });
+      }
+      return;
+    }
+
+    // Inactivity nudge - independent of total session length. _lastActivityAt
+    // resets on every user action (see recordActivity()), so unlike the
+    // expiry banner above this can show, get dismissed, and re-show
+    // repeatedly within the same session.
+    const { _lastActivityAt } = get();
+    if (!_lastActivityAt) return;
+
+    const idleFor = now - _lastActivityAt;
+
+    if (idleFor >= INACTIVITY_TIMEOUT_TIME) {
+      // 4 minutes idle - force the session to end, same path as the hard
+      // session-length cutoff above.
+      log('Inactivity timeout reached (4 minutes idle), showing modal');
+      logLifecycle('inactivity timeout reached', { idleFor });
+
+      clearInterval(interval);
+      set({ _timeoutCheckInterval: null, showInactivityBanner: false });
+
+      const { agentState, disconnect } = get();
+      if (agentState === 'speaking') {
+        disconnect().finally(() => {
+          set({ showTimeoutModal: true });
+        });
+      } else {
+        set({ showTimeoutModal: true });
+      }
+    } else if (idleFor >= INACTIVITY_WARNING_TIME) {
+      set({ showInactivityBanner: true });
     }
   }, CHECK_INTERVAL);
 
