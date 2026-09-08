@@ -28,6 +28,16 @@ function AIWorksLogo() {
   );
 }
 
+function AgentWorksLogo() {
+  return (
+    <img
+      src={assetPath('/images/logos/agentworks.png')}
+      alt="Agent/works"
+      className="h-11 sm:h-10 w-auto object-contain"
+    />
+  );
+}
+
 interface PageFooterProps {
   /**
    * - "full" (default): logo + disclaimer + legal links + copyright row.
@@ -72,7 +82,10 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
 
   return (
     <footer className="relative z-10 px-[var(--grid-margin)] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
-      <AIWorksLogo />
+      <div className="flex items-center gap-8">
+        <AIWorksLogo />
+        <AgentWorksLogo />
+      </div>
       <p
         className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50"
         style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
