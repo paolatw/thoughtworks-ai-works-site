@@ -10,8 +10,8 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 // defaults to Agent/works when no context has been established yet, matching
 // the site-wide default (PlatformSidebar, WelcomeLanding, fallback scenes).
 const BACK_TO_WORKS = {
-  aiworks: { label: 'Back to AI/works™', href: 'https://www.thoughtworks.com/ai/works' },
-  agentworks: { label: 'Back to Agent/works™', href: 'https://www.thoughtworks.com/agent/works#about' },
+  aiworks: { label: 'Back to AI/works™', href: 'https://www.thoughtworks.com/ai/works', team: 'AI/works™' },
+  agentworks: { label: 'Back to Agent/works™', href: 'https://www.thoughtworks.com/agent/works#about', team: 'Agent/works™' },
 } as const;
 
 interface BeforeYouGoModalProps {
@@ -29,7 +29,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave, onFormSuccess }: Befo
   const [showContactForm, setShowContactForm] = useState(false);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
   const activeContext = useVoiceSessionStore((s) => s.activeContext);
-  const { label: backToWorksLabel, href: backToWorksHref } = BACK_TO_WORKS[activeContext === 'aiworks' ? 'aiworks' : 'agentworks'];
+  const { label: backToWorksLabel, href: backToWorksHref, team: worksTeamLabel } = BACK_TO_WORKS[activeContext === 'aiworks' ? 'aiworks' : 'agentworks'];
 
   useEffect(() => setMounted(true), []);
 
@@ -112,7 +112,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave, onFormSuccess }: Befo
               </h2>
               <p className="font-body text-[16px] font-normal leading-6 tracking-[0.176px]">
                 Go deeper and see how this works in your environment and context with the
-                AI/works&trade; team.
+                {' '}{worksTeamLabel} team.
               </p>
             </div>
 

@@ -71,3 +71,19 @@ describe('BeforeYouGoModal — "Back to..." button', () => {
     expect(screen.queryByText('Back to AI/works™')).not.toBeInTheDocument();
   });
 });
+
+describe('BeforeYouGoModal — body copy', () => {
+  it('names the AI/works team when activeContext is "aiworks"', () => {
+    setupStore({ activeContext: 'aiworks' });
+    render(<BeforeYouGoModal open onClose={noop} onLeave={noop} />);
+
+    expect(screen.getByText(/with the\s*AI\/works™ team\./)).toBeInTheDocument();
+  });
+
+  it('names the Agent/works team when activeContext is "agentworks"', () => {
+    setupStore({ activeContext: 'agentworks' });
+    render(<BeforeYouGoModal open onClose={noop} onLeave={noop} />);
+
+    expect(screen.getByText(/with the\s*Agent\/works™ team\./)).toBeInTheDocument();
+  });
+});
