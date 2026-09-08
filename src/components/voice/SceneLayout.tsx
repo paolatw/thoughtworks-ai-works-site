@@ -1,6 +1,6 @@
 'use client';
 
-import { useVoiceSessionStore, SCENE_NAV_INTERRUPT_MESSAGE } from '@/lib/stores/voice-session-store';
+import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { SceneManager } from '@/components/voice/SceneManager';
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
@@ -17,14 +17,15 @@ function SceneKeyboardNav() {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return;
 
-      const { sceneActive, sceneFuture, sceneHistory, isVolumeMuted, sendTextMessage } = useVoiceSessionStore.getState();
+      const { sceneActive, sceneFuture, sceneHistory, isVolumeMuted, stopAvatarSpeech } = useVoiceSessionStore.getState();
 
-      // Interrupt the avatar before navigating — otherwise it keeps talking
-      // about the scene that's about to disappear. Same mechanism as the
-      // ControlBar "Stop speaking" button and BackNav's click handler.
+      // Silence the avatar before navigating — otherwise it keeps talking
+      // about the scene that's about to disappear. Purely local (no message
+      // sent to the agent, no spoken reply) — see stopAvatarSpeech(), and
+      // BackNav's click handler for the same pattern.
       const interruptSpeech = () => {
         if (!isVolumeMuted) playUISound('off', 'avatar');
-        sendTextMessage(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
+        stopAvatarSpeech();
       };
 
       if (e.key === 'ArrowLeft' || e.key === 'Backspace') {

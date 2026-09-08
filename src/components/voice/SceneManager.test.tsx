@@ -5,10 +5,9 @@ const mockTellAgent = vi.fn();
 const mockNavigateSceneBack = vi.fn();
 const mockSetPlatformSidebarOpen = vi.fn();
 
-vi.mock('@/lib/stores/voice-session-store', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/stores/voice-session-store')>();
-  return { ...actual, useVoiceSessionStore: vi.fn() };
-});
+vi.mock('@/lib/stores/voice-session-store', () => ({
+  useVoiceSessionStore: vi.fn(),
+}));
 
 // Stub the layout registry so SceneManager can resolve a layout component.
 // The stubs forward title/subtitle/badge into the DOM so scene-data tests
@@ -56,7 +55,7 @@ function makeStore(overrides: Record<string, any> = {}) {
     navigateSceneBack: mockNavigateSceneBack,
     isMuted: false,
     isVolumeMuted: false,
-    sendTextMessage: mockTellAgent,
+    stopAvatarSpeech: mockTellAgent,
     // PageFooter (renders inside SceneManager)
     sessionStartTime: null,
     ...overrides,

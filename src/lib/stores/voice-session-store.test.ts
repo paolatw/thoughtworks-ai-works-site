@@ -120,6 +120,39 @@ describe('voice-session-store — activeContext stickiness', () => {
   });
 });
 
+describe('stopAvatarSpeech', () => {
+  beforeEach(() => {
+    useVoiceSessionStore.setState({
+      avatarAudioElement: null,
+      agentAudioElement: null,
+      _suppressNextSceneUpdate: false,
+    });
+  });
+
+  it('arms _suppressNextSceneUpdate, guarding against a late scene update from the interrupted turn', () => {
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+
+    expect(useVoiceSessionStore.getState()._suppressNextSceneUpdate).toBe(true);
+  });
+
+  it('pauses and mutes whichever audio elements are present', () => {
+    const avatarAudioElement = { pause: vi.fn(), muted: false } as unknown as HTMLAudioElement;
+    const agentAudioElement = { pause: vi.fn(), muted: false } as unknown as HTMLAudioElement;
+    useVoiceSessionStore.setState({ avatarAudioElement, agentAudioElement });
+
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+
+    expect(avatarAudioElement.pause).toHaveBeenCalled();
+    expect(avatarAudioElement.muted).toBe(true);
+    expect(agentAudioElement.pause).toHaveBeenCalled();
+    expect(agentAudioElement.muted).toBe(true);
+  });
+
+  it('does not throw when no audio elements exist yet', () => {
+    expect(() => useVoiceSessionStore.getState().stopAvatarSpeech()).not.toThrow();
+  });
+});
+
 describe('ui-engine:scene DataReceived — context propagation', () => {
   let room: ReturnType<typeof createFakeRoom>;
 

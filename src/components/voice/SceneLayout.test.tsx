@@ -3,13 +3,12 @@ import { render, fireEvent } from '@testing-library/react';
 
 const mockNavigateSceneBack = vi.fn();
 const mockNavigateSceneForward = vi.fn();
-const mockSendTextMessage = vi.fn();
+const mockStopAvatarSpeech = vi.fn();
 const mockPlayUISound = vi.fn();
 
-vi.mock('@/lib/stores/voice-session-store', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/stores/voice-session-store')>();
-  return { ...actual, useVoiceSessionStore: vi.fn() };
-});
+vi.mock('@/lib/stores/voice-session-store', () => ({
+  useVoiceSessionStore: vi.fn(),
+}));
 
 vi.mock('@/utils/soundGenerator', () => ({
   playUISound: (...args: unknown[]) => mockPlayUISound(...args),
@@ -25,7 +24,7 @@ vi.mock('@/components/voice/SceneManager', () => ({
   SceneManager: () => null,
 }));
 
-import { useVoiceSessionStore, SCENE_NAV_INTERRUPT_MESSAGE } from '@/lib/stores/voice-session-store';
+import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { SceneLayout } from './SceneLayout';
 
 function makeState(overrides: Record<string, any> = {}) {
@@ -36,7 +35,7 @@ function makeState(overrides: Record<string, any> = {}) {
     sceneHistory: [],
     sceneFuture: [],
     isVolumeMuted: false,
-    sendTextMessage: mockSendTextMessage,
+    stopAvatarSpeech: mockStopAvatarSpeech,
     navigateSceneBack: mockNavigateSceneBack,
     navigateSceneForward: mockNavigateSceneForward,
     ...overrides,
@@ -56,50 +55,50 @@ describe('SceneKeyboardNav', () => {
   beforeEach(() => {
     mockNavigateSceneBack.mockClear();
     mockNavigateSceneForward.mockClear();
-    mockSendTextMessage.mockClear();
+    mockStopAvatarSpeech.mockClear();
     mockPlayUISound.mockClear();
   });
 
-  it('interrupts speech before navigating back on ArrowLeft', () => {
+  it('silences the avatar before navigating back on ArrowLeft', () => {
     setupStore({ sceneActive: true, sceneHistory: [{}] });
     render(<SceneLayout>content</SceneLayout>);
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
 
     expect(mockPlayUISound).toHaveBeenCalledWith('off', 'avatar');
-    expect(mockSendTextMessage).toHaveBeenCalledWith(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
+    expect(mockStopAvatarSpeech).toHaveBeenCalled();
     expect(mockNavigateSceneBack).toHaveBeenCalled();
   });
 
-  it('interrupts speech before navigating back on Backspace', () => {
+  it('silences the avatar before navigating back on Backspace', () => {
     setupStore({ sceneActive: true, sceneHistory: [{}] });
     render(<SceneLayout>content</SceneLayout>);
 
     fireEvent.keyDown(window, { key: 'Backspace' });
 
-    expect(mockSendTextMessage).toHaveBeenCalledWith(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
+    expect(mockStopAvatarSpeech).toHaveBeenCalled();
     expect(mockNavigateSceneBack).toHaveBeenCalled();
   });
 
-  it('interrupts speech before navigating forward on ArrowRight', () => {
+  it('silences the avatar before navigating forward on ArrowRight', () => {
     setupStore({ sceneFuture: [{}] });
     render(<SceneLayout>content</SceneLayout>);
 
     fireEvent.keyDown(window, { key: 'ArrowRight' });
 
     expect(mockPlayUISound).toHaveBeenCalledWith('off', 'avatar');
-    expect(mockSendTextMessage).toHaveBeenCalledWith(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
+    expect(mockStopAvatarSpeech).toHaveBeenCalled();
     expect(mockNavigateSceneForward).toHaveBeenCalled();
   });
 
-  it('skips the sound cue when muted, but still interrupts speech', () => {
+  it('skips the sound cue when muted, but still silences the avatar', () => {
     setupStore({ sceneActive: true, sceneHistory: [{}], isVolumeMuted: true });
     render(<SceneLayout>content</SceneLayout>);
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
 
     expect(mockPlayUISound).not.toHaveBeenCalled();
-    expect(mockSendTextMessage).toHaveBeenCalledWith(SCENE_NAV_INTERRUPT_MESSAGE, { suppressSceneUpdate: true });
+    expect(mockStopAvatarSpeech).toHaveBeenCalled();
   });
 
   it('does nothing when there is no history to go back to', () => {
@@ -108,7 +107,7 @@ describe('SceneKeyboardNav', () => {
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
 
-    expect(mockSendTextMessage).not.toHaveBeenCalled();
+    expect(mockStopAvatarSpeech).not.toHaveBeenCalled();
     expect(mockNavigateSceneBack).not.toHaveBeenCalled();
   });
 
@@ -118,7 +117,7 @@ describe('SceneKeyboardNav', () => {
 
     fireEvent.keyDown(window, { key: 'ArrowRight' });
 
-    expect(mockSendTextMessage).not.toHaveBeenCalled();
+    expect(mockStopAvatarSpeech).not.toHaveBeenCalled();
     expect(mockNavigateSceneForward).not.toHaveBeenCalled();
   });
 });
