@@ -6,6 +6,8 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 export function SessionTimeoutModal() {
   const showTimeoutModal = useVoiceSessionStore((state) => state.showTimeoutModal);
   const refreshSession = useVoiceSessionStore((state) => state.refreshSession);
+  const activeContext = useVoiceSessionStore((state) => state.activeContext);
+  const productName = activeContext === 'agentworks' ? 'Agent/works™' : 'AI/works™';
 
   if (!showTimeoutModal) return null;
 
@@ -39,7 +41,7 @@ export function SessionTimeoutModal() {
               Your session has ended
             </h2>
             <p className="font-body text-[16px] font-normal leading-6 tracking-[0.176px]">
-              Your session has expired. Start a new one to keep exploring AI/works&trade; with Catherine.
+              Your session has expired. Start a new one to keep exploring {productName} with Catherine.
             </p>
           </div>
 
