@@ -33,7 +33,7 @@ function AgentWorksLogo() {
     <img
       src={assetPath('/images/logos/agentworks.png')}
       alt="Agent/works"
-      className="h-11 sm:h-10 w-auto object-contain"
+      className="h-16 sm:h-14 w-auto object-contain"
     />
   );
 }
