@@ -92,6 +92,12 @@ interface VoiceSessionState {
   _reconnectAttempts: number;
   _reconnectScheduled: boolean;
 
+  // Set by disconnect() before it tears the room down, and read by the
+  // RoomEvent.Disconnected/ConnectionStateChanged listeners to tell "we ended
+  // this on purpose" (session timeout, inactivity timeout, user clicking End)
+  // apart from a genuine unexpected drop — only the latter should auto-retry.
+  _intentionalDisconnect: boolean;
+
   // Pre-warm (invisible to UI — room connected in background)
   _preWarm: PreWarmData | null;
   _preWarmState: 'idle' | 'warming' | 'ready' | 'failed';
@@ -323,6 +329,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   error: null,
   _reconnectAttempts: 0,
   _reconnectScheduled: false,
+  _intentionalDisconnect: false,
   _preWarm: null,
   _preWarmState: 'idle',
   _conversationToken: null,
@@ -764,7 +771,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       }).catch(() => {/* analytics failure must never surface to the user */});
     }
 
-    set({ sessionState: 'disconnecting' });
+    set({ sessionState: 'disconnecting', _intentionalDisconnect: true });
     logLifecycle('session disconnecting');
 
     try {
@@ -826,6 +833,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         _timeoutCheckInterval: null,
         showInactivityBanner: false,
         _lastActivityAt: null,
+        _intentionalDisconnect: false,
       });
       logLifecycle('session disconnected');
     }
@@ -1365,11 +1373,11 @@ export function setupRoomEventListeners(
     log('Connection state:', connectionState);
     logLifecycle('ConnectionStateChanged', { state: connectionState });
     if (connectionState === ConnectionState.Disconnected) {
-      const { avatarAudioElement, agentAudioElement, sessionState: currentSessionState } = get();
-      // Our own disconnect() action sets sessionState: 'disconnecting' before
-      // calling room.disconnect() — if that's not what we're seeing here, the
-      // room dropped unexpectedly (network loss, provider outage, etc.).
-      const wasIntentional = currentSessionState === 'disconnecting';
+      const { avatarAudioElement, agentAudioElement, sessionState: currentSessionState, _intentionalDisconnect } = get();
+      // disconnect() sets _intentionalDisconnect before calling room.disconnect()
+      // — if that's not set here, the room dropped unexpectedly (network loss,
+      // provider outage, etc.) rather than because we chose to end the session.
+      const wasIntentional = _intentionalDisconnect || currentSessionState === 'disconnecting';
       avatarAudioElement?.remove();
       agentAudioElement?.remove();
       document.body.classList.remove('chat-squeezed');
@@ -1633,9 +1641,9 @@ export function setupRoomEventListeners(
   // Disconnection
   room.on(RoomEvent.Disconnected, () => {
     logLifecycle('RoomDisconnected');
-    const { avatarAudioElement, agentAudioElement, sessionState: currentSessionState } = get();
+    const { avatarAudioElement, agentAudioElement, sessionState: currentSessionState, _intentionalDisconnect } = get();
     // See the matching comment in ConnectionStateChanged above.
-    const wasIntentional = currentSessionState === 'disconnecting';
+    const wasIntentional = _intentionalDisconnect || currentSessionState === 'disconnecting';
     avatarAudioElement?.remove();
     agentAudioElement?.remove();
     document.body.classList.remove('chat-squeezed');
@@ -1977,18 +1985,15 @@ function startTimeoutCheck(
       clearInterval(interval);
       set({ _timeoutCheckInterval: null });
 
-      const { agentState, disconnect } = get();
-      if (agentState === 'speaking') {
-        // Avatar is still mid-speech - interrupt it by ending the conversation,
-        // then surface the modal once teardown completes so disconnect()'s own
-        // state reset (which sets showTimeoutModal back to false) doesn't hide it.
-        log('Avatar speaking at timeout, ending conversation to interrupt it');
-        disconnect().finally(() => {
-          set({ showTimeoutModal: true, showExpiryBanner: false, showInactivityBanner: false });
-        });
-      } else {
+      // Always tear the room down now, regardless of agentState — leaving it
+      // live while showing the "session has ended" modal let LiveKit close it
+      // later on its own, which the app then misread as an unexpected failure
+      // and auto-retried. Surface the modal only once teardown completes, so
+      // disconnect()'s own state reset (which sets showTimeoutModal back to
+      // false) doesn't hide it.
+      get().disconnect().finally(() => {
         set({ showTimeoutModal: true, showExpiryBanner: false, showInactivityBanner: false });
-      }
+      });
       return;
     }
 
@@ -2025,14 +2030,11 @@ function startTimeoutCheck(
       clearInterval(interval);
       set({ _timeoutCheckInterval: null, showInactivityBanner: false });
 
-      const { agentState, disconnect } = get();
-      if (agentState === 'speaking') {
-        disconnect().finally(() => {
-          set({ showTimeoutModal: true });
-        });
-      } else {
+      // Always tear the room down now — see the matching comment on the
+      // session-length cutoff above for why this can't be skipped.
+      get().disconnect().finally(() => {
         set({ showTimeoutModal: true });
-      }
+      });
     } else if (idleFor >= INACTIVITY_WARNING_TIME) {
       set({ showInactivityBanner: true });
     }
