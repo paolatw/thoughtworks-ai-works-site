@@ -26,6 +26,11 @@ vi.mock('@/components/layouts', () => ({
         {title && <span data-testid="scene-title">{title}</span>}
       </div>
     ),
+    'detail-no-image': ({ title }: any) => (
+      <div data-testid="layout-detail-no-image">
+        {title && <span data-testid="scene-title">{title}</span>}
+      </div>
+    ),
   },
 }));
 
@@ -154,6 +159,42 @@ describe('SceneManager', () => {
       );
       render(<SceneManager />);
       expect(screen.getByTestId('layout-components-overview')).toBeInTheDocument();
+    });
+
+    it('renders the detail-no-image layout for an agentworks-context scene', () => {
+      vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
+        selector(
+          makeStore({
+            currentScene: { ...mockScene, layout: 'detail-no-image', context: 'agentworks' },
+          }),
+        ),
+      );
+      render(<SceneManager />);
+      expect(screen.getByTestId('layout-detail-no-image')).toBeInTheDocument();
+    });
+
+    it('coerces detail-no-image to component-detail when context is not agentworks', () => {
+      vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
+        selector(
+          makeStore({
+            currentScene: { ...mockScene, layout: 'detail-no-image', context: 'aiworks' },
+          }),
+        ),
+      );
+      render(<SceneManager />);
+      expect(screen.getByTestId('layout-component-detail')).toBeInTheDocument();
+    });
+
+    it('coerces detail-no-image to component-detail when context is missing', () => {
+      vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
+        selector(
+          makeStore({
+            currentScene: { ...mockScene, layout: 'detail-no-image', context: undefined },
+          }),
+        ),
+      );
+      render(<SceneManager />);
+      expect(screen.getByTestId('layout-component-detail')).toBeInTheDocument();
     });
   });
 

@@ -15,16 +15,26 @@ import { Suspense, useCallback, useMemo } from 'react';
  * When the session disconnects, the last scene remains visible.
  * There is no close button — scenes persist until replaced.
  *
- * Layout resolution — ONLY TWO LAYOUTS ARE ALLOWED:
+ * Layout resolution — ONLY THESE LAYOUTS ARE ALLOWED:
  *   - layout:components-overview → tappable component grid (Layout A)
  *   - layout:component-detail    → big image + feature pills (Layout B)
+ *   - layout:detail-no-image     → feature pills, no image (Agent/works only —
+ *     see CONTEXT_ONLY_LAYOUTS below)
  * The legacy glass-card GridView ("Layout C") is intentionally NOT rendered.
  * If the model emits any other layout (or glass cards), we coerce the scene to
- * one of the two allowed layouts based on the card types present (see below).
+ * one of the two default layouts based on the card types present (see below).
  */
 
-// Allowlist: the only two layouts that may ever render.
-const ALLOWED_LAYOUTS = new Set(['components-overview', 'component-detail']);
+// Allowlist: the only layouts that may ever render.
+const ALLOWED_LAYOUTS = new Set(['components-overview', 'component-detail', 'detail-no-image']);
+
+// `detail-no-image` drops the AI/works component detail page image column, so
+// it exists to render Agent/works scenes that don't focus on one component —
+// enforced here too (not just in the prompt) so a mis-tagged scene can never
+// render it for AI/works.
+const CONTEXT_ONLY_LAYOUTS: Record<string, string> = {
+  'detail-no-image': 'agentworks',
+};
 
 export function SceneManager() {
   const currentScene = useVoiceSessionStore((s) => s.currentScene);
@@ -51,19 +61,22 @@ export function SceneManager() {
   const customLayout = useMemo(() => {
     const raw = currentScene?.layout;
     const name = (raw ?? '').replace(/^layout:/i, '').toLowerCase().trim();
+    const requiredContext = CONTEXT_ONLY_LAYOUTS[name];
+    const contextAllowed = !requiredContext || currentScene?.context === requiredContext;
 
-    if (ALLOWED_LAYOUTS.has(name) && LAYOUT_MAP[name]) {
+    if (ALLOWED_LAYOUTS.has(name) && contextAllowed && LAYOUT_MAP[name]) {
       return LAYOUT_MAP[name];
     }
 
-    // Coerce any unsupported layout/glass-card scene to one of the two allowed
-    // layouts: a scene with `component` cards → the overview grid; else → detail.
+    // Coerce any unsupported layout/glass-card scene (or a context-restricted
+    // layout used for the wrong context) to one of the two default layouts:
+    // a scene with `component` cards → the overview grid; else → detail.
     const hasComponentCards = (currentScene?.cards ?? []).some(
       (c) => c.type === 'component',
     );
     const coerced = hasComponentCards ? 'components-overview' : 'component-detail';
     return LAYOUT_MAP[coerced];
-  }, [currentScene?.layout, currentScene?.cards]);
+  }, [currentScene?.layout, currentScene?.cards, currentScene?.context]);
 
 
   // Nothing to show — let static page content through
