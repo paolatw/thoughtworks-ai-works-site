@@ -1,4 +1,5 @@
 import type { CardDef } from '@/types/cards';
+import type { AvatarContext } from '@/types';
 
 /**
  * LayoutProps — The contract every custom layout component must accept.
@@ -28,4 +29,6 @@ export interface LayoutProps {
     image?: string;
     /** Optional follow-up questions to surface beneath the layout */
     followupQuestions?: string[];
+    /** Active product this scene is about (drives context-specific placeholders) */
+    context?: AvatarContext;
 }

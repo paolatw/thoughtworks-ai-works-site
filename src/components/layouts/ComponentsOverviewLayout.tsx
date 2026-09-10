@@ -24,7 +24,7 @@ const THUMBS = [
   assetPath('/images/components/thumb-3.jpg'),
 ];
 
-export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps) {
+export function ComponentsOverviewLayout({ cards, title, subtitle, context }: LayoutProps) {
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const items = cards.filter((c) => c.type === 'component');
@@ -47,7 +47,12 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--grid-gutter)]">
         {items.map((c, i) => {
           const clickable = !!c.query;
-          const cardImg = resolveComponentImages(c.name)?.card ?? THUMBS[i % THUMBS.length];
+          // Agent/works has no component imagery yet — show a placeholder instead of
+          // AI/works-branded photos (resolveComponentImages/THUMBS are AI/works-only).
+          const isAgentworks = context === 'agentworks';
+          const cardImg = isAgentworks
+            ? undefined
+            : (resolveComponentImages(c.name)?.card ?? THUMBS[i % THUMBS.length]);
           return (
             <button
               key={i}
@@ -72,11 +77,19 @@ export function ComponentsOverviewLayout({ cards, title, subtitle }: LayoutProps
               data-testid="component-card"
             >
               <div className="relative w-full aspect-[16/10] overflow-hidden bg-wave">
-                <img
-                  src={cardImg}
-                  alt={c.name || ''}
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                />
+                {cardImg ? (
+                  <img
+                    src={cardImg}
+                    alt={c.name || ''}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="font-body text-xs uppercase tracking-wide text-white/25 text-center px-4">
+                      {c.name || 'Image'}
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="flex flex-col gap-1 px-4 py-3 bg-ocean min-h-[111px]" data-testid="component-card-info">
                 <h3 className="font-display text-base md:text-lg font-bold text-white leading-snug line-clamp-2">

@@ -46,11 +46,16 @@ function ChevronIcon({ flip }: { flip?: boolean }) {
   );
 }
 
-export function ComponentDetailLayout({ cards, badge, title, subtitle, image, followupQuestions }: LayoutProps) {
+export function ComponentDetailLayout({ cards, badge, title, subtitle, image, followupQuestions, context }: LayoutProps) {
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const features = cards.filter((c) => c.type === 'feature');
-  const heroImage = resolveComponentImages(badge ?? title ?? '')?.hero ?? resolveHeroImage(image);
+  // Agent/works has no component imagery yet — show a placeholder instead of
+  // AI/works-branded photos (resolveComponentImages/DEFAULT_HERO are AI/works-only).
+  const isAgentworks = context === 'agentworks';
+  const heroImage = isAgentworks
+    ? undefined
+    : (resolveComponentImages(badge ?? title ?? '')?.hero ?? resolveHeroImage(image));
 
   const visibleCount = 3;
   const [page, setPage] = useState(0);
@@ -78,13 +83,21 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
 
         {/* Hero image — natural ratio on mobile, square on desktop */}
         <div className="overflow-hidden border border-cyan-800/40 bg-cyan-950/50 w-full lg:relative lg:aspect-square lg:max-h-[calc(100dvh-430px)]">
-          <img
-            data-testid="hero-image"
-            src={heroImage}
-            alt={title || 'AI/works component'}
-            className="w-full h-auto block object-cover lg:absolute lg:inset-0 lg:h-full"
-            onError={(e) => { (e.currentTarget as HTMLImageElement).src = DEFAULT_HERO; }}
-          />
+          {heroImage ? (
+            <img
+              data-testid="hero-image"
+              src={heroImage}
+              alt={title || 'AI/works component'}
+              className="w-full h-auto block object-cover lg:absolute lg:inset-0 lg:h-full"
+              onError={(e) => { (e.currentTarget as HTMLImageElement).src = DEFAULT_HERO; }}
+            />
+          ) : (
+            <div data-testid="hero-image-placeholder" className="w-full aspect-square flex items-center justify-center lg:absolute lg:inset-0 lg:h-full">
+              <span className="font-body text-sm uppercase tracking-wide text-white/25 text-center px-6">
+                {title || 'Image'}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Right column — subtitle pinned to image top, cards fill remaining height.
