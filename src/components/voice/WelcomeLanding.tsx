@@ -426,11 +426,7 @@ export function WelcomeLanding() {
             disabled={isConnecting || isConnected}
             className="tw-cta-button disabled:opacity-60"
           >
-            {isConnecting
-              ? 'Connecting...'
-              : isConnected
-                ? 'Connected'
-                : 'Start conversation'}
+            {isConnecting || isConnected ? 'Connecting...' : 'Start conversation'}
           </button>
         </div>
 
