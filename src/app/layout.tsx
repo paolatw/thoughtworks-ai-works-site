@@ -9,6 +9,7 @@ import { ChatPanel } from '@/components/voice/ChatPanel';
 import { SessionTimeoutModal } from '@/components/voice/SessionTimeoutModal';
 import { SessionExpiryBanner } from '@/components/voice/SessionExpiryBanner';
 import { InactivityBanner } from '@/components/voice/InactivityBanner';
+import { ServiceUnavailableModal } from '@/components/voice/ServiceUnavailableModal';
 import { PlatformSidebar } from '@/components/voice/PlatformSidebar';
 import { GridOverlay } from '@/components/dev/GridOverlay';
 
@@ -75,6 +76,7 @@ export default function RootLayout({
           <SessionTimeoutModal />
           <SessionExpiryBanner />
           <InactivityBanner />
+          <ServiceUnavailableModal />
           {process.env.NODE_ENV === 'development' && <GridOverlay />}
         </VoiceSessionProvider>
         {/*

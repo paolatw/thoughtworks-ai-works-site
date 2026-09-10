@@ -86,6 +86,12 @@ interface VoiceSessionState {
   sessionState: SessionState;
   error: string | null;
 
+  // Auto-retry for unexpected connection/avatar failures (Mobeus/LiveKit/HeyGen) —
+  // see _scheduleReconnect. _reconnectScheduled guards against double-scheduling
+  // when both connect()'s catch and a Disconnected event fire for one failure.
+  _reconnectAttempts: number;
+  _reconnectScheduled: boolean;
+
   // Pre-warm (invisible to UI — room connected in background)
   _preWarm: PreWarmData | null;
   _preWarmState: 'idle' | 'warming' | 'ready' | 'failed';
@@ -213,6 +219,11 @@ interface VoiceSessionState {
   refreshSession: () => Promise<void>;
   dismissExpiryBanner: () => void;
   recordActivity: () => void;
+
+  // Connection resilience — see ServiceUnavailableModal
+  _scheduleReconnect: () => void;
+  reportAvatarConnectionFailure: () => void;
+  dismissServiceUnavailable: () => void;
 }
 
 
@@ -229,6 +240,13 @@ const AGENT_REPLY_RPC_TIMEOUT_MS = 60_000;
 // turn finishing, we render a generic fallback scene ourselves rather than
 // leaving the page blank/stale — see _pendingSceneBaselineId.
 const SCENE_FALLBACK_TIMEOUT_MS = 1_000;
+
+// Auto-retry policy for unexpected failures connecting to any external
+// provider (Mobeus session API, LiveKit room, HeyGen avatar worker) — see
+// _scheduleReconnect. After MAX_RECONNECT_ATTEMPTS failed attempts, we give up
+// and return to the landing screen instead of retrying forever.
+const MAX_RECONNECT_ATTEMPTS = 3;
+const RECONNECT_RETRY_DELAY_MS = 3_000;
 
 // Mirrors the canonical 11-component list documented in show-llm-system-prompt.md.
 const FALLBACK_SCENE_CARDS: CardDef[] = [
@@ -303,6 +321,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   conversationId: null,
   sessionState: 'idle',
   error: null,
+  _reconnectAttempts: 0,
+  _reconnectScheduled: false,
   _preWarm: null,
   _preWarmState: 'idle',
   _conversationToken: null,
@@ -571,6 +591,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
           sessionId,
           conversationId,
           sessionState: 'connected',
+          _reconnectAttempts: 0,
           _preWarm: null,
           _preWarmState: 'idle',
           sessionStartTime: now,
@@ -687,6 +708,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         sessionId: sessionData.sessionId,
         conversationId,
         sessionState: 'connected',
+        _reconnectAttempts: 0,
         sessionStartTime: now,
         _lastActivityAt: now,
       });
@@ -714,6 +736,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         error: error.message,
       });
       console.error(error);
+      get()._scheduleReconnect();
     }
   },
 
@@ -1185,6 +1208,44 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   recordActivity: () => {
     set({ _lastActivityAt: Date.now(), showInactivityBanner: false });
   },
+
+  // Auto-retry after an unexpected failure connecting to (or staying connected
+  // to) Mobeus, LiveKit, or the HeyGen avatar worker. Called right after
+  // sessionState is set to 'error'. Retries up to MAX_RECONNECT_ATTEMPTS times,
+  // a few seconds apart, then gives up and returns to the landing screen.
+  _scheduleReconnect: () => {
+    if (get()._reconnectScheduled) return;
+
+    const attempts = get()._reconnectAttempts + 1;
+    if (attempts > MAX_RECONNECT_ATTEMPTS) {
+      warn('Giving up after max reconnect attempts, returning to landing screen');
+      set({ sessionState: 'idle', error: null, _reconnectAttempts: 0 });
+      return;
+    }
+
+    set({ _reconnectAttempts: attempts, _reconnectScheduled: true });
+    setTimeout(() => {
+      set({ _reconnectScheduled: false });
+      const { sessionState, disconnect, connect } = get();
+      // Only proceed if still in the failed state — the user may have
+      // dismissed the popup (or a different attempt already succeeded).
+      if (sessionState !== 'error') return;
+      void (async () => {
+        await disconnect();
+        await connect();
+      })();
+    }, RECONNECT_RETRY_DELAY_MS);
+  },
+
+  reportAvatarConnectionFailure: () => {
+    warn('Avatar worker failed to connect within fallback window');
+    set({ sessionState: 'error', error: 'Avatar failed to connect' });
+    get()._scheduleReconnect();
+  },
+
+  dismissServiceUnavailable: () => {
+    set({ sessionState: 'idle', error: null, _reconnectAttempts: 0, _reconnectScheduled: false });
+  },
 }));
 
 function sceneDataFromParsedDsl(
@@ -1304,14 +1365,19 @@ export function setupRoomEventListeners(
     log('Connection state:', connectionState);
     logLifecycle('ConnectionStateChanged', { state: connectionState });
     if (connectionState === ConnectionState.Disconnected) {
-      const { avatarAudioElement, agentAudioElement } = get();
+      const { avatarAudioElement, agentAudioElement, sessionState: currentSessionState } = get();
+      // Our own disconnect() action sets sessionState: 'disconnecting' before
+      // calling room.disconnect() — if that's not what we're seeing here, the
+      // room dropped unexpectedly (network loss, provider outage, etc.).
+      const wasIntentional = currentSessionState === 'disconnecting';
       avatarAudioElement?.remove();
       agentAudioElement?.remove();
       document.body.classList.remove('chat-squeezed');
       setInformTeleRoom(null);
       // Note: currentScene is NOT cleared on disconnect — last scene persists on the page
       set({
-        sessionState: 'idle',
+        sessionState: wasIntentional ? 'idle' : 'error',
+        error: wasIntentional ? null : 'Connection lost unexpectedly',
         agentState: 'initializing',
         agentParticipant: null,
         room: null,
@@ -1335,6 +1401,9 @@ export function setupRoomEventListeners(
         sceneFuture: [],
         skeletonLayout: null,
       });
+      if (!wasIntentional) {
+        get()._scheduleReconnect();
+      }
     }
   });
 
@@ -1564,12 +1633,15 @@ export function setupRoomEventListeners(
   // Disconnection
   room.on(RoomEvent.Disconnected, () => {
     logLifecycle('RoomDisconnected');
-    const { avatarAudioElement, agentAudioElement } = get();
+    const { avatarAudioElement, agentAudioElement, sessionState: currentSessionState } = get();
+    // See the matching comment in ConnectionStateChanged above.
+    const wasIntentional = currentSessionState === 'disconnecting';
     avatarAudioElement?.remove();
     agentAudioElement?.remove();
     document.body.classList.remove('chat-squeezed');
     set({
-      sessionState: 'idle',
+      sessionState: wasIntentional ? 'idle' : 'error',
+      error: wasIntentional ? null : 'Connection lost unexpectedly',
       agentState: 'initializing',
       agentParticipant: null,
       room: null,
@@ -1591,6 +1663,9 @@ export function setupRoomEventListeners(
       // currentScene intentionally preserved — last scene stays visible after disconnect
       skeletonLayout: null,
     });
+    if (!wasIntentional) {
+      get()._scheduleReconnect();
+    }
   });
 
   // DataReceived: handle UI Engine scene data (skeleton + full scene)

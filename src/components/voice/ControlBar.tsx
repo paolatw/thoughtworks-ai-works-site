@@ -105,6 +105,7 @@ export function ControlBar() {
   const toggleChatPanel = useVoiceSessionStore((s) => s.toggleChatPanel);
   const activateMicrophone = useVoiceSessionStore((s) => s.activateMicrophone);
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
+  const reportAvatarConnectionFailure = useVoiceSessionStore((s) => s.reportAvatarConnectionFailure);
 
   // Avatar load state — used to gate the controls so nothing interactive appears
   // until the avatar is fully loaded and playing.
@@ -131,9 +132,12 @@ export function ControlBar() {
       setFallbackReady(false);
       return;
     }
-    const timer = setTimeout(() => setFallbackReady(true), AVATAR_READY_FALLBACK_MS);
+    const timer = setTimeout(() => {
+      setFallbackReady(true);
+      reportAvatarConnectionFailure();
+    }, AVATAR_READY_FALLBACK_MS);
     return () => clearTimeout(timer);
-  }, [avatarPending]);
+  }, [avatarPending, reportAvatarConnectionFailure]);
 
   // Controls (and the live microphone) are only ready once the avatar is fully
   // loaded — or the safety-net fallback fires.
