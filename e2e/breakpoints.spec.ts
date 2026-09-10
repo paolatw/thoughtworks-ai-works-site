@@ -172,10 +172,16 @@ test.describe('--glass-chat-width CSS token', () => {
   });
 });
 
-// ── Desktop overflow lock (min-width: 1024px) ─────────────────────────────────
+// ── Scene overflow lock (see globals.css: html:has(.scene-content)) ──────────
+// The fixed-viewport overflow lock is scene-conditional and applies at every
+// breakpoint (mobile, tablet, desktop alike) — it used to be an unconditional
+// desktop-only (>=1024px) rule, but that changed (see the comment above
+// `html:has(.scene-content)` in globals.css) so mobile content can't scroll
+// behind the fixed header either. The homepage itself (no scene active) is
+// never locked, at any breakpoint.
 
-test.describe('Desktop overflow lock', () => {
-  test('mobile 375px: html/body overflow is NOT hidden', async ({ page }) => {
+test.describe('Scene overflow lock', () => {
+  test('mobile 375px, no scene: html/body overflow is NOT hidden', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
     const htmlOverflow = await page.evaluate(() =>
@@ -184,7 +190,7 @@ test.describe('Desktop overflow lock', () => {
     expect(htmlOverflow).not.toBe('hidden');
   });
 
-  test('tablet 767px: html/body overflow is NOT hidden', async ({ page }) => {
+  test('tablet 767px, no scene: html/body overflow is NOT hidden', async ({ page }) => {
     await page.setViewportSize({ width: 767, height: 1024 });
     await page.goto('/');
     const htmlOverflow = await page.evaluate(() =>
@@ -193,9 +199,20 @@ test.describe('Desktop overflow lock', () => {
     expect(htmlOverflow).not.toBe('hidden');
   });
 
-  test('desktop 1024px: html and body both have overflow:hidden', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 768 });
+  test('desktop 1440px, no scene: html/body overflow is NOT hidden', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
+    const htmlOverflow = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).overflow,
+    );
+    expect(htmlOverflow).not.toBe('hidden');
+  });
+
+  test('mobile 375px, scene active: html and body both have overflow:hidden', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    await injectScene(page, GRID_SCENE);
+    await page.waitForSelector('.scene-content');
     const [htmlOverflow, bodyOverflow] = await page.evaluate(() => [
       getComputedStyle(document.documentElement).overflow,
       getComputedStyle(document.body).overflow,
@@ -204,9 +221,24 @@ test.describe('Desktop overflow lock', () => {
     expect(bodyOverflow).toBe('hidden');
   });
 
-  test('desktop 1440px: html and body both have overflow:hidden', async ({ page }) => {
+  test('desktop 1024px, scene active: html and body both have overflow:hidden', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/');
+    await injectScene(page, GRID_SCENE);
+    await page.waitForSelector('.scene-content');
+    const [htmlOverflow, bodyOverflow] = await page.evaluate(() => [
+      getComputedStyle(document.documentElement).overflow,
+      getComputedStyle(document.body).overflow,
+    ]);
+    expect(htmlOverflow).toBe('hidden');
+    expect(bodyOverflow).toBe('hidden');
+  });
+
+  test('desktop 1440px, scene active: html and body both have overflow:hidden', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
+    await injectScene(page, GRID_SCENE);
+    await page.waitForSelector('.scene-content');
     const [htmlOverflow, bodyOverflow] = await page.evaluate(() => [
       getComputedStyle(document.documentElement).overflow,
       getComputedStyle(document.body).overflow,
@@ -346,35 +378,38 @@ test.describe('Welcome landing px-[var(--grid-margin)] padding', () => {
 });
 
 // ── Welcome landing background sizing ─────────────────────────────────────────
+// --avatar-bg-size (globals.css) is '231% auto' below the 1024px breakpoint and
+// switches to 'cover' at 1024px+ — there is no separate tablet-specific value.
 
 test.describe('Welcome landing background-size', () => {
-  test('mobile 375px → background wider than viewport (230vw)', async ({ page }) => {
+  test('mobile 375px → percentage-based background-size (231%)', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
-    const bgWidthPx = await page.evaluate(() => {
+    const bgSize = await page.evaluate(() => {
       const el = document.querySelector('.welcome-landing');
-      if (!el) return null;
-      return parseFloat(getComputedStyle(el).backgroundSize);
+      return el ? getComputedStyle(el).backgroundSize : null;
     });
-    expect(bgWidthPx).not.toBeNull();
-    // 230vw × 375px = 862.5px > viewport width
-    expect(bgWidthPx!).toBeGreaterThan(375);
+    expect(bgSize).toBe('231%');
   });
 
-  test('tablet 768px → background ≈ 94.31vw (narrower than mobile 230vw)', async ({ page }) => {
+  test('tablet 768px → same percentage-based background-size as mobile', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.goto('/');
-    const bgWidthPx = await page.evaluate(() => {
+    const bgSize = await page.evaluate(() => {
       const el = document.querySelector('.welcome-landing');
-      if (!el) return null;
-      return parseFloat(getComputedStyle(el).backgroundSize);
+      return el ? getComputedStyle(el).backgroundSize : null;
     });
-    expect(bgWidthPx).not.toBeNull();
-    // 94.31vw × 768px ≈ 724px — must be smaller than the mobile variant at same width
-    const mobileEquivalent = 2.3 * 768; // 230vw × 768
-    expect(bgWidthPx!).toBeLessThan(mobileEquivalent);
-    // and must cover most of the viewport
-    expect(bgWidthPx!).toBeGreaterThan(600);
+    expect(bgSize).toBe('231%');
+  });
+
+  test('desktop 1024px → background-size switches to cover', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/');
+    const bgSize = await page.evaluate(() => {
+      const el = document.querySelector('.welcome-landing');
+      return el ? getComputedStyle(el).backgroundSize : null;
+    });
+    expect(bgSize).toBe('cover');
   });
 });
 
@@ -613,9 +648,11 @@ test.describe('Mobile chat-open hides scene-root', () => {
   });
 });
 
-// ── welcome-cards-row margin-top at ≤770px ────────────────────────────────────
-// The @media (max-width: 770px) rule in globals.css pushes the cards row below
-// the avatar image. The rule must be active at 770px and off at 771px.
+// ── welcome-cards-row margin-top docking behavior ─────────────────────────────
+// The old fixed @media (max-width: 770px) { margin-top: 280px } rule was
+// replaced by mt-auto (flex auto-margin, docking the row to the bottom of the
+// column) below the lg breakpoint, with lg:mt-[28px] taking over at 1024px+ —
+// see WelcomeLanding.tsx and the equivalent check in WelcomeLanding.test.tsx.
 
 async function injectWelcomeConnected(page: import('@playwright/test').Page) {
   await page.waitForFunction(
@@ -633,44 +670,27 @@ async function injectWelcomeConnected(page: import('@playwright/test').Page) {
   await page.waitForSelector('.welcome-cards-row', { timeout: 5_000 });
 }
 
-test.describe('welcome-cards-row margin-top at ≤770px', () => {
-  test('mobile 375px → margin-top ≥ 200px (cards below avatar)', async ({ page }) => {
+test.describe('welcome-cards-row margin-top docking behavior', () => {
+  test('below lg (1024px): margin-top is auto-computed, docking the row to the bottom', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
     await injectWelcomeConnected(page);
 
-    const mt = await page.evaluate(() => {
-      const row = document.querySelector('.welcome-cards-row');
-      return row ? parseFloat(getComputedStyle(row).marginTop) : null;
-    });
-    expect(mt).not.toBeNull();
-    expect(mt!).toBeGreaterThanOrEqual(200);
+    const row = page.locator('.welcome-cards-row');
+    await expect(row).toHaveClass(/mt-auto/);
+    const mt = await row.evaluate((el) => parseFloat(getComputedStyle(el).marginTop));
+    expect(mt).toBeGreaterThan(0);
   });
 
-  test('770px → margin-top ≥ 200px (CSS rule overrides md:mt-7)', async ({ page }) => {
-    await page.setViewportSize({ width: 770, height: 812 });
+  test('at lg breakpoint (1024px+): margin-top is a fixed 28px', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto('/');
     await injectWelcomeConnected(page);
 
-    const mt = await page.evaluate(() => {
-      const row = document.querySelector('.welcome-cards-row');
-      return row ? parseFloat(getComputedStyle(row).marginTop) : null;
-    });
-    expect(mt).not.toBeNull();
-    expect(mt!).toBeGreaterThanOrEqual(200);
-  });
-
-  test('771px → margin-top < 100px (normal spacing, rule is off)', async ({ page }) => {
-    await page.setViewportSize({ width: 771, height: 812 });
-    await page.goto('/');
-    await injectWelcomeConnected(page);
-
-    const mt = await page.evaluate(() => {
-      const row = document.querySelector('.welcome-cards-row');
-      return row ? parseFloat(getComputedStyle(row).marginTop) : null;
-    });
-    expect(mt).not.toBeNull();
-    expect(mt!).toBeLessThan(100);
+    const row = page.locator('.welcome-cards-row');
+    await expect(row).toHaveClass(/lg:mt-\[28px\]/);
+    const mt = await row.evaluate((el) => parseFloat(getComputedStyle(el).marginTop));
+    expect(mt).toBe(28);
   });
 });
 

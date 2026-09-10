@@ -244,7 +244,7 @@ test.describe('Session timeout', () => {
         if (elapsedMinutes < 10) {
           // ── Intermediate assertion: modal must stay hidden ──────────────
           await expect(
-            page.getByText('Session Timeout'),
+            page.getByText('Your session has ended'),
             `Timeout modal should NOT be visible at ${elapsedMinutes} min (< 10 min)`
           ).not.toBeVisible();
         }
@@ -256,18 +256,18 @@ test.describe('Session timeout', () => {
 
       // ── Step 7: Assert the Session Timeout modal is now visible ────────
       await expect(
-        page.getByText('Session Timeout'),
+        page.getByText('Your session has ended'),
         'Session Timeout heading should be visible after 10 simulated minutes'
       ).toBeVisible({ timeout: 5_000 });
 
       await expect(
-        page.getByText(/Your session has been active for 10 minutes/),
-        'Modal body should explain the 10-minute session limit'
+        page.getByText(/Your session has expired/),
+        'Modal body should explain the session expired'
       ).toBeVisible();
 
       await expect(
-        page.getByRole('button', { name: 'Start New Session' }),
-        '"Start New Session" CTA button should be present in the modal'
+        page.getByRole('button', { name: 'Start new session' }),
+        '"Start new session" CTA button should be present in the modal'
       ).toBeVisible();
     }
   );

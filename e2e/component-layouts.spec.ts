@@ -31,6 +31,10 @@ async function injectScene(page: import('@playwright/test').Page, scene: Record<
       skeletonLayout: null,
       sceneActive: true,
       currentScene: { ...s, timestamp: new Date() },
+      // PageFooter's "Take this further..." CTA only appears once 2 minutes
+      // have elapsed since sessionStartTime (see PageFooter.tsx) — back-date it
+      // so the CTA is visible immediately instead of only after a real wait.
+      sessionStartTime: Date.now() - (2 * 60 * 1000 + 5_000),
     });
   }, scene);
   await page.waitForTimeout(800); // let fonts + placeholder images settle

@@ -1,10 +1,14 @@
 import { test, expect } from '@playwright/test';
 
+// Injects a scene directly into the store, bypassing the real scene_viewer
+// tool call / LiveKit connection — see SceneManager.tsx for how `layout`
+// resolves to a component (only 'components-overview' and 'component-detail'
+// are recognized; anything else is coerced — see ALLOWED_LAYOUTS there).
 async function injectScene(page: any, sceneData: Record<string, any>) {
-  await page.waitForFunction(() => (window as any).__VOICE_STORE__, { timeout: 10000 });
+  await page.waitForFunction(() => (window as any).__voiceSessionStore, { timeout: 10000 });
   await page.evaluate((scene: any) => {
     scene.timestamp = new Date(scene.timestamp);
-    const store = (window as any).__VOICE_STORE__;
+    const store = (window as any).__voiceSessionStore;
     store.setState({
       sessionState: 'connected',
       avatarVideoTrack: null,
@@ -15,40 +19,37 @@ async function injectScene(page: any, sceneData: Record<string, any>) {
   await page.waitForTimeout(500);
 }
 
-test.describe('Content page layout', () => {
+test.describe('Component detail layout', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
   });
 
-  test('renders title, subtitle, and section headings', async ({ page }) => {
+  test('renders title and feature cards', async ({ page }) => {
     await injectScene(page, {
-      id: 'test-content-page',
-      layout: 'layout:content-page',
+      id: 'test-component-detail',
+      layout: 'component-detail',
       title: 'Developer Portal in AI/works',
-      subtitle: 'Deep dive into developer workflow',
+      subtitle: 'developer workflow and environments',
       cards: [
-        { type: 'section', heading: 'Developer portal', summary: 'Three access points.', body: 'Portal: Central;IDE: Code gen;Ops: Monitoring' },
-        { type: 'section', heading: 'AI-assisted dev', summary: 'Intelligent code tools.', body: 'Review: Automated' },
+        { type: 'feature', text: 'Central developer portal for all capabilities', query: 'Tell me about the developer portal' },
+        { type: 'feature', text: 'IDE environment for capturing requirements and generating code', query: 'How does the AI/works IDE work?' },
       ],
-      followupQuestions: ['How does the portal work?', 'Cost details?'],
       timestamp: new Date().toISOString(),
     });
 
     await expect(page.getByText('Developer Portal in AI/works')).toBeVisible();
-    await expect(page.getByText('Deep dive into developer workflow')).toBeVisible();
-    await expect(page.getByText('Developer portal')).toBeVisible();
-    await expect(page.getByText('AI-assisted dev')).toBeVisible();
-    await expect(page.getByText('Three access points.')).toBeVisible();
+    await expect(page.getByText('Central developer portal for all capabilities')).toBeVisible();
+    await expect(page.getByText('IDE environment for capturing requirements and generating code')).toBeVisible();
   });
 
   test('renders follow-up questions', async ({ page }) => {
     await injectScene(page, {
       id: 'test-followups',
-      layout: 'layout:content-page',
+      layout: 'component-detail',
       title: 'Test followups',
       cards: [
-        { type: 'section', heading: 'Heading', summary: 'Summary', body: 'Body text' },
+        { type: 'feature', text: 'A feature pill', query: 'Tell me more' },
       ],
       followupQuestions: ['First follow-up question?', 'Second follow-up question?'],
       timestamp: new Date().toISOString(),
@@ -62,9 +63,9 @@ test.describe('Content page layout', () => {
   test('renders the back button', async ({ page }) => {
     await injectScene(page, {
       id: 'test-back',
-      layout: 'layout:content-page',
+      layout: 'component-detail',
       title: 'Back button test',
-      cards: [{ type: 'section', heading: 'H', summary: 'S', body: 'B' }],
+      cards: [{ type: 'feature', text: 'A feature pill', query: 'Tell me more' }],
       timestamp: new Date().toISOString(),
     });
 
@@ -74,9 +75,9 @@ test.describe('Content page layout', () => {
   test('renders the page footer', async ({ page }) => {
     await injectScene(page, {
       id: 'test-footer',
-      layout: 'layout:content-page',
+      layout: 'component-detail',
       title: 'Footer test',
-      cards: [{ type: 'section', heading: 'H', summary: 'S', body: 'B' }],
+      cards: [{ type: 'feature', text: 'A feature pill', query: 'Tell me more' }],
       timestamp: new Date().toISOString(),
     });
 
@@ -84,7 +85,7 @@ test.describe('Content page layout', () => {
   });
 });
 
-test.describe('Component grid layout', () => {
+test.describe('Components overview layout', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
@@ -93,38 +94,21 @@ test.describe('Component grid layout', () => {
   test('renders title and component cards', async ({ page }) => {
     await injectScene(page, {
       id: 'test-grid',
-      layout: 'layout:component-grid',
+      layout: 'components-overview',
       title: 'Explore AI/works components',
       subtitle: 'The key components',
       cards: [
-        { type: 'component', title: 'Reverse engineering', description: 'Legacy extraction' },
-        { type: 'component', title: 'Forward engineering', description: 'AI-assisted code gen' },
-        { type: 'component', title: 'Control Plane', description: 'Governance and security' },
+        { type: 'component', name: 'Reverse Engineering', desc: 'Legacy extraction', query: 'Show me reverse engineering' },
+        { type: 'component', name: 'Spec-to-Code', desc: 'AI-assisted code gen', query: 'Show me spec-to-code' },
+        { type: 'component', name: 'Control Plane', desc: 'Governance and security', query: 'Show me the control plane' },
       ],
-      followupQuestions: ['Tell me about reverse engineering'],
       timestamp: new Date().toISOString(),
     });
 
     await expect(page.getByText('Explore AI/works components')).toBeVisible();
-    await expect(page.getByText('Reverse engineering')).toBeVisible();
-    await expect(page.getByText('Forward engineering')).toBeVisible();
+    await expect(page.getByText('Reverse Engineering')).toBeVisible();
+    await expect(page.getByText('Spec-to-Code')).toBeVisible();
     await expect(page.getByText('Control Plane')).toBeVisible();
     await expect(page.getByText('Legacy extraction')).toBeVisible();
-  });
-
-  test('renders follow-up cards for component grid', async ({ page }) => {
-    await injectScene(page, {
-      id: 'test-grid-followups',
-      layout: 'layout:component-grid',
-      title: 'Grid followups',
-      cards: [
-        { type: 'component', title: 'Component A', description: 'Description A' },
-      ],
-      followupQuestions: ['Grid follow-up one?', 'Grid follow-up two?'],
-      timestamp: new Date().toISOString(),
-    });
-
-    await expect(page.getByText('Grid follow-up one?')).toBeVisible();
-    await expect(page.getByText('Grid follow-up two?')).toBeVisible();
   });
 });
