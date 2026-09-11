@@ -3,6 +3,7 @@ import {
   Room,
   RoomEvent,
   ConnectionState,
+  DisconnectReason,
   Track,
   RemoteTrack,
   RemoteTrackPublication,
@@ -550,9 +551,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
         const { room, roomName, sessionId, templates, defaults, agentName } = _preWarm;
 
-        // Remove all pre-warm event listeners to prevent interference with active session
-        room.removeAllListeners(RoomEvent.Disconnected);
-
         const avatarAvailable = defaults.avatarAvailable;
         const defaultAvatarEnabled = avatarAvailable ? defaults.avatarEnabled : false;
         const defaultAvatarVisible = avatarAvailable ? defaults.avatarVisible : defaultAvatarEnabled;
@@ -579,8 +577,17 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
         if (!activateResponse.ok) {
           const errData = await activateResponse.json().catch(() => ({}));
+          // Activation failed — this pre-warmed room is now unusable. Disconnect it and
+          // reset _preWarm/_preWarmState so the next attempt starts clean via the slow
+          // path instead of retrying this same broken room.
+          try { await room.disconnect(); } catch {}
+          set({ _preWarm: null, _preWarmState: 'idle' });
           throw new Error(errData.error || 'Failed to activate session');
         }
+
+        // Only commit to this room now that activation is confirmed — remove pre-warm's
+        // own listeners so they don't interfere with the active session going forward.
+        room.removeAllListeners(RoomEvent.Disconnected);
 
         // Do NOT enable the microphone yet. It must stay inactive until the
         // controls are unlocked (avatar fully loaded), at which point the
@@ -1639,8 +1646,12 @@ export function setupRoomEventListeners(
   });
 
   // Disconnection
-  room.on(RoomEvent.Disconnected, () => {
-    logLifecycle('RoomDisconnected');
+  room.on(RoomEvent.Disconnected, (reason) => {
+    // LiveKit's authoritative reason for the drop (e.g. ROOM_DELETED, SERVER_SHUTDOWN,
+    // PARTICIPANT_REMOVED) — surfaced so an unexpected disconnect is diagnosable from the
+    // console/error state alone, instead of requiring backend log access to explain.
+    const reasonName = reason !== undefined ? DisconnectReason[reason] : 'UNKNOWN';
+    logLifecycle('RoomDisconnected', { reason: reasonName });
     const { avatarAudioElement, agentAudioElement, sessionState: currentSessionState, _intentionalDisconnect } = get();
     // See the matching comment in ConnectionStateChanged above.
     const wasIntentional = _intentionalDisconnect || currentSessionState === 'disconnecting';
@@ -1649,7 +1660,7 @@ export function setupRoomEventListeners(
     document.body.classList.remove('chat-squeezed');
     set({
       sessionState: wasIntentional ? 'idle' : 'error',
-      error: wasIntentional ? null : 'Connection lost unexpectedly',
+      error: wasIntentional ? null : `Connection lost unexpectedly (${reasonName})`,
       agentState: 'initializing',
       agentParticipant: null,
       room: null,
