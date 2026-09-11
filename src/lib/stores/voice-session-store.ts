@@ -447,6 +447,20 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       // Connect to room — this is the WebRTC warm-up
       await room.connect(sessionData.wsUrl || sessionData.livekitUrl, sessionData.token);
 
+      // A real connect() may have already started (and even finished) via the slow
+      // path while this pre-warm was still in flight — e.g. the user clicked "Start
+      // conversation" before this handshake completed. In that case this room is now
+      // an unwanted duplicate: disconnect it immediately rather than publishing it as
+      // a usable pre-warm, which would otherwise sit around connected-but-orphaned
+      // until the server eventually kills it.
+      if (get().sessionState !== 'idle') {
+        log('Pre-warm: a real session already started while warming up, discarding this room');
+        logLifecycle('pre-warm discarded (superseded by real connect)', { roomName: sessionData.roomName });
+        try { await room.disconnect(); } catch {}
+        set({ _preWarmState: 'failed' });
+        return;
+      }
+
       // Do NOT enable mic yet (avoids browser permission prompt)
       // Do NOT register RPC handlers yet (agent not present)
 
@@ -1380,6 +1394,14 @@ export function setupRoomEventListeners(
     log('Connection state:', connectionState);
     logLifecycle('ConnectionStateChanged', { state: connectionState });
     if (connectionState === ConnectionState.Disconnected) {
+      // Ignore events from a room that isn't (or is no longer) the active session —
+      // e.g. a superseded pre-warm room, or a room we're in the middle of replacing.
+      // Without this guard, a stale room's disconnect can stomp on a healthy active
+      // session's state and trigger a spurious retry.
+      if (get().room !== room) {
+        logLifecycle('ConnectionStateChanged (stale room, ignored)');
+        return;
+      }
       const { avatarAudioElement, agentAudioElement, sessionState: currentSessionState, _intentionalDisconnect } = get();
       // disconnect() sets _intentionalDisconnect before calling room.disconnect()
       // — if that's not set here, the room dropped unexpectedly (network loss,
@@ -1647,6 +1669,12 @@ export function setupRoomEventListeners(
 
   // Disconnection
   room.on(RoomEvent.Disconnected, (reason) => {
+    // See the matching guard in ConnectionStateChanged above — ignore events from a
+    // room that isn't (or is no longer) the active session.
+    if (get().room !== room) {
+      logLifecycle('RoomDisconnected (stale room, ignored)');
+      return;
+    }
     // LiveKit's authoritative reason for the drop (e.g. ROOM_DELETED, SERVER_SHUTDOWN,
     // PARTICIPANT_REMOVED) — surfaced so an unexpected disconnect is diagnosable from the
     // console/error state alone, instead of requiring backend log access to explain.
