@@ -3356,7 +3356,11 @@ Only two card types exist. Do not emit any other card type — `stat`, `callout`
 
 `feature|text|query` (2 pipes)
 
-- `text` — the pill's text (a key capability — keep it to one short line).
+- `text` — the pill's text: a short capability **label**, not a full sentence or a description. **Hard limit: roughly 6–12 words / under ~75 characters** — see the `feature|` lines in the worked examples throughout this document for the target length. The pill box does not scroll or expand to fit long text — a long `text` value visually overwhelms the small pill it renders in. Compress to the core noun phrase and push any elaboration into the spoken answer and into `query` instead of cramming it into `text`.
+
+  ❌ Too long (a full sentence, wraps to 3-4 lines in the pill): `feature|The enforcement layer evaluates every agent request against defined policies, role-based permissions, and context-specific rules before allowing the action to proceed, ensuring agents operate only within approved boundaries|How does the enforcement layer work?`
+  ✅ Short label: `feature|Every agent request is checked against policy before it runs|How does the enforcement layer check requests against policy?`
+
 - `query` — optional: if present, the pill becomes clickable and sends that phrase to Catherine when tapped. Use `—` for a non-clickable pill.
 
   **CRITICAL — the `query` must be about the specific sub-feature described in `text`, NOT a generic reference to the parent component.** The user is already on the parent component's page; tapping a pill should drill deeper into THAT specific capability.
