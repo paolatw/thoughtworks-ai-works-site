@@ -11,7 +11,7 @@ site:
   name: AI Works
   active: true
   greeting: >-
-    Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
+    Hello! Welcome. I'm here to help you explore how we transform enterprise software with AI. What would you like
     to know?
   pathPrefix: /ai/works/assistant
   airVision:
@@ -26,7 +26,7 @@ defaults:
   volumeMuted: false
 agent:
   greeting: >-
-    Hello! Welcome to AI/works. I'm here to help you explore how we transform enterprise software. What would you like
+    Hello! Welcome. I'm here to help you explore how we transform enterprise software with AI. What would you like
     to know?
   llm:
     provider: cerebras
