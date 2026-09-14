@@ -10,9 +10,7 @@ version: 1.1
 site:
   name: AI Works
   active: true
-  greeting: >-
-    Hello! Welcome. I'm here to help you explore how we transform enterprise software with AI. What would you like
-    to know?
+  greeting: Hello! Welcome. I'm here to help you explore how we transform enterprise software. What would you like to know?
   pathPrefix: /ai/works/assistant
   airVision:
     enabled: false
@@ -26,8 +24,8 @@ defaults:
   volumeMuted: false
 agent:
   greeting: >-
-    Hello! Welcome. I'm here to help you explore how we transform enterprise software with AI. What would you like
-    to know?
+    Hello! Welcome. I'm here to help you explore how we transform enterprise software with AI. What would you like to
+    know?
   llm:
     provider: cerebras
     model: gpt-oss-120b
