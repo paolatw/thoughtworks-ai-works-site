@@ -155,6 +155,11 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   --grid-gutter: 16px;
   --avatar-bg-pos: right 66px;
   --avatar-bg-size: 231% auto;
+  /* Matches background-hero.png's actual top-edge color, so the header-height
+     offset gap (pushing the image down to clear the header) blends into the
+     image instead of showing a visibly different flat color. Re-sample this
+     if the hero image is ever replaced. */
+  --avatar-bg-fallback-color: #253544;
   --text-mobile-cap: calc((100% + var(--grid-gutter)) / var(--grid-columns) * 3 - var(--grid-gutter));
 }
 @media (min-width: 768px) {
@@ -171,7 +176,7 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
     --grid-columns: 12;
     --grid-margin: 60px;
     --grid-gutter: 24px;
-    --avatar-bg-pos: right 20px;
+    --avatar-bg-pos: right 80px; /* h-20 = 80px header on desktop */
     --avatar-bg-size: cover;
     --text-mobile-cap: 9999px;
   }
@@ -474,7 +479,7 @@ html:has(.scene-content), body:has(.scene-content) { height: 100dvh; overflow: h
 /* ── Welcome Landing — covers BackgroundLayer ── */
 .welcome-landing {
   isolation: isolate;
-  background-color: #003d4f;
+  background-color: var(--avatar-bg-fallback-color);
   background-image: var(--welcome-bg-image);
   background-size: var(--avatar-bg-size);
   background-position: var(--avatar-bg-pos);

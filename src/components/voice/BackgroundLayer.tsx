@@ -37,6 +37,7 @@ export function BackgroundLayer() {
           inset: 0,
           zIndex: -1,
           pointerEvents: 'none',
+          backgroundColor: 'var(--avatar-bg-fallback-color)',
           backgroundImage: `url(${bgImage})`,
           backgroundPosition: 'var(--avatar-bg-pos)',
           backgroundRepeat: 'no-repeat',
