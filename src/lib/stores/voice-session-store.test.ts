@@ -296,4 +296,23 @@ describe('leaked scene DSL recovery — context propagation', () => {
     expect(state.currentScene?.context).toBe('agentworks');
     expect(state.activeContext).toBe('agentworks');
   });
+
+  it('recovers a pretty-printed {"dsl": ...} tool-call payload narrated as spoken text', () => {
+    // Matches a real production report: the model narrates the scene_viewer
+    // call it meant to make, as a multi-line, indented JSON object, instead
+    // of actually invoking the tool.
+    const leaked = [
+      '{',
+      '  "dsl": "===CARDS===\\nlayout:component-detail\\nbadge:Agent/works Enforcement\\ncontext:agentworks\\ntitle:Policy Enforcement in Agent/works\\nsubtitle:How the platform ensures agents obey enterprise policies\\nimage:/images/agentworks/enforcement.jpg\\nfeature|Enforcement layer applies real\\u2011time policy checks|Tell me more about the enforcement layer\\nfeature|Compliant\\u2011path solver finds allowed execution paths|Explain the compliant\\u2011path solver\\nfeature|Sandboxed execution isolates agents for safety|Show sandboxed execution details\\n===END===\\n"',
+      '}',
+    ].join('\n');
+    const segments = [{ id: 'seg-2', text: leaked, final: true }];
+
+    room.emit(RoomEvent.TranscriptionReceived, segments, { identity: 'agent-1', kind: ParticipantKind.AGENT }, {});
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.currentScene?.context).toBe('agentworks');
+    expect(state.currentScene?.badge).toBe('Agent/works Enforcement');
+    expect(state.transcripts.find((t) => t.id === 'seg-2')?.text).toBe('');
+  });
 });
