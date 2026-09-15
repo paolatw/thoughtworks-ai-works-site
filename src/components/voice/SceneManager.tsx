@@ -38,6 +38,7 @@ const CONTEXT_ONLY_LAYOUTS: Record<string, string> = {
 
 export function SceneManager() {
   const currentScene = useVoiceSessionStore((s) => s.currentScene);
+  const activeContext = useVoiceSessionStore((s) => s.activeContext);
   const sceneActive = useVoiceSessionStore((s) => s.sceneActive);
   const tellAgent = useVoiceSessionStore((s) => s.tellAgent);
   const skeletonLayout = useVoiceSessionStore((s) => s.skeletonLayout);
@@ -45,6 +46,14 @@ export function SceneManager() {
   const setPlatformSidebarOpen = useVoiceSessionStore((s) => s.setPlatformSidebarOpen);
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
 
+  // A scene doesn't always carry its own `context` — the model can omit the
+  // `context:` DSL line, or misspell it, which parseDSL silently drops to
+  // undefined (see [avatar-context] logs in voice-session-store.ts). Fall
+  // back to the store's sticky activeContext (set by the last scene that DID
+  // declare one) so a single dropped tag doesn't wrongly disable a
+  // context-gated layout or the per-context placeholders in the layouts
+  // themselves.
+  const effectiveContext = currentScene?.context ?? activeContext ?? undefined;
 
   const handleAction = useCallback(
     (phrase: string) => {
@@ -62,10 +71,18 @@ export function SceneManager() {
     const raw = currentScene?.layout;
     const name = (raw ?? '').replace(/^layout:/i, '').toLowerCase().trim();
     const requiredContext = CONTEXT_ONLY_LAYOUTS[name];
-    const contextAllowed = !requiredContext || currentScene?.context === requiredContext;
+    const contextAllowed = !requiredContext || effectiveContext === requiredContext;
 
     if (ALLOWED_LAYOUTS.has(name) && contextAllowed && LAYOUT_MAP[name]) {
       return LAYOUT_MAP[name];
+    }
+
+    if (requiredContext && !contextAllowed) {
+      console.warn(
+        `[avatar-context] layout "${name}" requires context:${requiredContext} — got`,
+        effectiveContext ?? '(none)',
+        '— coercing to a default layout instead',
+      );
     }
 
     // Coerce any unsupported layout/glass-card scene (or a context-restricted
@@ -76,7 +93,7 @@ export function SceneManager() {
     );
     const coerced = hasComponentCards ? 'components-overview' : 'component-detail';
     return LAYOUT_MAP[coerced];
-  }, [currentScene?.layout, currentScene?.cards, currentScene?.context]);
+  }, [currentScene?.layout, currentScene?.cards, effectiveContext]);
 
 
   // Nothing to show — let static page content through
@@ -148,7 +165,7 @@ export function SceneManager() {
                     subtitle={currentScene.subtitle}
                     image={currentScene.image}
                     followupQuestions={currentScene.followupQuestions}
-                    context={currentScene.context}
+                    context={effectiveContext}
                   />
                 );
               })()}

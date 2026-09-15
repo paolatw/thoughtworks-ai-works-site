@@ -185,16 +185,33 @@ describe('SceneManager', () => {
       expect(screen.getByTestId('layout-component-detail')).toBeInTheDocument();
     });
 
-    it('coerces detail-no-image to component-detail when context is missing', () => {
+    it('coerces detail-no-image to component-detail when context is missing and there is no sticky activeContext to fall back to', () => {
       vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
         selector(
           makeStore({
             currentScene: { ...mockScene, layout: 'detail-no-image', context: undefined },
+            activeContext: null,
           }),
         ),
       );
       render(<SceneManager />);
       expect(screen.getByTestId('layout-component-detail')).toBeInTheDocument();
+    });
+
+    it('renders detail-no-image when the scene omits context but the sticky activeContext is agentworks', () => {
+      // A scene's own `context:` line can be dropped by the DSL parser (missing
+      // or misspelled) — SceneManager should fall back to the store's sticky
+      // activeContext rather than always coercing away the layout.
+      vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
+        selector(
+          makeStore({
+            currentScene: { ...mockScene, layout: 'detail-no-image', context: undefined },
+            activeContext: 'agentworks',
+          }),
+        ),
+      );
+      render(<SceneManager />);
+      expect(screen.getByTestId('layout-detail-no-image')).toBeInTheDocument();
     });
   });
 
