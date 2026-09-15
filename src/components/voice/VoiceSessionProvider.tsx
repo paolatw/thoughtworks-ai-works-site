@@ -4,17 +4,26 @@ import { useEffect, useRef, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { registerSiteFunctions } from '@/site-functions/register';
+import { explicitContextFromSearch } from '@/lib/urlContext';
 
 interface VoiceSessionProviderProps {
   children: React.ReactNode;
 }
+
+const PRODUCT_NAME_BY_CONTEXT = {
+  aiworks: 'AI/works',
+  agentworks: 'Agent/works',
+} as const;
 
 export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const disconnect = useVoiceSessionStore((state) => state.disconnect);
   const preWarm = useVoiceSessionStore((state) => state.preWarm);
+  const sessionState = useVoiceSessionStore((state) => state.sessionState);
+  const agentParticipant = useVoiceSessionStore((state) => state.agentParticipant);
   const pushToTalkRef = useRef(false);
+  const contextHintSentRef = useRef(false);
 
   // Initialize dark theme on mount
   useEffect(() => {
@@ -25,6 +34,29 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
   useEffect(() => {
     preWarm();
   }, [preWarm]);
+
+  // If the visitor arrived via a direct link with ?context=aiworks or
+  // ?context=agentworks, tell the agent up front so it treats that platform
+  // as already established and skips the "which platform" clarifying
+  // question on the visitor's first turn — see speak/show-llm-system-prompt.md.
+  useEffect(() => {
+    if (sessionState !== 'connected') {
+      contextHintSentRef.current = false;
+      return;
+    }
+    if (contextHintSentRef.current || !agentParticipant) return;
+
+    const explicitContext = explicitContextFromSearch(window.location.search);
+    if (!explicitContext) return;
+
+    contextHintSentRef.current = true;
+    const productName = PRODUCT_NAME_BY_CONTEXT[explicitContext];
+    useVoiceSessionStore
+      .getState()
+      .informAgent(
+        `The visitor arrived via a direct link to ${productName}. Treat ${productName} as the already-established active product for this conversation — do not ask which platform they want.`
+      );
+  }, [sessionState, agentParticipant]);
 
   // Listen for agent navigation commands
   useEffect(() => {
