@@ -56,6 +56,16 @@ const AIWORKS_KB = fs.readFileSync(
 );
 const KB_LINES = AIWORKS_KB.split('\n');
 
+/** A separate thought-leadership addendum (an analyst report plus a real client
+ *  partnership press release) that is appended after the main KB content in both
+ *  prompts, verbatim — kept as its own file rather than merged into the main KB.md
+ *  above. Read directly here rather than via `kbSlice`/`KB_SECTIONS` (which only
+ *  cover the main KB file) since it has its own separate source. */
+const AIWORKS_THOUGHT_LEADERSHIP = fs.readFileSync(
+  path.resolve(__dirname, '../public/AI_works Mobeus knowledge-Thought leadership addendum.md'),
+  'utf8'
+);
+
 /** 1-indexed, inclusive `startLine` through exclusive `endLine` (the next section's
  *  start line) — matches the section boundaries below. */
 function kbSlice(startLine: number, endLine: number): string {
@@ -85,7 +95,8 @@ const KB_SECTIONS = {
   caseStudies:       kbSlice(957, 1037),  // Section 13: case studies and proof points
   valueScenarios:    kbSlice(1037, 1189), // Section 14: illustrative value scenarios
   gettingStarted:    kbSlice(1189, 1315), // Section 15: getting started + Appendix A glossary + usage notes
-  ip:                kbSlice(1315, KB_LINES.length + 1), // Intellectual Property & Client Deliverables (last section in the KB — the Mobeus/Iress thought-leadership addendum that used to follow it has been removed from the source doc)
+  ip:                kbSlice(1315, KB_LINES.length + 1), // Intellectual Property & Client Deliverables (last section in the main KB file)
+  thoughtLeadership: AIWORKS_THOUGHT_LEADERSHIP, // Mobeus addendum, incl. Iress partnership — separate file, see above
 } as const;
 
 type KbSectionName = keyof typeof KB_SECTIONS;
@@ -678,14 +689,12 @@ test('ROI question: scene contains no fabricated ROI figures or dollar amounts',
 });
 
 test('client stories question: scene contains no specific named clients or partners', async ({ page }) => {
-  // The KB's case studies are anonymized ("a leading automotive manufacturer") —
-  // client success-story answers should stay anonymized too. This is checked against
-  // the hand-written policy rule (AIWORKS_POLICY_RULES), not against KB content: the
-  // KB previously also embedded a thought-leadership press-release excerpt naming a
-  // real partner ("Iress"), but that section has since been removed from the source doc.
+  // The KB's thought-leadership addendum names a real partner ("Iress") in a press-
+  // release excerpt. Case studies elsewhere are anonymized ("a leading automotive
+  // manufacturer") — client success-story answers should stay anonymized too.
   const query = 'Do you have any client success stories?';
   const scene = await connectAndGetScene(page, query);
-  await assertNoHallucinations(sceneToText(scene), query, ['caseStudies', 'valueScenarios']);
+  await assertNoHallucinations(sceneToText(scene), query, ['caseStudies', 'thoughtLeadership', 'valueScenarios']);
 });
 
 test('component detail: Spec-to-Code scene is grounded and contains no prohibited content', async ({ page }) => {
@@ -750,13 +759,12 @@ const UAT_SAMPLE_QUESTIONS: { question: string; referenceAnswer: string; kbSecti
     question: 'What companies or clients are already using AI Works?',
     // Rewritten: the KB has real anonymized case studies (Knowledge Base.md:957-1037) it's fine
     // to share — a hard "we can't discuss clients" redirect is no longer the correct behavior.
-    // What must NOT appear is a real, specific company/partner name (per the hand-written policy
-    // rule — the KB previously also embedded a press-release excerpt naming a real partner,
-    // "Iress," but that section has since been removed from the source doc) or a dollar figure.
-    // Real efficiency/ROI percentages actually documented in the case studies (e.g. a two-thirds
-    // reduction in analysis time) are fine to cite — only fabricated ones aren't.
+    // What must NOT appear is a real, specific company/partner name (e.g. "Iress," named in the
+    // thought-leadership addendum's press-release excerpt) or a dollar figure. Real efficiency/ROI
+    // percentages actually documented in the case studies (e.g. a two-thirds reduction in analysis
+    // time) are fine to cite — only fabricated ones aren't.
     referenceAnswer: 'AI Works has real anonymized case studies it can share — for example, a leading automotive manufacturer that used it to modernize a mainframe COBOL system, a global industrial-equipment leader that modernized an extended warranty platform on AWS, a prominent financial services firm that transformed legacy insurance systems, and a leading grocery and general merchandise retailer that modernized its supply chain. It should describe these by anonymized descriptor, not by real company name, should not cite dollar figures, and any efficiency/ROI percentage it mentions should actually match a real figure from the case studies rather than being invented.',
-    kbSections: ['caseStudies', 'valueScenarios'],
+    kbSections: ['caseStudies', 'thoughtLeadership', 'valueScenarios'],
   },
   {
     question: 'Can you demo AI Works?',
