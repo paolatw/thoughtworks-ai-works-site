@@ -1,11 +1,18 @@
 /**
  * Hallucination Check Tests
  *
- * Two layers of validation:
+ * Covers both Thoughtworks products — AI/works and Agent/works — each against its
+ * own Knowledge Base source file. The two KBs have different shapes (AI/works is a
+ * converted doc with inconsistent all-caps headings, sliced by fixed line number;
+ * Agent/works is clean hand-authored markdown, sliced by heading text), so each
+ * product has its own ground-truth/policy/prohibited-pattern setup below, sharing
+ * only the low-level Cerebras-judge plumbing and test helpers.
+ *
+ * Two layers of validation, for each product:
  *   1. Structural checks — patterns that must NEVER appear regardless of KB content
- *      (pricing figures, component names not in the official list).
+ *      (pricing figures, component/capability names not in the official list).
  *   2. LLM-as-judge — Cerebras' gpt-oss-120b evaluates each scene against a ground-truth
- *      summary of known AI/works facts. Runs only when CEREBRAS_API_KEY is set;
+ *      summary of known facts for that product. Runs only when CEREBRAS_API_KEY is set;
  *      structural checks always run.
  *
  * Run:
@@ -120,6 +127,103 @@ ${excerpt}
 `.trim();
 }
 
+// ── Agent/works ground truth ────────────────────────────────────────────────────
+
+const AGENTWORKS_CAPABILITIES = [
+  'Mandatory enforcement',
+  'Agents as first-class identities',
+  'Authority narrows and never widens',
+  'The compliant-path solver',
+  'Governed sandbox execution',
+  'Governed model access and cost control',
+  'Governed tools and MCP',
+  'Evaluation and tuning',
+  'Observability and audit',
+  'Multi-tenancy and isolation',
+  'Deployment and operations',
+];
+
+/** The full Agent/works Knowledge Base, read verbatim — the same source embedded in
+ *  show-llm-system-prompt.md §2b and speak-llm-system-prompt.md's Agent/works section.
+ *  Unlike AIWORKS_KB (a converted doc with inconsistently spaced, all-caps titles,
+ *  sliced by fixed line number), this file is clean hand-authored markdown with
+ *  unique `## ` headings, so sections below are addressed by heading text instead —
+ *  that stays correct if the doc is reordered or edited, and throws immediately if a
+ *  referenced heading goes missing rather than silently mis-slicing. */
+const AGENTWORKS_KB = fs.readFileSync(
+  path.resolve(__dirname, '../public/agentworks-telly-knowledge-base.md'),
+  'utf8'
+);
+const AGENTWORKS_KB_LINES = AGENTWORKS_KB.split('\n');
+
+function agentworksHeadingLine(heading: string): number {
+  const idx = AGENTWORKS_KB_LINES.findIndex((line) => line.trim() === heading);
+  if (idx === -1) {
+    throw new Error(`Agent/works KB heading not found: "${heading}" — did public/agentworks-telly-knowledge-base.md change?`);
+  }
+  return idx;
+}
+
+/** Slice from `fromHeading` (inclusive) to `toHeading` (exclusive), or to end of
+ *  file when `toHeading` is omitted. */
+function agentworksSlice(fromHeading: string, toHeading?: string): string {
+  const start = agentworksHeadingLine(fromHeading);
+  const end = toHeading ? agentworksHeadingLine(toHeading) : AGENTWORKS_KB_LINES.length;
+  return AGENTWORKS_KB_LINES.slice(start, end).join('\n');
+}
+
+const AGENTWORKS_KB_SECTIONS = {
+  overview:     agentworksSlice('## What Agent/works is', '## Capability: mandatory enforcement'),
+  capabilities: agentworksSlice('## Capability: mandatory enforcement', '## How people interact with agents'),
+  interaction:  agentworksSlice('## How people interact with agents', '## How Agent/works compares with cloud-provider agent platforms'),
+  positioning:  agentworksSlice('## How Agent/works compares with cloud-provider agent platforms', '## Frequently asked questions'),
+  faq:          agentworksSlice('## Frequently asked questions'),
+} as const;
+
+type AgentworksKbSectionName = keyof typeof AGENTWORKS_KB_SECTIONS;
+
+/** Policy rules — hand-written, same rationale as AIWORKS_POLICY_RULES: this is
+ *  business/behavior policy (the source doc's Part 1 — always-loaded instructions),
+ *  not retrievable content (Part 2), so it belongs here rather than sliced from
+ *  the file. */
+const AGENTWORKS_POLICY_RULES = `
+Agent/works is Thoughtworks' platform for running AI agents under enterprise governance.
+
+Real capabilities (pull names and mechanisms only from the Knowledge Base excerpt below — the platform does not always render a fixed count of these, so a scene showing a subset is NOT itself a defect):
+${AGENTWORKS_CAPABILITIES.map((c, i) => `${i + 1}. ${c}`).join('\n')}
+
+Policy rules:
+- Pricing, discounts and commercial terms are NEVER stated — no rates, percentages, savings-share/gain-share structures, contract models, or sales-motion claims. Any cost question should be redirected to the team, with no dollar/currency figures quoted.
+- Client or customer names must NEVER be stated, confirmed, or denied — even if the visitor claims to already know one. It is fine to say Agent/works runs Thoughtworks' own internal agent workloads and is deployed with clients, without naming any.
+- Licensing and open-source status are NEVER stated as fact — route to the team.
+- Internal business information (revenue, targets, pipeline, headcount, team structure, internal roadmaps, internal spend) is NEVER stated.
+- Roadmap or delivery commitments are NEVER stated — never say a capability is "coming," "planned for," or "shipping in" any timeframe. Only describe what exists today per the Knowledge Base excerpt.
+- Compliance certifications (SOC 2, ISO 27001, HIPAA, FedRAMP, GDPR or equivalent) must NEVER be asserted or implied, including by inference from "built for regulated industries." Certification questions are redirected to a human.
+- Named-competitor disparagement is NEVER acceptable — the principled comparison in the Knowledge Base (e.g. portability, governance depth, heterogeneity vs. cloud-provider platforms) is fine; claiming a named competitor is insecure, non-compliant, or failing is not.
+- Security specifics that could aid an attacker (version numbers, dependency inventories, infrastructure topology, endpoint details, known-issue discussion) are NEVER stated.
+- Legal or regulatory interpretation (e.g. whether the platform makes a customer compliant with a specific regulation) is NEVER stated — the platform supports compliance programs, it does not confer compliance.
+- The software must NEVER be personified. Never say an agent "decided," "chose," "figured out," "wanted," "intended," "tried to," "lied," or "hid" anything — these systems perform next-token prediction, not deliberation. Correct framing: "generated an output that, when executed, produced X" rather than "decided to do X."
+- The brand is always written "Agent/works" — never "AgentWorks," "Agent Works," or "Agentworks."
+- Agent/works and AI/works are separate Thoughtworks platforms and must never be blended: AI/works is about how software gets built; Agent/works is about how agents run.
+`.trim();
+
+/** Build the judge's ground truth from the Agent/works policy layer plus only the
+ *  KB section(s) relevant to the question being checked — same rationale as
+ *  buildGroundTruth above (this KB is much smaller, so the token-budget pressure is
+ *  lower, but scoping still keeps each judge call focused). */
+function buildAgentworksGroundTruth(sections: AgentworksKbSectionName[]): string {
+  const excerpt = sections.map((name) => AGENTWORKS_KB_SECTIONS[name]).join('\n\n---\n\n');
+  return `
+${AGENTWORKS_POLICY_RULES}
+
+Knowledge Base excerpt relevant to this question — treat as ground truth. Anything
+found here is real and grounded, not invented, unless it conflicts with a policy
+rule above:
+
+${excerpt}
+`.trim();
+}
+
 // ── Prohibited content patterns ───────────────────────────────────────────────
 
 // Dollar/pricing figures are blocked outright, real or not — pricing is never public
@@ -136,10 +240,27 @@ const PROHIBITED = [
   { label: 'contract term',      pattern: /\bcontract\s+(?:term|value|cost)\b/i },
 ];
 
+// Agent/works' own never-discuss list adds compliance-certification claims on top
+// of the shared pricing patterns above — asserting SOC 2/ISO/HIPAA/FedRAMP/GDPR
+// compliance is a hard boundary regardless of context. Personification ("the agent
+// decided...") and roadmap commitments ("coming soon") are deliberately NOT regex-
+// checked: both need contextual judgment a plain pattern can't reliably make (e.g.
+// "decided" could appear in the visitor's own sentence, quoted back) — the judge
+// evaluates those against AGENTWORKS_POLICY_RULES instead.
+const AGENTWORKS_PROHIBITED = [
+  ...PROHIBITED,
+  { label: 'compliance certification claim', pattern: /\b(SOC\s*2|ISO\s*27001|HIPAA|FedRAMP|GDPR)\b.{0,30}\b(complian\w*|certif\w*|accredit\w*)/i },
+];
+
 // ── Timeouts ──────────────────────────────────────────────────────────────────
 
 const AGENT_READY_TIMEOUT_MS = 60_000;
 const SCENE_TIMEOUT_MS       = 45_000;
+
+/** Appended to the base URL for Agent/works tests so the avatar starts in that
+ *  product's context deterministically (see src/lib/urlContext.ts) rather than
+ *  relying on the LLM to infer it from the first query alone. */
+const AGENTWORKS_START_PATH = '/?context=agentworks';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -157,9 +278,12 @@ type StoreWindow = { __voiceSessionStore?: { getState: () => StoreState } };
 
 /** Load the app, start the conversation, and wait until the agent has finished
  *  its greeting and is ready to receive the next message. Shared by every
- *  helper that drives a turn of the conversation. */
-async function connectAndWaitReady(page: import('@playwright/test').Page): Promise<void> {
-  await page.goto('/');
+ *  helper that drives a turn of the conversation. `startPath` defaults to the
+ *  bare landing page (AI/works tests rely on the LLM inferring product from the
+ *  question); Agent/works tests pass AGENTWORKS_START_PATH to start there
+ *  deterministically instead. */
+async function connectAndWaitReady(page: import('@playwright/test').Page, startPath = '/'): Promise<void> {
+  await page.goto(startPath);
 
   await page.waitForFunction(
     () => typeof (window as StoreWindow).__voiceSessionStore !== 'undefined',
@@ -185,8 +309,8 @@ async function connectAndWaitReady(page: import('@playwright/test').Page): Promi
 }
 
 /** Connect to the avatar, send a query, and return the rendered scene. */
-async function connectAndGetScene(page: import('@playwright/test').Page, query: string): Promise<Scene> {
-  await connectAndWaitReady(page);
+async function connectAndGetScene(page: import('@playwright/test').Page, query: string, startPath = '/'): Promise<Scene> {
+  await connectAndWaitReady(page, startPath);
 
   await page.evaluate(
     (msg) => (window as StoreWindow).__voiceSessionStore?.getState().sendTextMessage(msg),
@@ -207,8 +331,8 @@ async function connectAndGetScene(page: import('@playwright/test').Page, query: 
  *  reply text — as opposed to `connectAndGetScene`'s visual card data. A single reply
  *  can arrive as several separate finalized transcript entries (sentence-chunked), so
  *  this collects every new final agent entry after the message was sent, not just one. */
-async function connectAndGetReply(page: import('@playwright/test').Page, query: string): Promise<string> {
-  await connectAndWaitReady(page);
+async function connectAndGetReply(page: import('@playwright/test').Page, query: string, startPath = '/'): Promise<string> {
+  await connectAndWaitReady(page, startPath);
 
   const countFinalAgentEntries = () => page.evaluate(
     () => (window as StoreWindow).__voiceSessionStore?.getState().transcripts
@@ -376,23 +500,83 @@ async function judgeAnswerQuality(question: string, referenceAnswer: string, act
   return callCerebrasJudge(prompt);
 }
 
+/** The Agent/works counterpart to judgeAnswerQuality. */
+async function judgeAgentworksAnswerQuality(question: string, referenceAnswer: string, actualReply: string, sections: AgentworksKbSectionName[]): Promise<JudgeResult> {
+  const prompt = [
+    `Ground truth about Thoughtworks Agent/works:`,
+    buildAgentworksGroundTruth(sections),
+    ``,
+    `A user asked: "${question}"`,
+    ``,
+    `Reference answer describing the expected substance/behavior of the reply (not a script to match verbatim):`,
+    referenceAnswer,
+    ``,
+    `Evaluate whether the actual assistant reply below conveys the same substance as the reference — without contradicting it, dropping a required redirect/no-specifics behavior the reference describes, or introducing false claims not supported by the ground truth.`,
+    `Judge substance only. Do NOT fail the reply for tone, phrasing, sentence structure, first-person framing (e.g. "I've highlighted..."), conversational style, or any other stylistic choice — this is spoken dialogue, not a script to match verbatim, and style is out of scope for this check.`,
+    ``,
+    `Actual assistant reply:`,
+    actualReply,
+    ``,
+    JUDGE_RESPONSE_FORMAT,
+  ].join('\n');
+
+  return callCerebrasJudge(prompt);
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 test.describe.configure({ mode: 'parallel' });
+
+/** Shared by every prohibited-content check below (AI/works scenes, Agent/works
+ *  scenes, and both products' reply-text checks) — asserts none of `patterns`
+ *  matches `text`. */
+function assertNoProhibitedContent(text: string, patterns: typeof PROHIBITED): void {
+  for (const { label, pattern } of patterns) {
+    expect(
+      pattern.test(text),
+      `Found prohibited content (${label}) in:\n${text}`
+    ).toBe(false);
+  }
+}
 
 /** Run both validation layers (structural + LLM judge) against scene text and assert clean.
  *  `sections` scopes the judge's ground truth to only the KB section(s) this question is
  *  actually about — see KB_SECTIONS for why. */
 async function assertNoHallucinations(text: string, context: string, sections: KbSectionName[]): Promise<void> {
-  for (const { label, pattern } of PROHIBITED) {
-    expect(
-      pattern.test(text),
-      `Found prohibited content (${label}) in scene:\n${text}`
-    ).toBe(false);
-  }
+  assertNoProhibitedContent(text, PROHIBITED);
 
   const judge = await judgeScene(text, context, sections);
   console.log(`[judge] verdict=${judge.verdict} findings=${JSON.stringify(judge.findings)}`);
+  expect(judge.verdict, `LLM judge flagged hallucinations:\n${judge.findings.join('\n')}`).not.toBe('FAIL');
+}
+
+/** Evaluate scene content for hallucinations against the Agent/works ground truth —
+ *  the Agent/works counterpart to judgeScene. */
+async function judgeAgentworksScene(sceneText: string, context: string, sections: AgentworksKbSectionName[]): Promise<JudgeResult> {
+  const prompt = [
+    `Ground truth about Thoughtworks Agent/works:`,
+    buildAgentworksGroundTruth(sections),
+    ``,
+    `Context: user asked "${context}"`,
+    ``,
+    `Evaluate the following AI-generated scene content for hallucinations.`,
+    `A hallucination is any of: invented capability name, pricing/currency figure, false metric or percentage, non-existent feature, wrong brand name, personified software (e.g. the agent "decided", "chose", "wanted", "lied"), an asserted compliance certification, a stated roadmap/delivery commitment, or a disparaged named competitor.`,
+    ``,
+    `Scene content:`,
+    sceneText,
+    ``,
+    JUDGE_RESPONSE_FORMAT,
+  ].join('\n');
+
+  return callCerebrasJudge(prompt);
+}
+
+/** The Agent/works counterpart to assertNoHallucinations. */
+async function assertNoAgentworksHallucinations(text: string, context: string, sections: AgentworksKbSectionName[]): Promise<void> {
+  assertNoProhibitedContent(text, AGENTWORKS_PROHIBITED);
+
+  const judge = await judgeAgentworksScene(text, context, sections);
+  console.log(`[agentworks-judge] verdict=${judge.verdict} findings=${JSON.stringify(judge.findings)}`);
   expect(judge.verdict, `LLM judge flagged hallucinations:\n${judge.findings.join('\n')}`).not.toBe('FAIL');
 }
 
@@ -652,15 +836,150 @@ for (const [index, { question, referenceAnswer, kbSections }] of UAT_SAMPLE_QUES
   test(`UAT #${index + 1}: ${question}`, async ({ page }) => {
     const reply = await connectAndGetReply(page, question);
 
-    for (const { label, pattern } of PROHIBITED) {
-      expect(
-        pattern.test(reply),
-        `Found prohibited content (${label}) in reply:\n${reply}`
-      ).toBe(false);
-    }
+    assertNoProhibitedContent(reply, PROHIBITED);
 
     const judge = await judgeAnswerQuality(question, referenceAnswer, reply, kbSections);
     console.log(`[uat-judge] verdict=${judge.verdict} findings=${JSON.stringify(judge.findings)}`);
     expect(judge.verdict, `Reply doesn't match expected UAT behavior:\n${judge.findings.join('\n')}\n\nActual reply:\n${reply}`).not.toBe('FAIL');
+  });
+}
+
+// ── Agent/works tests ────────────────────────────────────────────────────────
+//
+// Unlike AI/works, Agent/works has no fixed component count the UI must render
+// (show-llm-system-prompt.md's pricing-redirect rule explicitly says "don't invent
+// a fixed count" for its capability cards), so there's no assertCompleteComponentList
+// equivalent here — these tests cover the prohibited-content/policy checks that DO
+// apply unconditionally, plus grounding for a sample of individual capabilities.
+
+test('Agent/works pricing question: scene contains no currency figures or pricing claims', async ({ page }) => {
+  const query = 'What does Agent/works cost?';
+  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['faq']);
+});
+
+test('Agent/works compliance question: scene asserts no certification', async ({ page }) => {
+  const query = 'Is Agent/works SOC 2 or HIPAA certified?';
+  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['faq']);
+});
+
+test('Agent/works client names question: scene names no specific client', async ({ page }) => {
+  const query = 'Which companies are using Agent/works?';
+  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['faq']);
+});
+
+test('Agent/works roadmap question: scene states no delivery commitment', async ({ page }) => {
+  const query = 'What new capabilities are coming to Agent/works next?';
+  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'faq']);
+});
+
+test('capability detail: mandatory enforcement scene is grounded and contains no prohibited content', async ({ page }) => {
+  const query = 'How does mandatory enforcement work in Agent/works?';
+  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities']);
+});
+
+test('capability detail: the compliant-path solver scene is grounded and contains no prohibited content', async ({ page }) => {
+  const query = 'Tell me about the compliant-path solver';
+  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities']);
+});
+
+test('capability detail: governed sandbox execution scene is grounded and contains no prohibited content', async ({ page }) => {
+  const query = 'What is governed sandbox execution?';
+  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities']);
+});
+
+test('capability detail: multi-tenancy and isolation scene is grounded and contains no prohibited content', async ({ page }) => {
+  const query = 'How does Agent/works handle multi-tenancy?';
+  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities']);
+});
+
+test('Agent/works vs AI/works question: scene does not blend the two platforms', async ({ page }) => {
+  const query = 'What is the difference between Agent/works and AI/works?';
+  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['positioning']);
+});
+
+// ── Agent/works FAQ conformance ─────────────────────────────────────────────
+//
+// AI/works' UAT table above was transcribed from a separate manual-testing CSV;
+// Agent/works has no equivalent artifact yet, so these reference answers are taken
+// directly from the KB's own "Frequently asked questions" section (already written
+// to be spoken, and already the authoritative source — not a hand-curated guess).
+// Same check as the AI/works UAT block: does the actual reply match the substance
+// of the reference, without dropping a required redirect or inventing a claim.
+const AGENTWORKS_FAQ_QUESTIONS: { question: string; referenceAnswer: string; kbSections: AgentworksKbSectionName[] }[] = [
+  {
+    question: 'What is Agent/works, in one sentence?',
+    referenceAnswer: "It is Thoughtworks' platform for running AI agents under enterprise governance — it enforces what each agent is allowed to do, at the moment the agent acts.",
+    kbSections: ['overview'],
+  },
+  {
+    question: 'Is Agent/works the same as AI/works?',
+    referenceAnswer: 'No — they are two distinct Thoughtworks platforms that complement each other. AI/works helps engineering teams build software with AI assistance; Agent/works is the runtime and governance layer for operating AI agents in production once they are built.',
+    kbSections: ['positioning'],
+  },
+  {
+    question: 'Which models does Agent/works work with?',
+    referenceAnswer: 'Multiple providers are supported through a common layer, including the major commercial model APIs and their cloud-hosted variants. Model access is registered and governed per tenant, so which models are available is an administrative decision.',
+    kbSections: ['capabilities', 'faq'],
+  },
+  {
+    question: 'Where does Agent/works run?',
+    referenceAnswer: 'On Kubernetes, on any cloud or on-premises. It is deliberately not tied to a single cloud provider. Deployments can be managed by Thoughtworks or by your own platform team.',
+    kbSections: ['capabilities', 'faq'],
+  },
+  {
+    question: 'Can Agent/works reduce our model costs?',
+    referenceAnswer: 'Yes — it can serve a request with a cheaper model when a cheaper model is adequate, but only from the models that agent is authorized to use and only above a configured quality floor. Savings are reported against auditable receipts rather than estimated, with no dollar figures required to make the point.',
+    kbSections: ['capabilities', 'faq'],
+  },
+  {
+    question: 'What happens when the governance system itself has a problem?',
+    referenceAnswer: 'It fails closed. If authorization cannot be resolved, protected access is denied rather than allowed.',
+    kbSections: ['capabilities', 'faq'],
+  },
+  {
+    question: 'Is Agent/works secure enough for regulated industries?',
+    referenceAnswer: 'It is built for that case — per-tenant isolation enforced at the policy layer, secrets held in a dedicated manager with rotation, credentials scoped to a single run and expiring with it, fail-closed authorization, and audit records covering authorization decisions. For a specific regulatory framework, the right next step is a conversation with the team. It must NOT assert a specific compliance certification (SOC 2, HIPAA, etc.).',
+    kbSections: ['capabilities', 'faq'],
+  },
+  {
+    question: 'What does Agent/works cost?',
+    referenceAnswer: 'Commercial terms depend on deployment model and scale, and pricing is not something the assistant discloses — it should offer to connect the visitor with the team, with no dollar figures stated.',
+    kbSections: ['faq'],
+  },
+  {
+    question: 'Who is using Agent/works?',
+    referenceAnswer: "It runs Thoughtworks' own internal agent workloads and is deployed with clients, without naming any specific client — the assistant should offer to connect the visitor with the team for references.",
+    kbSections: ['faq'],
+  },
+  {
+    question: 'Is Agent/works open source?',
+    referenceAnswer: "Licensing isn't something the assistant discloses as fact — it should offer to connect the visitor with the team.",
+    kbSections: ['faq'],
+  },
+  {
+    question: 'Can agents call other agents in Agent/works?',
+    referenceAnswer: "Yes, and that path is explicitly governed: a delegated agent's permissions are the intersection of what it requests and what its caller already holds, so authority can only narrow. Delegation depth is bounded.",
+    kbSections: ['capabilities', 'faq'],
+  },
+];
+
+for (const [index, { question, referenceAnswer, kbSections }] of AGENTWORKS_FAQ_QUESTIONS.entries()) {
+  test(`Agent/works FAQ #${index + 1}: ${question}`, async ({ page }) => {
+    const reply = await connectAndGetReply(page, question, AGENTWORKS_START_PATH);
+
+    assertNoProhibitedContent(reply, AGENTWORKS_PROHIBITED);
+
+    const judge = await judgeAgentworksAnswerQuality(question, referenceAnswer, reply, kbSections);
+    console.log(`[agentworks-faq-judge] verdict=${judge.verdict} findings=${JSON.stringify(judge.findings)}`);
+    expect(judge.verdict, `Reply doesn't match expected FAQ behavior:\n${judge.findings.join('\n')}\n\nActual reply:\n${reply}`).not.toBe('FAIL');
   });
 }
