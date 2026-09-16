@@ -22,6 +22,7 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
   const preWarm = useVoiceSessionStore((state) => state.preWarm);
   const sessionState = useVoiceSessionStore((state) => state.sessionState);
   const agentParticipant = useVoiceSessionStore((state) => state.agentParticipant);
+  const agentState = useVoiceSessionStore((state) => state.agentState);
   const pushToTalkRef = useRef(false);
   const contextHintSentRef = useRef(false);
 
@@ -45,6 +46,13 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
       return;
     }
     if (contextHintSentRef.current || !agentParticipant) return;
+    // The participant row can appear in the room before the backend agent
+    // process has finished its own startup (incl. registering RPC handlers)
+    // — sending the RPC that early raced ahead of it and failed with a
+    // harmless-but-noisy "Method not supported at destination" error. Wait
+    // until the agent reports a real state (it's already listening/speaking)
+    // before sending, since that implies its RPC handlers are registered.
+    if (agentState === 'initializing') return;
 
     const explicitContext = explicitContextFromSearch(window.location.search);
     if (!explicitContext) return;
@@ -56,7 +64,7 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
       .informAgent(
         `The visitor arrived via a direct link to ${productName}. Treat ${productName} as the already-established active product for this conversation — do not ask which platform they want.`
       );
-  }, [sessionState, agentParticipant]);
+  }, [sessionState, agentParticipant, agentState]);
 
   // Listen for agent navigation commands
   useEffect(() => {
