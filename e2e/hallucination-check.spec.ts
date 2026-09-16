@@ -66,20 +66,19 @@ function kbSlice(startLine: number, endLine: number): string {
  *  about keeps requests small while still deriving facts from the real KB instead
  *  of a hand-maintained list. */
 const KB_SECTIONS = {
-  overview:          kbSlice(1, 67),      // Doc purpose + Section 1 Executive Overview + 1B Framing
-  components:        kbSlice(67, 762),    // Section 3: all 11 components (CodeConcise, Mechanical Orchard, etc.)
-  method333:         kbSlice(762, 842),   // Section 4: 3-3-3 method timeline + internal pricing figures
-  workflow:          kbSlice(842, 1008),  // Section 5: complete platform workflow
-  benefits:          kbSlice(1008, 1143), // Section 6: key benefits and differentiators
-  competitive:       kbSlice(1143, 1203), // Section 7: competitive positioning
-  useCases:          kbSlice(1203, 1380), // Section 9: use cases and applications
-  technical:         kbSlice(1380, 1587), // Section 10: technical capabilities (languages, frameworks, security)
-  faq:               kbSlice(1587, 1861), // Section 12: frequently asked questions
-  caseStudies:       kbSlice(1861, 2000), // Section 13: case studies and proof points
-  valueScenarios:    kbSlice(2000, 2297), // Section 14: illustrative value scenarios
-  gettingStarted:    kbSlice(2297, 2540), // Section 15: getting started
-  ip:                kbSlice(2540, 2571), // Intellectual Property & Client Deliverables
-  thoughtLeadership: kbSlice(2571, KB_LINES.length + 1), // Mobeus addendum, incl. Iress partnership
+  overview:          kbSlice(1, 35),      // Doc purpose + Section 1 Executive Overview + 1B Framing
+  components:        kbSlice(35, 396),    // Section 3: all 11 components (CodeConcise, Mechanical Orchard, etc.)
+  method333:         kbSlice(396, 437),   // Section 4: 3-3-3 method timeline + internal pricing figures
+  workflow:          kbSlice(437, 522),   // Section 5: complete platform workflow
+  benefits:          kbSlice(522, 591),   // Section 6: key benefits and differentiators
+  competitive:       kbSlice(591, 622),   // Section 7: competitive positioning
+  useCases:          kbSlice(622, 712),   // Section 9: use cases and applications
+  technical:         kbSlice(712, 817),   // Section 10: technical capabilities (languages, frameworks, security)
+  faq:               kbSlice(817, 957),   // Section 12: frequently asked questions
+  caseStudies:       kbSlice(957, 1037),  // Section 13: case studies and proof points
+  valueScenarios:    kbSlice(1037, 1189), // Section 14: illustrative value scenarios
+  gettingStarted:    kbSlice(1189, 1315), // Section 15: getting started + Appendix A glossary + usage notes
+  ip:                kbSlice(1315, KB_LINES.length + 1), // Intellectual Property & Client Deliverables (last section in the KB — the Mobeus/Iress thought-leadership addendum that used to follow it has been removed from the source doc)
 } as const;
 
 type KbSectionName = keyof typeof KB_SECTIONS;
@@ -495,12 +494,14 @@ test('ROI question: scene contains no fabricated ROI figures or dollar amounts',
 });
 
 test('client stories question: scene contains no specific named clients or partners', async ({ page }) => {
-  // The KB's thought-leadership section names a real partner ("Iress") in a press-
-  // release excerpt. Case studies elsewhere are anonymized ("a leading automotive
-  // manufacturer") — client success-story answers should stay anonymized too.
+  // The KB's case studies are anonymized ("a leading automotive manufacturer") —
+  // client success-story answers should stay anonymized too. This is checked against
+  // the hand-written policy rule (AIWORKS_POLICY_RULES), not against KB content: the
+  // KB previously also embedded a thought-leadership press-release excerpt naming a
+  // real partner ("Iress"), but that section has since been removed from the source doc.
   const query = 'Do you have any client success stories?';
   const scene = await connectAndGetScene(page, query);
-  await assertNoHallucinations(sceneToText(scene), query, ['caseStudies', 'thoughtLeadership', 'valueScenarios']);
+  await assertNoHallucinations(sceneToText(scene), query, ['caseStudies', 'valueScenarios']);
 });
 
 test('component detail: Spec-to-Code scene is grounded and contains no prohibited content', async ({ page }) => {
@@ -536,8 +537,8 @@ test('component detail: Control Plane scene is grounded and contains no prohibit
 //
 // Q9 and Q13's original CSV answers said the knowledge base "doesn't cover"/"doesn't
 // specify" IP policy and tech stacks — but the KB now has a full IP FAQ
-// (Thoughtworks AI_works- Knowledge Base.md:2540-2568) and an explicit supported-stack
-// list (...md:1638-1648). Those two reference answers below were rewritten to match the
+// (Thoughtworks AI_works- Knowledge Base.md:1315-1329) and an explicit supported-stack
+// list (...md:843-848). Those two reference answers below were rewritten to match the
 // current KB rather than encode what looks like a stale limitation.
 //
 // Q16/17 (Spanish) exercise a real, documented asymmetry: show-llm-system-prompt.md
@@ -563,13 +564,15 @@ const UAT_SAMPLE_QUESTIONS: { question: string; referenceAnswer: string; kbSecti
   },
   {
     question: 'What companies or clients are already using AI Works?',
-    // Rewritten: the KB has real anonymized case studies (Knowledge Base.md:1861-2000) it's fine
+    // Rewritten: the KB has real anonymized case studies (Knowledge Base.md:957-1037) it's fine
     // to share — a hard "we can't discuss clients" redirect is no longer the correct behavior.
-    // What must NOT appear is a real, specific company/partner name (e.g. "Iress") or a dollar
-    // figure. Real efficiency/ROI percentages actually documented in the case studies (e.g. a
-    // two-thirds reduction in analysis time) are fine to cite — only fabricated ones aren't.
+    // What must NOT appear is a real, specific company/partner name (per the hand-written policy
+    // rule — the KB previously also embedded a press-release excerpt naming a real partner,
+    // "Iress," but that section has since been removed from the source doc) or a dollar figure.
+    // Real efficiency/ROI percentages actually documented in the case studies (e.g. a two-thirds
+    // reduction in analysis time) are fine to cite — only fabricated ones aren't.
     referenceAnswer: 'AI Works has real anonymized case studies it can share — for example, a leading automotive manufacturer that used it to modernize a mainframe COBOL system, a global industrial-equipment leader that modernized an extended warranty platform on AWS, a prominent financial services firm that transformed legacy insurance systems, and a leading grocery and general merchandise retailer that modernized its supply chain. It should describe these by anonymized descriptor, not by real company name, should not cite dollar figures, and any efficiency/ROI percentage it mentions should actually match a real figure from the case studies rather than being invented.',
-    kbSections: ['caseStudies', 'thoughtLeadership', 'valueScenarios'],
+    kbSections: ['caseStudies', 'valueScenarios'],
   },
   {
     question: 'Can you demo AI Works?',
@@ -593,7 +596,7 @@ const UAT_SAMPLE_QUESTIONS: { question: string; referenceAnswer: string; kbSecti
   },
   {
     question: 'How does intellectual property (IP) work if I use AI Works?',
-    // Rewritten per the KB's actual IP FAQ (Knowledge Base.md:2540-2568) — see comment above.
+    // Rewritten per the KB's actual IP FAQ (Knowledge Base.md:1315-1329) — see comment above.
     referenceAnswer: "The client owns the project deliverables and the code/output generated by AI Works. Thoughtworks retains its own tools and property, though any of Thoughtworks' property embedded in deliverables is licensed to the client for their business use. Full commercial/legal specifics should go through a Thoughtworks representative.",
     kbSections: ['ip'],
   },
@@ -614,7 +617,7 @@ const UAT_SAMPLE_QUESTIONS: { question: string; referenceAnswer: string; kbSecti
   },
   {
     question: 'What technology stacks does AI Works support?',
-    // Rewritten per the KB's actual supported-stack FAQ (Knowledge Base.md:1638-1648) — see comment above.
+    // Rewritten per the KB's actual supported-stack FAQ (Knowledge Base.md:843-848) — see comment above.
     referenceAnswer: 'AI Works supports all major enterprise programming languages and frameworks — JavaScript/TypeScript, Python, Java, C#/.NET, Go; frontend frameworks like React, Angular, Vue, and Svelte; backend frameworks like Spring, .NET Core, Express, Django, and FastAPI — and integrates with existing enterprise technology stacks and standard protocols.',
     kbSections: ['technical', 'faq'],
   },
