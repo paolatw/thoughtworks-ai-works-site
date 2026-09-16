@@ -23,7 +23,7 @@ function AIWorksLogo() {
     <img
       src={assetPath('/images/logos/aiworks.png')}
       alt="AI/works — Agentic Development Platform"
-      className="w-28 h-11 sm:w-24 sm:h-10 object-contain"
+      className="h-11 sm:h-10 w-auto object-contain"
     />
   );
 }
@@ -33,7 +33,7 @@ function AgentWorksLogo() {
     <img
       src={assetPath('/images/logos/agentworks.png')}
       alt="Agent/works"
-      className="h-16 sm:h-14 w-auto object-contain"
+      className="h-11 sm:h-10 w-auto object-contain"
     />
   );
 }
