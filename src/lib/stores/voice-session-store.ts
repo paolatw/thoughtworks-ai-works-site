@@ -243,6 +243,14 @@ const AGENT_STATE_ATTRIBUTE = 'lk.agent.state';
 // timeout so the (slow) response still matches a pending request.
 const AGENT_REPLY_RPC_TIMEOUT_MS = 60_000;
 
+// The agent participant row can appear in the room before the backend agent
+// process has finished its own startup (including registering its RPC
+// handlers) — sending an RPC that early fails with a harmless-looking but
+// noisy "Method not supported at destination" error. informAgent() waits up
+// to this long for the agent to report a real state (implying it's actually
+// listening/speaking, so its RPC handlers are registered) before sending.
+const AGENT_RPC_READY_WAIT_MS = 5_000;
+
 // If scene_viewer doesn't produce a fresh scene within this window of a user
 // turn finishing, we render a generic fallback scene ourselves rather than
 // leaving the page blank/stale — see _pendingSceneBaselineId.
@@ -1175,6 +1183,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       return null;
     }
 
+    await waitForAgentReady(get, AGENT_RPC_READY_WAIT_MS);
+
     try {
       // NOT added to transcripts (invisible context).
       // Longer responseTimeout: the agent's reply is LLM-bound and can exceed
@@ -1355,6 +1365,30 @@ function applyAudioRouting(get: () => VoiceSessionState) {
   if (avatarAudioElement) {
     avatarAudioElement.muted = isVolumeMuted || !useAvatarAudio;
   }
+}
+
+// Helper: wait until the backend agent has moved past 'initializing' (or the
+// session ends) before resolving, so RPCs to it don't race ahead of its own
+// startup. Always resolves after maxWaitMs so a message is never dropped
+// forever if the agent's state attribute never arrives.
+function waitForAgentReady(get: () => VoiceSessionState, maxWaitMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const check = () => {
+      const { agentState, sessionState } = get();
+      if (agentState !== 'initializing' || sessionState !== 'connected') {
+        resolve();
+        return;
+      }
+      if (Date.now() - start >= maxWaitMs) {
+        warn('Agent still initializing after max wait; sending RPC anyway');
+        resolve();
+        return;
+      }
+      setTimeout(check, 100);
+    };
+    check();
+  });
 }
 
 // Resolve the agent participant, falling back to a room scan when the cached
