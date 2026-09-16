@@ -11,8 +11,21 @@ import { ThinkingIndicator } from './ThinkingIndicator';
 
 // Safety net: if the avatar stream stalls and never reports a playing frame,
 // reveal the controls anyway after this delay so the user is never permanently
-// locked out. Mirrors the greeting-trigger fallback in the session store.
+// locked out. This is purely a UI-reveal fallback — a slow-to-render video
+// frame is normal (HeyGen cold start, browser decode latency) and is NOT
+// treated as a connection failure. See AVATAR_CONNECTION_FAILURE_MS below for
+// that.
 const AVATAR_READY_FALLBACK_MS = 8000;
+
+// Genuine failure signal: if the avatar's video track was never even
+// subscribed (not just "subscribed but not yet playing") this long after
+// connecting, the HeyGen worker likely never joined at all — that's treated
+// as a real connection failure and reported so the app can show the
+// "service unavailable" modal and retry. Deliberately longer and a stronger
+// signal than AVATAR_READY_FALLBACK_MS so a merely slow-to-render (but
+// healthy) connection never gets misdiagnosed as broken and force-reconnected
+// mid-greeting.
+const AVATAR_CONNECTION_FAILURE_MS = 20000;
 
 // How long the "Stop speaking" onboarding tooltip stays visible once the
 // controls first become ready.
@@ -112,6 +125,7 @@ export function ControlBar() {
   const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const avatarVideoReady = useVoiceSessionStore((s) => s.avatarVideoReady);
+  const avatarVideoTrack = useVoiceSessionStore((s) => s.avatarVideoTrack);
 
   const isConnected = sessionState === 'connected';
 
@@ -123,7 +137,8 @@ export function ControlBar() {
   const avatarPending = isConnected && avatarEnabled && avatarVisible && !avatarVideoReady;
 
   // Safety-net fallback: if the avatar never reports a playing frame, reveal the
-  // controls anyway so the user is never permanently blocked.
+  // controls anyway so the user is never permanently blocked. This is a UI-only
+  // concern — it does NOT imply the connection failed (see below).
   const [fallbackReady, setFallbackReady] = useState(false);
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [showThankYou, setShowThankYou] = useState(false);
@@ -132,12 +147,24 @@ export function ControlBar() {
       setFallbackReady(false);
       return;
     }
-    const timer = setTimeout(() => {
-      setFallbackReady(true);
-      reportAvatarConnectionFailure();
-    }, AVATAR_READY_FALLBACK_MS);
+    const timer = setTimeout(() => setFallbackReady(true), AVATAR_READY_FALLBACK_MS);
     return () => clearTimeout(timer);
-  }, [avatarPending, reportAvatarConnectionFailure]);
+  }, [avatarPending]);
+
+  // Genuine avatar-connection-failure detection: only fires if the avatar's
+  // video track was NEVER subscribed at all (the HeyGen worker never joined),
+  // not merely because the browser hasn't rendered a frame yet. A track that
+  // has arrived but is still decoding is healthy and must not be torn down —
+  // doing so was killing in-progress (and in-progress-greeting) sessions and
+  // forcing a full reconnect that re-dispatched a duplicate greeting.
+  const avatarTrackMissing = isConnected && avatarEnabled && avatarVisible && !avatarVideoTrack;
+  useEffect(() => {
+    if (!avatarTrackMissing) return;
+    const timer = setTimeout(() => {
+      reportAvatarConnectionFailure();
+    }, AVATAR_CONNECTION_FAILURE_MS);
+    return () => clearTimeout(timer);
+  }, [avatarTrackMissing, reportAvatarConnectionFailure]);
 
   // Controls (and the live microphone) are only ready once the avatar is fully
   // loaded — or the safety-net fallback fires.

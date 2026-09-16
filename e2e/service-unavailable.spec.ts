@@ -11,15 +11,19 @@ import { test, expect } from '@playwright/test';
  *      re-hitting the session endpoint each time.
  *   3. Once retries are exhausted, it gives up and returns to the landing
  *      screen instead of retrying forever.
- *   4. An avatar-only failure (HeyGen never becomes ready) shows the same
- *      blocking modal, per the explicit design decision to treat it like any
- *      other provider outage rather than silently degrading to audio-only.
+ *   4. An avatar-only failure (HeyGen's video track never even gets
+ *      subscribed) shows the same blocking modal, per the explicit design
+ *      decision to treat it like any other provider outage rather than
+ *      silently degrading to audio-only. A video track that arrives but is
+ *      merely slow to render its first frame is NOT a failure and must not
+ *      trigger the modal or a reconnect (that used to tear down a healthy,
+ *      in-progress-greeting session and force a duplicate greeting).
  *
  * Strategy mirrors session-timeout.spec.ts: Playwright's fake clock drives the
- * RECONNECT_RETRY_DELAY_MS / AVATAR_READY_FALLBACK_MS timers instantly, and
- * window.__voiceSessionStore (exposed in non-production builds) lets the
- * avatar-failure test inject a "connected" state without a real LiveKit/HeyGen
- * connection.
+ * RECONNECT_RETRY_DELAY_MS / AVATAR_READY_FALLBACK_MS / AVATAR_CONNECTION_FAILURE_MS
+ * timers instantly, and window.__voiceSessionStore (exposed in non-production
+ * builds) lets the avatar-failure test inject a "connected" state without a
+ * real LiveKit/HeyGen connection.
  */
 
 test.describe('Service unavailable', () => {
@@ -83,7 +87,7 @@ test.describe('Service unavailable', () => {
     expect(sessionAttempts).toBe(4);
   });
 
-  test('an avatar-only failure shows the same blocking modal', async ({ page }) => {
+  test('a slow-to-render avatar video does not trigger a false failure, but a never-subscribed avatar track does', async ({ page }) => {
     await page.clock.install({ time: Date.now() });
 
     // Not exercised in this test (avatar failure is injected directly into a
@@ -146,13 +150,22 @@ test.describe('Service unavailable', () => {
       'modal should not appear before the avatar fallback window elapses'
     ).not.toBeVisible();
 
-    // Advance past ControlBar's AVATAR_READY_FALLBACK_MS (8s) — the avatar
-    // never reports a playing frame, so reportAvatarConnectionFailure() fires.
+    // Advance past ControlBar's AVATAR_READY_FALLBACK_MS (8s) — this only
+    // reveals the controls; a video track that simply hasn't rendered a frame
+    // yet must NOT be treated as a connection failure.
     await page.clock.fastForward(9_000);
-
     await expect(
       page.getByText('Service temporarily unavailable'),
-      'an avatar-only failure should show the same blocking modal as a full connection failure'
+      'a slow-to-render (but subscribed) avatar video must not be misdiagnosed as a failure'
+    ).not.toBeVisible();
+
+    // Advance past AVATAR_CONNECTION_FAILURE_MS (20s total) — the avatar video
+    // track was never subscribed at all, a genuine sign the HeyGen worker
+    // never joined, so reportAvatarConnectionFailure() fires.
+    await page.clock.fastForward(12_000);
+    await expect(
+      page.getByText('Service temporarily unavailable'),
+      'an avatar track that never arrives at all should show the same blocking modal as a full connection failure'
     ).toBeVisible({ timeout: 5_000 });
   });
 });
