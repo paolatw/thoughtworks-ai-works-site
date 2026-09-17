@@ -2029,8 +2029,8 @@ function startTimeoutCheck(
 ) {
   const TIMEOUT_TIME = 10 * 60 * 1000; // 10 minutes
   const EXPIRY_WARNING_TIME = 8 * 60 * 1000; // 8 minutes - show expiry banner with 2:00 countdown
-  const INACTIVITY_WARNING_TIME = 2 * 60 * 1000; // 2 minutes idle - show "still there?" banner with 2:00 countdown
-  const INACTIVITY_TIMEOUT_TIME = 4 * 60 * 1000; // 4 minutes idle - force session end
+  const INACTIVITY_WARNING_TIME = 3 * 60 * 1000; // 3 minutes idle - show "still there?" banner with 1:30 countdown
+  const INACTIVITY_TIMEOUT_TIME = 4.5 * 60 * 1000; // 4:30 idle - force session end
   const CHECK_INTERVAL = 1000; // Check every second, so banner countdowns tick precisely
 
   // Clear any existing interval
@@ -2097,7 +2097,7 @@ function startTimeoutCheck(
     if (idleFor >= INACTIVITY_TIMEOUT_TIME) {
       // 4 minutes idle - force the session to end, same path as the hard
       // session-length cutoff above.
-      log('Inactivity timeout reached (4 minutes idle), showing modal');
+      log('Inactivity timeout reached (4:30 idle), showing modal');
       logLifecycle('inactivity timeout reached', { idleFor });
 
       clearInterval(interval);

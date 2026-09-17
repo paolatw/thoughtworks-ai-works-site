@@ -118,7 +118,7 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
         </div>
       )}
       <p
-        className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50"
+        className="font-body text-[10px] sm:text-sm font-normal leading-4 text-slate-50"
         style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
       >
         You&rsquo;re chatting with an AI-powered avatar from Thoughtworks.
@@ -128,7 +128,7 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
         us when we miss it.
       </p>
       <p
-        className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50"
+        className="font-body text-[10px] sm:text-sm font-normal leading-4 text-slate-50"
         style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
       >
         Our assistant helps you find content about AI/works. By asking a
@@ -162,13 +162,13 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-start gap-3 sm:gap-4">
           <div className="flex items-start gap-2.5">
 
-            <span className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white">
+            <span className="font-body text-[10px] sm:text-sm font-normal leading-4 text-white">
               Powered by Mobeus
             </span>
-            <span className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white">
+            <span className="font-body text-[10px] sm:text-sm font-normal leading-4 text-white">
               |
             </span>
-            <span className="font-body text-[10px] sm:text-xs font-normal leading-4 text-white">
+            <span className="font-body text-[10px] sm:text-sm font-normal leading-4 text-white">
               &copy; 2026 Thoughtworks, Inc.
             </span>
           </div>

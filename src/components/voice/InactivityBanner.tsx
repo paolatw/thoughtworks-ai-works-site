@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { assetPath } from '@/lib/utils';
 
-const INACTIVITY_TIMEOUT_TIME = 4 * 60 * 1000; // 4 minutes idle - matches startTimeoutCheck's inactivity cutoff
+const INACTIVITY_TIMEOUT_TIME = 4.5 * 60 * 1000; // 4:30 idle - matches startTimeoutCheck's inactivity cutoff
 
 function formatCountdown(ms: number): string {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
