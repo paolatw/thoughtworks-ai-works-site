@@ -7,6 +7,7 @@ import { assetPath } from '@/lib/utils';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { MarketoContactForm } from '@/components/ui/MarketoContactForm';
 import { ThankYouModal } from '@/components/ui/ThankYouModal';
+import { getQueryContext } from '@/lib/urlContext';
 
 const FOOTER_LINKS = [
   'Privacy Policy',
@@ -56,8 +57,7 @@ interface PageFooterProps {
 export function PageFooter({ variant = 'full' }: PageFooterProps) {
   const sessionStartTime = useVoiceSessionStore((s) => s.sessionStartTime);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
-  const activeContext = useVoiceSessionStore((s) => s.activeContext);
-  const worksTeamLabel = activeContext === 'aiworks' ? 'AI/works' : 'Agent/works';
+  const worksTeamLabel = getQueryContext() === 'aiworks' ? 'AI/works' : 'Agent/works';
   const [ctaVisible, setCtaVisible] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [thankYouOpen, setThankYouOpen] = useState(false);

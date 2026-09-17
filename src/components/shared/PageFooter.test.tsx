@@ -9,7 +9,12 @@ vi.mock('@/lib/utils', () => ({
   assetPath: (p: string) => p,
 }));
 
+vi.mock('@/lib/urlContext', () => ({
+  getQueryContext: vi.fn(() => 'agentworks'),
+}));
+
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { getQueryContext } from '@/lib/urlContext';
 import { PageFooter } from './PageFooter';
 
 const DELAY_MS = 2 * 60 * 1000; // 120 000 ms
@@ -17,11 +22,14 @@ const DELAY_MS = 2 * 60 * 1000; // 120 000 ms
 function mockStore(
   sessionStartTime: number | null,
   isChatPanelOpen = false,
-  activeContext: 'aiworks' | 'agentworks' | null = 'agentworks',
 ) {
   vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
-    selector({ sessionStartTime, isChatPanelOpen, activeContext }),
+    selector({ sessionStartTime, isChatPanelOpen }),
   );
+}
+
+function setupQueryContext(context: 'aiworks' | 'agentworks') {
+  vi.mocked(getQueryContext).mockReturnValue(context);
 }
 
 describe('PageFooter CTA visibility', () => {
@@ -70,20 +78,23 @@ describe('PageFooter CTA team label', () => {
     vi.useRealTimers();
   });
 
-  it('reads "Take this further with the Agent/works™ team" when context is agentworks', () => {
-    mockStore(Date.now() - DELAY_MS - 1000, false, 'agentworks');
+  it('reads "Take this further with the Agent/works™ team" when the query context is agentworks', () => {
+    setupQueryContext('agentworks');
+    mockStore(Date.now() - DELAY_MS - 1000, false);
     render(<PageFooter />);
     expect(screen.getByText(/Take this further with the Agent\/works™ team\./)).toBeInTheDocument();
   });
 
-  it('reads "Take this further with the Agent/works™ team" when no context is set', () => {
-    mockStore(Date.now() - DELAY_MS - 1000, false, null);
+  it('reads "Take this further with the Agent/works™ team" when no ?context= query param is present', () => {
+    setupQueryContext('agentworks');
+    mockStore(Date.now() - DELAY_MS - 1000, false);
     render(<PageFooter />);
     expect(screen.getByText(/Take this further with the Agent\/works™ team\./)).toBeInTheDocument();
   });
 
-  it('reads "Take this further with the AI/works™ team" when context is aiworks', () => {
-    mockStore(Date.now() - DELAY_MS - 1000, false, 'aiworks');
+  it('reads "Take this further with the AI/works™ team" when the query context is aiworks', () => {
+    setupQueryContext('aiworks');
+    mockStore(Date.now() - DELAY_MS - 1000, false);
     render(<PageFooter />);
     expect(screen.getByText(/Take this further with the AI\/works™ team\./)).toBeInTheDocument();
   });

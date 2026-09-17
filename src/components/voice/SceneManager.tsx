@@ -144,7 +144,7 @@ export function SceneManager() {
           </button>
         )}
 
-        <main className="relative z-10 flex-1 pb-4 pt-4 lg:pt-0 overflow-auto min-h-0">
+        <main className="scene-scroll relative z-10 flex-1 pb-4 pt-4 lg:pt-0 overflow-auto min-h-0">
           {skeletonLayout ? (
             <SceneSkeleton layout={skeletonLayout} />
           ) : currentScene ? (

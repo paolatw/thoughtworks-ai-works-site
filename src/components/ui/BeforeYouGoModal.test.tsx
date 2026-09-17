@@ -5,12 +5,21 @@ vi.mock('@/lib/stores/voice-session-store', () => ({
   useVoiceSessionStore: vi.fn(),
 }));
 
+vi.mock('@/lib/urlContext', () => ({
+  getQueryContext: vi.fn(() => 'agentworks'),
+}));
+
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { getQueryContext } from '@/lib/urlContext';
 import { BeforeYouGoModal } from './BeforeYouGoModal';
 
 function setupStore(overrides: Record<string, any> = {}) {
-  const state = { isChatPanelOpen: false, activeContext: null, ...overrides };
+  const state = { isChatPanelOpen: false, ...overrides };
   vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) => selector(state));
+}
+
+function setupQueryContext(context: 'aiworks' | 'agentworks') {
+  vi.mocked(getQueryContext).mockReturnValue(context);
 }
 
 const noop = () => {};
@@ -41,8 +50,8 @@ describe('BeforeYouGoModal — grid constraint', () => {
 });
 
 describe('BeforeYouGoModal — "Back to..." button', () => {
-  it('reads "Back to AI/works™" and leaves to the AI/works site when activeContext is "aiworks"', () => {
-    setupStore({ activeContext: 'aiworks' });
+  it('reads "Back to AI/works™" and leaves to the AI/works site when the query context is "aiworks"', () => {
+    setupQueryContext('aiworks');
     const onLeave = vi.fn();
     render(<BeforeYouGoModal open onClose={noop} onLeave={onLeave} />);
 
@@ -52,8 +61,8 @@ describe('BeforeYouGoModal — "Back to..." button', () => {
     expect(onLeave).toHaveBeenCalledWith('https://www.thoughtworks.com/ai/works');
   });
 
-  it('reads "Back to Agent/works™" and leaves to the Agent/works site when activeContext is "agentworks"', () => {
-    setupStore({ activeContext: 'agentworks' });
+  it('reads "Back to Agent/works™" and leaves to the Agent/works site when the query context is "agentworks"', () => {
+    setupQueryContext('agentworks');
     const onLeave = vi.fn();
     render(<BeforeYouGoModal open onClose={noop} onLeave={onLeave} />);
 
@@ -63,8 +72,8 @@ describe('BeforeYouGoModal — "Back to..." button', () => {
     expect(onLeave).toHaveBeenCalledWith('https://www.thoughtworks.com/agent/works#about');
   });
 
-  it('defaults to Agent/works when no context has been established yet', () => {
-    setupStore({ activeContext: null });
+  it('defaults to Agent/works when no ?context= query param is present', () => {
+    setupQueryContext('agentworks');
     render(<BeforeYouGoModal open onClose={noop} onLeave={noop} />);
 
     expect(screen.getByText('Back to Agent/works™')).toBeInTheDocument();
@@ -73,15 +82,15 @@ describe('BeforeYouGoModal — "Back to..." button', () => {
 });
 
 describe('BeforeYouGoModal — body copy', () => {
-  it('names the AI/works team when activeContext is "aiworks"', () => {
-    setupStore({ activeContext: 'aiworks' });
+  it('names the AI/works team when the query context is "aiworks"', () => {
+    setupQueryContext('aiworks');
     render(<BeforeYouGoModal open onClose={noop} onLeave={noop} />);
 
     expect(screen.getByText(/with the\s*AI\/works™ team\./)).toBeInTheDocument();
   });
 
-  it('names the Agent/works team when activeContext is "agentworks"', () => {
-    setupStore({ activeContext: 'agentworks' });
+  it('names the Agent/works team when the query context is "agentworks"', () => {
+    setupQueryContext('agentworks');
     render(<BeforeYouGoModal open onClose={noop} onLeave={noop} />);
 
     expect(screen.getByText(/with the\s*Agent\/works™ team\./)).toBeInTheDocument();

@@ -5,9 +5,12 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { MarketoContactForm } from './MarketoContactForm';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { getQueryContext } from '@/lib/urlContext';
 
-// Which product's site the "Back to..." button sends the visitor to —
-// defaults to Agent/works when no context has been established yet, matching
+// Which product's site the "Back to..." button sends the visitor to — read
+// from the URL's ?context= param (not the store's sticky activeContext) so it
+// stays fixed to the visitor's entry point even after in-session scene
+// changes. Defaults to Agent/works when no context was requested, matching
 // the site-wide default (PlatformSidebar, WelcomeLanding, fallback scenes).
 const BACK_TO_WORKS = {
   aiworks: { label: 'Back to AI/works™', href: 'https://www.thoughtworks.com/ai/works', team: 'AI/works™' },
@@ -28,8 +31,7 @@ export function BeforeYouGoModal({ open, onClose, onLeave, onFormSuccess }: Befo
   const [mounted, setMounted] = useState(false);
   const [showContactForm, setShowContactForm] = useState(false);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
-  const activeContext = useVoiceSessionStore((s) => s.activeContext);
-  const { label: backToWorksLabel, href: backToWorksHref, team: worksTeamLabel } = BACK_TO_WORKS[activeContext === 'aiworks' ? 'aiworks' : 'agentworks'];
+  const { label: backToWorksLabel, href: backToWorksHref, team: worksTeamLabel } = BACK_TO_WORKS[getQueryContext()];
 
   useEffect(() => setMounted(true), []);
 
