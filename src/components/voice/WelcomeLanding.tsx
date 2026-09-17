@@ -299,7 +299,7 @@ export function WelcomeLanding() {
                       <div
                         className="absolute inset-0"
                       />
-                      <span className="relative text-left text-white text-[20px] font-bold font-['Inter'] leading-6">
+                      <span className="relative text-left text-white text-[18px] font-bold font-['Inter'] leading-6">
                         {card.question}
                       </span>
                     </button>
