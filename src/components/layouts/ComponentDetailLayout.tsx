@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { assetPath } from '@/lib/utils';
 import { resolveComponentImages } from '@/lib/componentImages';
+import { useScrollThumb } from '@/hooks/useScrollThumb';
 
 /**
  * ComponentDetailLayout — Figma node 1043-6570.
@@ -64,6 +65,9 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
   const scrollPrev = useCallback(() => setPage((p) => (p > 0 ? p - 1 : maxPage)), [maxPage]);
   const scrollNext = useCallback(() => setPage((p) => (p < maxPage ? p + 1 : 0)), [maxPage]);
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const thumb = useScrollThumb(scrollRef, [features.length]);
+
   return (
     <div className="flex flex-col pb-2">
 
@@ -111,39 +115,49 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
             </p>
           )}
           {features.length > 0 && (
-            <div
-              data-testid="feature-cards-container"
-              className={`flex flex-col w-full gap-[24px] mt-[24px] pr-[var(--grid-gutter)] lg:flex-1${features.length > 3 ? ' feature-cards-scrollable' : ' lg:justify-between'}`}
-            >
-              {features.map((f, i) => {
-                const message = f.query || f.text;
-                return (
-                  <button
-                    key={i}
-                    data-no-chat-close
-                    onClick={() => {
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                      (window as any).adobeDataLayer?.push({
-                        event: 'link click',
-                        content: {
-                          eventAction: title ?? 'Component Detail',
-                          eventCategory: 'Feature Cards',
-                          eventDestination: '',
-                          eventLabel: f.text,
-                        },
-                      });
-                      stopAvatarSpeech();
-                      sendTextMessage(message);
-                    }}
-                    className="w-full min-h-24 lg:h-24 bg-ocean text-left flex items-center px-[34.85px] py-3 hover-text-underline animate-fade-in overflow-hidden"
-                    style={{ animationDelay: `${i * 700}ms`, animationDuration: '600ms', opacity: 0 }}
-                  >
-                    <span className="w-full text-white text-lg font-medium leading-6">
-                      {f.text}
-                    </span>
-                  </button>
-                );
-              })}
+            <div className="relative group w-full mt-[24px] lg:flex-1 min-h-0">
+              <div
+                ref={scrollRef}
+                data-testid="feature-cards-container"
+                className={`flex flex-col w-full h-full gap-[24px] pr-[var(--grid-gutter)]${features.length > 3 ? ' overflow-y-auto scrollbar-hide' : ' lg:justify-between'}`}
+              >
+                {features.map((f, i) => {
+                  const message = f.query || f.text;
+                  return (
+                    <button
+                      key={i}
+                      data-no-chat-close
+                      onClick={() => {
+                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                        (window as any).adobeDataLayer?.push({
+                          event: 'link click',
+                          content: {
+                            eventAction: title ?? 'Component Detail',
+                            eventCategory: 'Feature Cards',
+                            eventDestination: '',
+                            eventLabel: f.text,
+                          },
+                        });
+                        stopAvatarSpeech();
+                        sendTextMessage(message);
+                      }}
+                      className="w-full min-h-24 lg:h-24 bg-ocean text-left flex items-center px-[34.85px] py-3 hover-text-underline animate-fade-in overflow-hidden"
+                      style={{ animationDelay: `${i * 700}ms`, animationDuration: '600ms', opacity: 0 }}
+                    >
+                      <span className="w-full text-white text-lg font-medium leading-6">
+                        {f.text}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {thumb.visible && (
+                <div
+                  aria-hidden
+                  className="absolute right-0.5 w-1.5 rounded-full bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+                  style={{ top: thumb.top, height: thumb.height }}
+                />
+              )}
             </div>
           )}
         </div>

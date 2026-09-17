@@ -4,7 +4,8 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { LAYOUT_MAP } from '@/components/layouts';
 import { BackNav } from '@/components/voice/BackNav';
 import { PageFooter } from '@/components/shared/PageFooter';
-import { Suspense, useCallback, useMemo } from 'react';
+import { Suspense, useCallback, useMemo, useRef } from 'react';
+import { useScrollThumb } from '@/hooks/useScrollThumb';
 
 /**
  * SceneManager — Renders the current scene as the main page content.
@@ -95,6 +96,8 @@ export function SceneManager() {
     return LAYOUT_MAP[coerced];
   }, [currentScene?.layout, currentScene?.cards, effectiveContext]);
 
+  const mainScrollRef = useRef<HTMLDivElement>(null);
+  const thumb = useScrollThumb(mainScrollRef, [currentScene, skeletonLayout]);
 
   // Nothing to show — let static page content through
   if (!sceneActive && !currentScene) return null;
@@ -144,36 +147,45 @@ export function SceneManager() {
           </button>
         )}
 
-        <main className="scene-scroll relative z-10 flex-1 pb-4 pt-4 lg:pt-0 overflow-auto min-h-0">
-          {skeletonLayout ? (
-            <SceneSkeleton layout={skeletonLayout} />
-          ) : currentScene ? (
-            <Suspense
-              fallback={
-                <div className="animate-pulse h-full bg-white/5 rounded-xl" />
-              }
-            >
-              {(() => {
-                const LayoutComponent = customLayout;
-                return (
-                  <LayoutComponent
-                    cards={currentScene.cards || []}
-                    badge={currentScene.badge}
-                    layout={currentScene.layout}
-                    maxRows={currentScene.maxRows}
-                    title={currentScene.title}
-                    subtitle={currentScene.subtitle}
-                    image={currentScene.image}
-                    followupQuestions={currentScene.followupQuestions}
-                    context={effectiveContext}
-                  />
-                );
-              })()}
-            </Suspense>
-          ) : (
-            <div className="flex items-center justify-center h-full text-white/40 font-data">
-              Awaiting data...
-            </div>
+        <main className="relative group z-10 flex-1 min-h-0">
+          <div ref={mainScrollRef} className="h-full overflow-y-auto scrollbar-hide pb-4 pt-4 lg:pt-0">
+            {skeletonLayout ? (
+              <SceneSkeleton layout={skeletonLayout} />
+            ) : currentScene ? (
+              <Suspense
+                fallback={
+                  <div className="animate-pulse h-full bg-white/5 rounded-xl" />
+                }
+              >
+                {(() => {
+                  const LayoutComponent = customLayout;
+                  return (
+                    <LayoutComponent
+                      cards={currentScene.cards || []}
+                      badge={currentScene.badge}
+                      layout={currentScene.layout}
+                      maxRows={currentScene.maxRows}
+                      title={currentScene.title}
+                      subtitle={currentScene.subtitle}
+                      image={currentScene.image}
+                      followupQuestions={currentScene.followupQuestions}
+                      context={effectiveContext}
+                    />
+                  );
+                })()}
+              </Suspense>
+            ) : (
+              <div className="flex items-center justify-center h-full text-white/40 font-data">
+                Awaiting data...
+              </div>
+            )}
+          </div>
+          {thumb.visible && (
+            <div
+              aria-hidden
+              className="absolute right-1 w-1.5 rounded-full bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+              style={{ top: thumb.top, height: thumb.height }}
+            />
           )}
         </main>
 

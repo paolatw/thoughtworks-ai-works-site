@@ -33,35 +33,35 @@ describe('ComponentDetailLayout', () => {
   });
 
   describe('feature-cards scrollbar visibility', () => {
-    it('does not apply feature-cards-scrollable when there are exactly 3 features', () => {
+    it('does not apply overflow-y-auto when there are exactly 3 features', () => {
       render(<ComponentDetailLayout cards={makeFeatures(3)} title="Test" />);
       const container = screen.getByTestId('feature-cards-container');
-      expect(container).not.toHaveClass('feature-cards-scrollable');
+      expect(container).not.toHaveClass('overflow-y-auto');
       expect(container.className).toContain('lg:justify-between');
     });
 
-    it('does not apply feature-cards-scrollable when there are fewer than 3 features', () => {
+    it('does not apply overflow-y-auto when there are fewer than 3 features', () => {
       render(<ComponentDetailLayout cards={makeFeatures(2)} title="Test" />);
       const container = screen.getByTestId('feature-cards-container');
-      expect(container).not.toHaveClass('feature-cards-scrollable');
+      expect(container).not.toHaveClass('overflow-y-auto');
     });
 
-    it('applies feature-cards-scrollable when there are more than 3 features', () => {
+    it('applies overflow-y-auto when there are more than 3 features', () => {
       render(<ComponentDetailLayout cards={makeFeatures(4)} title="Test" />);
       const container = screen.getByTestId('feature-cards-container');
-      expect(container).toHaveClass('feature-cards-scrollable');
+      expect(container).toHaveClass('overflow-y-auto');
     });
 
-    it('does not use lg:justify-between when feature-cards-scrollable is active', () => {
+    it('does not use lg:justify-between when overflow-y-auto is active', () => {
       render(<ComponentDetailLayout cards={makeFeatures(4)} title="Test" />);
       const container = screen.getByTestId('feature-cards-container');
       expect(container.className).not.toContain('lg:justify-between');
     });
 
-    it('applies feature-cards-scrollable for a large number of features', () => {
+    it('applies overflow-y-auto for a large number of features', () => {
       render(<ComponentDetailLayout cards={makeFeatures(9)} title="Test" />);
       const container = screen.getByTestId('feature-cards-container');
-      expect(container).toHaveClass('feature-cards-scrollable');
+      expect(container).toHaveClass('overflow-y-auto');
     });
   });
 });

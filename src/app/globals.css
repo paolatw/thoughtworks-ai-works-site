@@ -639,56 +639,6 @@ body.tele-nav-pending .nav-skeleton-overlay {
 .scrollbar-hide { scrollbar-width: none; }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 
-/* ── Feature-cards scrollable (>3 cards) ──
-   Scoped ::-webkit-scrollbar switches this element from overlay (auto-hide)
-   to classic mode without affecting the rest of the page; the thumb itself
-   stays transparent until hovered, same reveal pattern as .scene-scroll. */
-.feature-cards-scrollable {
-  overflow-y: scroll;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-.feature-cards-scrollable::-webkit-scrollbar { width: 6px; }
-.feature-cards-scrollable::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 3px;
-  transition: background 0.2s ease;
-}
-.feature-cards-scrollable::-webkit-scrollbar-track { background: transparent; }
-.feature-cards-scrollable:hover {
-  scrollbar-color: rgba(255,255,255,0.2) transparent;
-}
-.feature-cards-scrollable:hover::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.2);
-}
-
-/* ── Scene content scroll ──
-   Same classic-mode opt-in as .feature-cards-scrollable, except the thumb
-   stays transparent until hovered — not just while a scroll gesture is in
-   progress. Keyed off :hover on this element itself (not an ancestor):
-   browsers don't reliably repaint a scrollbar thumb off an unrelated
-   ancestor's hover state, only off hover/interaction with the scrollable
-   element itself. */
-.scene-scroll {
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-.scene-scroll::-webkit-scrollbar { width: 6px; }
-.scene-scroll::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 3px;
-  transition: background 0.2s ease;
-}
-.scene-scroll::-webkit-scrollbar-track { background: transparent; }
-.scene-scroll:hover {
-  scrollbar-color: rgba(255,255,255,0.2) transparent;
-}
-.scene-scroll:hover::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,0.2);
-}
-
 /* ── Scene overlay gradient (avatar shows on right) ── */
 .scene-gradient-overlay {
   background: linear-gradient(
