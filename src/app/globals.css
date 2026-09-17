@@ -221,6 +221,15 @@ html:has(.scene-content), body:has(.scene-content) { height: 100dvh; overflow: h
   @apply hover:underline active:underline;
 }
 
+/* ── detail-no-image scenes: narrow the whole scene-content column to 5 grid
+     columns, so the single page-level scroll thumb (SceneManager.tsx) sits
+     right next to the (now narrower) cards instead of far to the right.
+     Two classes for higher specificity than the plain .scene-content rules
+     below, so this wins at every breakpoint regardless of source order. ── */
+.scene-content.detail-no-image-content {
+  max-width: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin) + var(--grid-gutter)) / var(--grid-columns) * 5);
+}
+
 /* ── WelcomeLanding cards: 4 col tracks at 768–1023px ── */
 /* At 780px: card≈346px + 24px gap = 370px in a 414px row → ~44px peek */
 @media (min-width: 768px) and (max-width: 1023px) {

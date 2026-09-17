@@ -115,7 +115,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
             </p>
           )}
           {features.length > 0 && (
-            <div className="relative group w-full mt-[24px] lg:flex-1 min-h-0">
+            <div className="relative w-full mt-[24px] lg:flex-1 min-h-0">
               <div
                 ref={scrollRef}
                 data-testid="feature-cards-container"
@@ -154,7 +154,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
               {thumb.visible && (
                 <div
                   aria-hidden
-                  className="absolute right-1 w-1.5 rounded-full bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+                  className="absolute right-1 w-2 rounded-[12px] bg-[#002c38] border-[0.5px] border-solid border-white pointer-events-none"
                   style={{ top: thumb.top, height: thumb.height }}
                 />
               )}

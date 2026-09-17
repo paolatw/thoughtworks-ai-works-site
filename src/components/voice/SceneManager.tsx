@@ -99,6 +99,11 @@ export function SceneManager() {
   const mainScrollRef = useRef<HTMLDivElement>(null);
   const thumb = useScrollThumb(mainScrollRef, [currentScene, skeletonLayout]);
 
+  // Text-only scenes get a narrower content column (5 grid columns) so the
+  // page-level scroll thumb above sits right next to the cards instead of
+  // far to the right of a full-width column — see .detail-no-image-content.
+  const isNoImageLayout = customLayout === LAYOUT_MAP['detail-no-image'];
+
   // Nothing to show — let static page content through
   if (!sceneActive && !currentScene) return null;
   if (!currentScene && !skeletonLayout) return null;
@@ -115,7 +120,7 @@ export function SceneManager() {
       <div
         className={`scene-content flex flex-col flex-1 min-h-0 pl-[var(--grid-margin)] transition-all duration-300 ease-in-out ${
           isPlatformSidebarOpen ? 'lg:pl-[calc(317px+var(--grid-gutter))]' : ''
-        }`}
+        }${isNoImageLayout ? ' detail-no-image-content' : ''}`}
       >
 
         {/* Mobile "Explore the platform" tab — inline in flow, not fixed */}
@@ -147,7 +152,7 @@ export function SceneManager() {
           </button>
         )}
 
-        <main className="relative group z-10 flex-1 min-h-0">
+        <main className="relative z-10 flex-1 min-h-0">
           <div ref={mainScrollRef} className="h-full overflow-y-auto scrollbar-hide pb-4 pt-4 lg:pt-0 pr-[22px]">
             {skeletonLayout ? (
               <SceneSkeleton layout={skeletonLayout} />
@@ -183,7 +188,7 @@ export function SceneManager() {
           {thumb.visible && (
             <div
               aria-hidden
-              className="absolute right-1 w-1.5 rounded-full bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+              className="absolute right-1 w-2 rounded-[12px] bg-[#002c38] border-[0.5px] border-solid border-white pointer-events-none"
               style={{ top: thumb.top, height: thumb.height }}
             />
           )}
