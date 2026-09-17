@@ -14,9 +14,13 @@ import { PageFooter } from './PageFooter';
 
 const DELAY_MS = 2 * 60 * 1000; // 120 000 ms
 
-function mockStore(sessionStartTime: number | null, isChatPanelOpen = false) {
+function mockStore(
+  sessionStartTime: number | null,
+  isChatPanelOpen = false,
+  activeContext: 'aiworks' | 'agentworks' | null = 'agentworks',
+) {
   vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
-    selector({ sessionStartTime, isChatPanelOpen }),
+    selector({ sessionStartTime, isChatPanelOpen, activeContext }),
   );
 }
 
@@ -46,14 +50,42 @@ describe('PageFooter CTA visibility', () => {
     mockStore(Date.now());
     render(<PageFooter />);
     act(() => { vi.advanceTimersByTime(DELAY_MS); });
-    expect(screen.getByText(/Take this further with the AI\/works/i)).toBeInTheDocument();
+    expect(screen.getByText(/Take this further with the Agent\/works/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Contact/i })).toBeInTheDocument();
   });
 
   it('shows the CTA immediately when sessionStartTime is already past the delay', () => {
     mockStore(Date.now() - DELAY_MS - 1000);
     render(<PageFooter />);
-    expect(screen.getByText(/Take this further with the AI\/works/i)).toBeInTheDocument();
+    expect(screen.getByText(/Take this further with the Agent\/works/i)).toBeInTheDocument();
+  });
+});
+
+describe('PageFooter CTA team label', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('reads "Take this further with the Agent/works™ team" when context is agentworks', () => {
+    mockStore(Date.now() - DELAY_MS - 1000, false, 'agentworks');
+    render(<PageFooter />);
+    expect(screen.getByText(/Take this further with the Agent\/works™ team\./)).toBeInTheDocument();
+  });
+
+  it('reads "Take this further with the Agent/works™ team" when no context is set', () => {
+    mockStore(Date.now() - DELAY_MS - 1000, false, null);
+    render(<PageFooter />);
+    expect(screen.getByText(/Take this further with the Agent\/works™ team\./)).toBeInTheDocument();
+  });
+
+  it('reads "Take this further with the AI/works™ team" when context is aiworks', () => {
+    mockStore(Date.now() - DELAY_MS - 1000, false, 'aiworks');
+    render(<PageFooter />);
+    expect(screen.getByText(/Take this further with the AI\/works™ team\./)).toBeInTheDocument();
   });
 });
 

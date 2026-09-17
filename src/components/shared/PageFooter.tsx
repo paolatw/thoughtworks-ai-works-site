@@ -56,6 +56,8 @@ interface PageFooterProps {
 export function PageFooter({ variant = 'full' }: PageFooterProps) {
   const sessionStartTime = useVoiceSessionStore((s) => s.sessionStartTime);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
+  const activeContext = useVoiceSessionStore((s) => s.activeContext);
+  const worksTeamLabel = activeContext === 'aiworks' ? 'AI/works' : 'Agent/works';
   const [ctaVisible, setCtaVisible] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [thankYouOpen, setThankYouOpen] = useState(false);
@@ -86,23 +88,13 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
         <AIWorksLogo />
         <AgentWorksLogo />
       </div>
-      <p
-        className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50"
-        style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
-      >
-        You&rsquo;re chatting with an AI-powered avatar from Thoughtworks.
-        It&rsquo;s an evolving beta, built on the current version of our
-        AI/works&#8482; knowledge base. AI can get things wrong, so please
-        check anything important before acting on it. Give it a try and tell
-        us when we miss it.
-      </p>
       {ctaVisible && (
         <div
           className="flex flex-col gap-6 items-start md:flex-row md:items-center md:justify-between w-full"
           style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
         >
           <p className="font-body text-base font-normal leading-6 text-white">
-            Take this further with the AI/works&#8482; team.
+            Take this further with the {worksTeamLabel}&#8482; team.
           </p>
           <button
             onClick={() => {
@@ -125,6 +117,16 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
           </button>
         </div>
       )}
+      <p
+        className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50"
+        style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
+      >
+        You&rsquo;re chatting with an AI-powered avatar from Thoughtworks.
+        It&rsquo;s an evolving beta, built on the current version of our
+        AI/works&#8482; knowledge base. AI can get things wrong, so please
+        check anything important before acting on it. Give it a try and tell
+        us when we miss it.
+      </p>
       <p
         className="font-body text-[10px] sm:text-xs font-normal leading-4 text-slate-50"
         style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
