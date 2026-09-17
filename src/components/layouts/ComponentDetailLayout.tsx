@@ -119,7 +119,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
               <div
                 ref={scrollRef}
                 data-testid="feature-cards-container"
-                className={`flex flex-col w-full h-full gap-[24px] pr-[var(--grid-gutter)]${features.length > 3 ? ' overflow-y-auto scrollbar-hide' : ' lg:justify-between'}`}
+                className={`flex flex-col w-full h-full gap-[24px] pr-[calc(var(--grid-gutter)+10px)]${features.length > 3 ? ' overflow-y-auto scrollbar-hide' : ' lg:justify-between'}`}
               >
                 {features.map((f, i) => {
                   const message = f.query || f.text;
@@ -154,7 +154,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
               {thumb.visible && (
                 <div
                   aria-hidden
-                  className="absolute right-0.5 w-1.5 rounded-full bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+                  className="absolute right-1 w-1.5 rounded-full bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
                   style={{ top: thumb.top, height: thumb.height }}
                 />
               )}
