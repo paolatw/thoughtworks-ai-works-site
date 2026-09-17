@@ -142,7 +142,7 @@ export function PlatformSidebar() {
               });
               setOpen(false);
             }}
-            className="flex items-center justify-between shrink-0 text-white hover:text-white/70 transition-colors"
+            className="flex items-center justify-between shrink-0 text-white hover-text-underline"
           >
             <span className="font-body text-[20px] font-bold leading-none tracking-[0.22px] whitespace-nowrap">
               Explore the platform
@@ -173,7 +173,7 @@ export function PlatformSidebar() {
                 });
                 setOpen(false);
               }}
-              className="flex items-center justify-between shrink-0 text-white hover:text-white/70 transition-colors"
+              className="flex items-center justify-between shrink-0 text-white hover-text-underline"
             >
               <span className="font-body text-[20px] font-bold leading-none tracking-[0.22px] whitespace-nowrap">
                 Explore the platform

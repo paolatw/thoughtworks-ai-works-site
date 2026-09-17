@@ -135,7 +135,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
                       stopAvatarSpeech();
                       sendTextMessage(message);
                     }}
-                    className="w-full min-h-24 lg:h-24 bg-ocean text-left flex items-center px-[34.85px] py-3 transition-opacity hover:opacity-90 hover:underline animate-fade-in overflow-hidden"
+                    className="w-full min-h-24 lg:h-24 bg-ocean text-left flex items-center px-[34.85px] py-3 hover-text-underline animate-fade-in overflow-hidden"
                     style={{ animationDelay: `${i * 700}ms`, animationDuration: '600ms', opacity: 0 }}
                   >
                     <span className="w-full text-white text-lg font-medium leading-6">
@@ -182,7 +182,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
                     stopAvatarSpeech();
                     sendTextMessage(q);
                   }}
-                  className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in transition-opacity hover:opacity-90 hover:underline"
+                  className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in hover-text-underline"
                 >
                   <div
                     className="absolute inset-0"
