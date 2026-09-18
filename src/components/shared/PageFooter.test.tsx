@@ -17,7 +17,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { getQueryContext } from '@/lib/urlContext';
 import { PageFooter } from './PageFooter';
 
-const DELAY_MS = 30 * 1000; // 30 000 ms
+const DELAY_MS = 2 * 60 * 1000; // 120 000 ms
 
 function mockStore(
   sessionStartTime: number | null,
