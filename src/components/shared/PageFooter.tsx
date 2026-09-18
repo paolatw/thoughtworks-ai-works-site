@@ -46,6 +46,13 @@ interface PageFooterProps {
    *   where the full legal strip would crowd the layout).
    */
   variant?: 'full' | 'minimal';
+  /**
+   * - "default" (default): pt-4, used on WelcomeLanding's own page footer.
+   * - "large": pt-[120px] — the fixed gap design specified between a scene
+   *   layout's content (SceneManager) and the footer. Deliberately a prop
+   *   rather than the default so WelcomeLanding's spacing is untouched.
+   */
+  topGap?: 'default' | 'large';
 }
 
 /**
@@ -54,7 +61,7 @@ interface PageFooterProps {
  * Left padding is aligned to `lg:pl-[50px]` so the logo/disclaimer line up with
  * the rest of the page content (SceneManager's main + WelcomeLanding's content).
  */
-export function PageFooter({ variant = 'full' }: PageFooterProps) {
+export function PageFooter({ variant = 'full', topGap = 'default' }: PageFooterProps) {
   const sessionStartTime = useVoiceSessionStore((s) => s.sessionStartTime);
   const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
   const worksTeamLabel = getQueryContext() === 'aiworks' ? 'AI/works' : 'Agent/works';
@@ -83,7 +90,7 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
   }, [contactOpen]);
 
   return (
-    <footer className="relative z-10 px-[var(--grid-margin)] pb-4 md:pb-6 pt-4 flex flex-col gap-4 md:gap-5 shrink-0">
+    <footer className={`relative z-10 px-[var(--grid-margin)] pb-4 md:pb-6 ${topGap === 'large' ? 'pt-[120px]' : 'pt-4'} flex flex-col gap-4 md:gap-5 shrink-0`}>
       <div className="flex items-center gap-8">
         <AIWorksLogo />
         <AgentWorksLogo />

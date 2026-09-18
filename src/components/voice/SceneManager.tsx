@@ -175,7 +175,7 @@ export function SceneManager() {
         )}
 
         <main className="relative z-10 flex-1 min-h-0">
-          <div ref={mainScrollRef} className="h-full overflow-y-auto scrollbar-hide pb-4 pt-4 lg:pt-0 pr-[22px]">
+          <div ref={mainScrollRef} className="h-full overflow-y-auto scrollbar-hide pt-4 lg:pt-0 pr-[22px]">
             {skeletonLayout ? (
               <SceneSkeleton layout={skeletonLayout} />
             ) : currentScene ? (
@@ -227,7 +227,7 @@ export function SceneManager() {
 
         {/* PageFooter — inside the same scroll region as .scene-content, so its
             delayed CTA row growing never shrinks the scene content above it */}
-        <PageFooter variant="minimal" />
+        <PageFooter variant="minimal" topGap="large" />
 
         {scrollWrapperThumb.visible && (
           <div

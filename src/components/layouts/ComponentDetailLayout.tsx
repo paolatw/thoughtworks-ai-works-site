@@ -69,7 +69,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
   const thumb = useScrollThumb(scrollRef, [features.length]);
 
   return (
-    <div className="flex flex-col pb-2">
+    <div className="flex flex-col">
 
       {/* ── Full-width title ── */}
       {title && (
@@ -86,7 +86,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-[var(--grid-gutter)]">
 
         {/* Hero image — natural ratio on mobile, square on desktop */}
-        <div className="overflow-hidden border border-cyan-800/40 bg-cyan-950/50 w-full lg:relative lg:aspect-square lg:max-h-[calc(100dvh-430px)]">
+        <div className="overflow-hidden border border-cyan-800/40 bg-cyan-950/50 w-full lg:relative lg:aspect-square">
           {heroImage ? (
             <img
               data-testid="hero-image"
