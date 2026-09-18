@@ -4,7 +4,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { LAYOUT_MAP } from '@/components/layouts';
 import { BackNav } from '@/components/voice/BackNav';
 import { PageFooter } from '@/components/shared/PageFooter';
-import { Suspense, useCallback, useMemo, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useScrollThumb } from '@/hooks/useScrollThumb';
 import { useMinHeightFloor } from '@/hooks/useMinHeightFloor';
 
@@ -119,6 +119,27 @@ export function SceneManager() {
   const scrollWrapperRef = useRef<HTMLDivElement>(null);
   const scrollWrapperThumb = useScrollThumb(scrollWrapperRef, [currentScene, skeletonLayout]);
 
+  // The general scroll thumb only shows while the user is actively scrolling
+  // this region (e.g. once the CTA row growth makes it scrollable) — it
+  // hides again shortly after they stop, rather than sitting on screen the
+  // whole time content happens to overflow.
+  const [isScrollWrapperActive, setIsScrollWrapperActive] = useState(false);
+  useEffect(() => {
+    const el = scrollWrapperRef.current;
+    if (!el) return;
+    let hideTimer: ReturnType<typeof setTimeout>;
+    const handleScroll = () => {
+      setIsScrollWrapperActive(true);
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => setIsScrollWrapperActive(false), 1000);
+    };
+    el.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', handleScroll);
+      clearTimeout(hideTimer);
+    };
+  }, []);
+
   // Nothing to show — let static page content through
   if (!sceneActive && !currentScene) return null;
   if (!currentScene && !skeletonLayout) return null;
@@ -229,7 +250,7 @@ export function SceneManager() {
             delayed CTA row growing never shrinks the scene content above it */}
         <PageFooter variant="minimal" topGap="large" />
 
-        {scrollWrapperThumb.visible && (
+        {scrollWrapperThumb.visible && isScrollWrapperActive && (
           <div
             aria-hidden
             className="absolute right-1 w-2 rounded-[12px] bg-[#002c38] border-[0.5px] border-solid border-white pointer-events-none"
