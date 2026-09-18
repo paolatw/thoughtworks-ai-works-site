@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { useScrollThumb } from '@/hooks/useScrollThumb';
 
 /**
  * DetailNoImageLayout — Figma node 6498-1645 ("Developer experience in AI/works™").
@@ -46,6 +47,9 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions 
   const scrollPrev = useCallback(() => setPage((p) => (p > 0 ? p - 1 : maxPage)), [maxPage]);
   const scrollNext = useCallback(() => setPage((p) => (p < maxPage ? p + 1 : 0)), [maxPage]);
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const thumb = useScrollThumb(scrollRef, [features.length]);
+
   return (
     <div className="flex flex-col pb-2">
 
@@ -57,47 +61,60 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions 
       )}
 
       {/* ── Full-width column — no hero image, so the feature list uses the
-            whole content width instead of sharing a two-column grid. ── */}
-      <div className="flex flex-col items-start w-full">
+            whole content width instead of sharing a two-column grid. Desktop
+            height is pinned to the same calc(100dvh-430px) budget the hero
+            image column reserves in ComponentDetailLayout, so both layouts
+            claim the same amount of viewport before the footer. ── */}
+      <div className="flex flex-col items-start w-full lg:h-[calc(100dvh-430px)]">
         {subtitle && (
           <p className="font-body text-[18px] lg:text-[20px] font-normal leading-[24px] text-white w-full">
             Ask me more about {subtitle.charAt(0).toLowerCase() + subtitle.slice(1)}
           </p>
         )}
         {features.length > 0 && (
-          <div
-            data-testid="feature-cards-container"
-            className="flex flex-col w-full gap-[var(--grid-gutter)] mt-[24px]"
-          >
-            {features.map((f, i) => {
-              const message = f.query || f.text;
-              return (
-                <button
-                  key={i}
-                  data-no-chat-close
-                  onClick={() => {
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    (window as any).adobeDataLayer?.push({
-                      event: 'link click',
-                      content: {
-                        eventAction: title ?? 'Component Detail',
-                        eventCategory: 'Feature Cards',
-                        eventDestination: '',
-                        eventLabel: f.text,
-                      },
-                    });
-                    stopAvatarSpeech();
-                    sendTextMessage(message);
-                  }}
-                  className="w-full min-h-24 lg:h-24 bg-ocean text-left flex items-center px-[34.85px] py-3 hover-text-underline animate-fade-in overflow-hidden"
-                  style={{ animationDelay: `${i * 700}ms`, animationDuration: '600ms', opacity: 0 }}
-                >
-                  <span className="w-full text-white text-lg font-medium leading-6">
-                    {f.text}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="relative w-full mt-[24px] lg:flex-1 min-h-0">
+            <div
+              ref={scrollRef}
+              data-testid="feature-cards-container"
+              className={`flex flex-col w-full h-full gap-[var(--grid-gutter)]${features.length > 3 ? ' overflow-y-auto scrollbar-hide' : ' lg:justify-between'}`}
+            >
+              {features.map((f, i) => {
+                const message = f.query || f.text;
+                return (
+                  <button
+                    key={i}
+                    data-no-chat-close
+                    onClick={() => {
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      (window as any).adobeDataLayer?.push({
+                        event: 'link click',
+                        content: {
+                          eventAction: title ?? 'Component Detail',
+                          eventCategory: 'Feature Cards',
+                          eventDestination: '',
+                          eventLabel: f.text,
+                        },
+                      });
+                      stopAvatarSpeech();
+                      sendTextMessage(message);
+                    }}
+                    className="w-full min-h-24 lg:h-24 bg-ocean text-left flex items-center px-[34.85px] py-3 hover-text-underline animate-fade-in overflow-hidden"
+                    style={{ animationDelay: `${i * 700}ms`, animationDuration: '600ms', opacity: 0 }}
+                  >
+                    <span className="w-full text-white text-lg font-medium leading-6">
+                      {f.text}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {thumb.visible && (
+              <div
+                aria-hidden
+                className="absolute right-1 w-2 rounded-[12px] bg-[#002c38] border-[0.5px] border-solid border-white pointer-events-none"
+                style={{ top: thumb.top, height: thumb.height }}
+              />
+            )}
           </div>
         )}
       </div>

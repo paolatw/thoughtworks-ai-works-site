@@ -202,7 +202,9 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
 /* Applies at every breakpoint so content can never scroll behind the fixed   */
 /* header on mobile the way it could when this was desktop-only (>=1024px);   */
 /* <main class="overflow-auto"> (SceneManager.tsx) is the internal scroll     */
-/* region at every size, same as it already was on desktop.                   */
+/* region at every size, same as it already was on desktop. PageFooter's      */
+/* delayed CTA row growing is handled by its OWN bounded scroll region below  */
+/* BackNav (SceneManager.tsx), not by relaxing this page-level lock.          */
 html:has(.scene-content), body:has(.scene-content) { height: 100dvh; overflow: hidden; }
 
 /* ── Scene content area column constraint ── */

@@ -67,7 +67,7 @@ export function PageFooter({ variant = 'full' }: PageFooterProps) {
       setCtaVisible(false);
       return;
     }
-    const delay = sessionStartTime + 2 * 60 * 1000 - Date.now();
+    const delay = sessionStartTime + 30 * 1000 - Date.now();
     if (delay <= 0) {
       setCtaVisible(true);
       return;

@@ -6,6 +6,7 @@ import { BackNav } from '@/components/voice/BackNav';
 import { PageFooter } from '@/components/shared/PageFooter';
 import { Suspense, useCallback, useMemo, useRef } from 'react';
 import { useScrollThumb } from '@/hooks/useScrollThumb';
+import { useMinHeightFloor } from '@/hooks/useMinHeightFloor';
 
 /**
  * SceneManager — Renders the current scene as the main page content.
@@ -104,6 +105,20 @@ export function SceneManager() {
   // far to the right of a full-width column — see .detail-no-image-content.
   const isNoImageLayout = customLayout === LAYOUT_MAP['detail-no-image'];
 
+  // Keeps .scene-content from shrinking when PageFooter's delayed CTA row
+  // grows — without this, flex-1 would let that sibling's growth steal space
+  // from the scene content above it. See useMinHeightFloor.
+  const sceneContentRef = useRef<HTMLDivElement>(null);
+  const sceneContentMinHeight = useMinHeightFloor(sceneContentRef);
+
+  // .scene-content + PageFooter share this scroll region, bounded below
+  // BackNav — so when the frozen .scene-content height above plus a grown
+  // PageFooter exceed the space available, THIS box scrolls (clipped at its
+  // own edge), never the page. BackNav sits outside/above it entirely, so
+  // scrolled content can never visually pass behind it.
+  const scrollWrapperRef = useRef<HTMLDivElement>(null);
+  const scrollWrapperThumb = useScrollThumb(scrollWrapperRef, [currentScene, skeletonLayout]);
+
   // Nothing to show — let static page content through
   if (!sceneActive && !currentScene) return null;
   if (!currentScene && !skeletonLayout) return null;
@@ -116,12 +131,19 @@ export function SceneManager() {
       {/* BackNav sits outside scene-content so it never shifts when the sidebar opens */}
       <BackNav className="relative z-[80] px-[var(--grid-margin)] pt-3 pb-4 shrink-0" />
 
-      {/* Content area — column width controlled by .scene-content in globals.css */}
+      {/* Scrollable region below BackNav — see scrollWrapperRef comment above */}
       <div
-        className={`scene-content flex flex-col flex-1 min-h-0 pl-[var(--grid-margin)] transition-all duration-300 ease-in-out ${
-          isPlatformSidebarOpen ? 'lg:pl-[calc(317px+var(--grid-gutter))]' : ''
-        }${isNoImageLayout ? ' detail-no-image-content' : ''}`}
+        ref={scrollWrapperRef}
+        className="relative flex flex-col flex-1 min-h-0 overflow-y-auto scrollbar-hide"
       >
+        {/* Content area — column width controlled by .scene-content in globals.css */}
+        <div
+          ref={sceneContentRef}
+          className={`scene-content flex flex-col flex-1 min-h-0 pl-[var(--grid-margin)] transition-all duration-300 ease-in-out ${
+            isPlatformSidebarOpen ? 'lg:pl-[calc(317px+var(--grid-gutter))]' : ''
+          }${isNoImageLayout ? ' detail-no-image-content' : ''}`}
+          style={sceneContentMinHeight ? { minHeight: sceneContentMinHeight } : undefined}
+        >
 
         {/* Mobile "Explore the platform" tab — inline in flow, not fixed */}
         {sessionState === 'connected' && !isPlatformSidebarOpen && (
@@ -201,10 +223,20 @@ export function SceneManager() {
             <span>{currentScene.footerRight || ''}</span>
           </footer>
         )}
-      </div>
+        </div>
 
-      {/* PageFooter — full-width, outside the column constraint */}
-      <PageFooter variant="minimal" />
+        {/* PageFooter — inside the same scroll region as .scene-content, so its
+            delayed CTA row growing never shrinks the scene content above it */}
+        <PageFooter variant="minimal" />
+
+        {scrollWrapperThumb.visible && (
+          <div
+            aria-hidden
+            className="absolute right-1 w-2 rounded-[12px] bg-[#002c38] border-[0.5px] border-solid border-white pointer-events-none"
+            style={{ top: scrollWrapperThumb.top, height: scrollWrapperThumb.height }}
+          />
+        )}
+      </div>
     </div>
   );
 }
