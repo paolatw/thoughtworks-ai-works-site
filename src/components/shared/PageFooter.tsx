@@ -130,7 +130,7 @@ export function PageFooter({ variant = 'full', topGap = 'default' }: PageFooterP
       >
         You&rsquo;re chatting with an AI-powered avatar from Thoughtworks.
         It&rsquo;s an evolving beta, built on the current version of our
-        AI/works&#8482; knowledge base. AI can get things wrong, so please
+        AI/works&#8482; and Agent/works&#8482; knowledge base. AI can get things wrong, so please
         check anything important before acting on it. Give it a try and tell
         us when we miss it.
       </p>

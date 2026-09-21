@@ -12,20 +12,21 @@ import { InactivityBanner } from '@/components/voice/InactivityBanner';
 import { ServiceUnavailableModal } from '@/components/voice/ServiceUnavailableModal';
 import { PlatformSidebar } from '@/components/voice/PlatformSidebar';
 import { GridOverlay } from '@/components/dev/GridOverlay';
+import { MetadataSync } from '@/components/shared/MetadataSync';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Welcome to AI/works',
-    template: '%s | AI/works',
+    default: 'Welcome to Agent/works',
+    template: '%s | Agent/works',
   },
   description:
-    "Meet Catherine, your AI guide to ThoughtWorks AI/works — explore capabilities, ask questions, and see what's possible.",
-  keywords: ['AI', 'ThoughtWorks', 'AI/works', 'Catherine', 'conversational AI'],
+    "Meet Catherine, your AI guide to Thoughtworks Agent/works — explore capabilities, ask questions, and see what's possible.",
+  keywords: ['AI', 'ThoughtWorks', 'Agent/works', 'AI/works', 'Catherine', 'conversational AI'],
   authors: [{ name: 'ThoughtWorks' }],
   openGraph: {
-    title: 'Welcome to AI/works',
-    description: 'Meet Catherine, your AI guide to ThoughtWorks AI/works.',
-    siteName: 'AI/works',
+    title: 'Welcome to Agent/works',
+    description: 'Meet Catherine, your AI guide to Thoughtworks Agent/works.',
+    siteName: 'Agent/works',
     locale: 'en_US',
     type: 'website',
   },
@@ -65,6 +66,7 @@ export default function RootLayout({
       </head>
 
       <body className="antialiased">
+        <MetadataSync />
         <VoiceSessionProvider>
           <BackgroundLayer />
           <div id="scene-root" className="relative z-[2] h-dvh min-h-[600px]">
