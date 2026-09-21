@@ -75,24 +75,20 @@ const CONTENT_BY_CONTEXT: Record<AvatarContext, LandingContent> = {
         actionPhrase: 'Show me what Agent/works is',
       },
       {
-        question: 'How does policy enforcement work?',
-        actionPhrase: 'Show me how policy enforcement works',
+        question: 'Is this a model, or an agent framework?',
+        actionPhrase: 'Show me whether Agent/works is a model or an agent framework',
       },
       {
-        question: 'How is agent authority kept in check?',
-        actionPhrase: 'Show me how agent authority is governed',
+        question: 'How is Agent/works different from other agent governance platforms?',
+        actionPhrase: 'Show me how Agent/works is different from other agent governance platforms',
       },
       {
-        question: 'How does it make agent activity auditable?',
-        actionPhrase: 'Show me the observability and audit capabilities',
+        question: 'Can Agent/works reduce our token costs?',
+        actionPhrase: 'Show me how Agent/works can reduce token costs',
       },
       {
-        question: 'How does it compare to cloud-provider agent platforms?',
-        actionPhrase: 'Show me how Agent/works compares to cloud-provider agent platforms',
-      },
-      {
-        question: 'How does Agent/works work with AI/works?',
-        actionPhrase: 'Show me how Agent/works works with AI/works',
+        question: 'Does Agent/works build AI agents?',
+        actionPhrase: 'Show me whether Agent/works builds AI agents',
       },
     ],
   },
