@@ -138,7 +138,7 @@ export function PageFooter({ variant = 'full', topGap = 'default' }: PageFooterP
         className="font-body text-[10px] sm:text-sm font-normal leading-4 text-slate-50"
         style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
       >
-        Our assistant helps you find content about AI/works. By asking a
+        Our assistant helps you find content about AI/works and Agent/works&#8482;. By asking a
         question, you acknowledge that we will process your data in accordance
         with our{' '}
         <a
