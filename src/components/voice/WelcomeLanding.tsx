@@ -79,7 +79,7 @@ const CONTENT_BY_CONTEXT: Record<AvatarContext, LandingContent> = {
         actionPhrase: 'Show me whether Agent/works is a model or an agent framework',
       },
       {
-        question: 'How is Agent/works different from other agent governance platforms?',
+        question: 'How is Agent/works different from other similar platforms?',
         actionPhrase: 'Show me how Agent/works is different from other agent governance platforms',
       },
       {
