@@ -71,7 +71,7 @@ const CONTENT_BY_CONTEXT: Record<AvatarContext, LandingContent> = {
     connectedHeading: 'Ask me anything about Agent/works',
     cards: [
       {
-        question: 'What is Agent/works?',
+        question: 'What is Agent/works™?',
         actionPhrase: 'Show me what Agent/works is',
       },
       {
@@ -79,15 +79,15 @@ const CONTENT_BY_CONTEXT: Record<AvatarContext, LandingContent> = {
         actionPhrase: 'Show me whether Agent/works is a model or an agent framework',
       },
       {
-        question: 'How is Agent/works different from other similar platforms?',
+        question: 'How is Agent/works™ different from other similar platforms?',
         actionPhrase: 'Show me how Agent/works is different from other agent governance platforms',
       },
       {
-        question: 'Can Agent/works reduce our token costs?',
+        question: 'Can Agent/works™ reduce our token costs?',
         actionPhrase: 'Show me how Agent/works can reduce token costs',
       },
       {
-        question: 'Does Agent/works build AI agents?',
+        question: 'Does Agent/works™ build AI agents?',
         actionPhrase: 'Show me whether Agent/works builds AI agents',
       },
     ],
