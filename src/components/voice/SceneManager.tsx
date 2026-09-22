@@ -19,12 +19,17 @@ import { useMinHeightFloor } from '@/hooks/useMinHeightFloor';
  *
  * Layout resolution — ONLY THESE LAYOUTS ARE ALLOWED:
  *   - layout:components-overview → tappable component grid (Layout A)
- *   - layout:component-detail    → big image + feature pills (Layout B)
+ *   - layout:component-detail    → big image + feature pills (Layout B,
+ *     AI/works only — see SUBSTITUTE_LAYOUT_FOR_CONTEXT below)
  *   - layout:detail-no-image     → feature pills, no image (Agent/works only —
  *     see CONTEXT_ONLY_LAYOUTS below)
  * The legacy glass-card GridView ("Layout C") is intentionally NOT rendered.
- * If the model emits any other layout (or glass cards), we coerce the scene to
- * one of the two default layouts based on the card types present (see below).
+ * If the model emits `component-detail` for an Agent/works scene, it is
+ * substituted with `detail-no-image` — Agent/works never renders an image,
+ * even for a single named capability (see SUBSTITUTE_LAYOUT_FOR_CONTEXT).
+ * If the model emits any other unsupported layout (or glass cards), we
+ * coerce the scene to one of the two default layouts based on the card
+ * types present (see below).
  */
 
 // Allowlist: the only layouts that may ever render.
@@ -36,6 +41,14 @@ const ALLOWED_LAYOUTS = new Set(['components-overview', 'component-detail', 'det
 // render it for AI/works.
 const CONTEXT_ONLY_LAYOUTS: Record<string, string> = {
   'detail-no-image': 'agentworks',
+};
+
+// Agent/works has no hero imagery, so it never gets the image layout, even
+// for a single named capability — enforced here too (not just in the
+// prompt) so a model that still emits `component-detail` for Agent/works
+// can never render an image for it.
+const SUBSTITUTE_LAYOUT_FOR_CONTEXT: Record<string, Record<string, string>> = {
+  'component-detail': { agentworks: 'detail-no-image' },
 };
 
 export function SceneManager() {
@@ -71,7 +84,9 @@ export function SceneManager() {
   // (Layout B), which renders the title/subtitle/image + any `feature` pills.
   const customLayout = useMemo(() => {
     const raw = currentScene?.layout;
-    const name = (raw ?? '').replace(/^layout:/i, '').toLowerCase().trim();
+    const parsedName = (raw ?? '').replace(/^layout:/i, '').toLowerCase().trim();
+    const substitute = effectiveContext ? SUBSTITUTE_LAYOUT_FOR_CONTEXT[parsedName]?.[effectiveContext] : undefined;
+    const name = substitute ?? parsedName;
     const requiredContext = CONTEXT_ONLY_LAYOUTS[name];
     const contextAllowed = !requiredContext || effectiveContext === requiredContext;
 
