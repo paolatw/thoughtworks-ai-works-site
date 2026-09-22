@@ -63,11 +63,11 @@ const CONTENT_BY_CONTEXT: Record<AvatarContext, LandingContent> = {
       <>
         Hello, I&rsquo;m {agentName},
         <br />
-        your guide to Agent/works
+        your guide to Agent/works&trade;
       </>
     ),
     heroSubtitle:
-      "Ask me anything about Agent/works — Thoughtworks' platform for running AI agents under enterprise governance, enforcing what each agent is allowed to do, every time it acts.",
+      "Ask me anything about Agent/works™ — Thoughtworks' platform for running AI agents under enterprise governance, enforcing what each agent is allowed to do, every time it acts.",
     connectedHeading: 'Ask me anything about Agent/works',
     cards: [
       {
