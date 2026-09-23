@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef } from 'react';
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import { isContactArchitectQuery } from '@/lib/contactArchitect';
+import { isContactArchitectCard } from '@/lib/contactArchitect';
 import { assetPath } from '@/lib/utils';
 import { resolveComponentImages } from '@/lib/componentImages';
 import { useScrollThumb } from '@/hooks/useScrollThumb';
@@ -24,6 +24,7 @@ import { useScrollThumb } from '@/hooks/useScrollThumb';
  *   subtitle:       Page subtitle (Inter Regular 24px), full-width above grid
  *   image:          Hero image URL
  *   feature|t|q     Bullet items in the right column (clickable)
+ *   contact|label   Reserved "contact an architect" pill (see src/lib/contactArchitect.ts)
  *   followup|q      Follow-up question cards in the bottom carousel
  */
 
@@ -52,7 +53,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const openContactModal = useVoiceSessionStore((s) => s.openContactModal);
-  const features = cards.filter((c) => c.type === 'feature');
+  const features = cards.filter((c) => c.type === 'feature' || c.type === 'contact');
   // Agent/works has no component imagery yet — show a placeholder instead of
   // AI/works-branded photos (resolveComponentImages/DEFAULT_HERO are AI/works-only).
   const isAgentworks = context === 'agentworks';
@@ -141,7 +142,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
                           },
                         });
                         stopAvatarSpeech();
-                        if (isContactArchitectQuery(f.query)) {
+                        if (isContactArchitectCard(f)) {
                           openContactModal(context);
                           return;
                         }
@@ -200,7 +201,7 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
                       },
                     });
                     stopAvatarSpeech();
-                    if (isContactArchitectQuery(q)) {
+                    if (isContactArchitectCard({ query: q })) {
                       openContactModal(context);
                       return;
                     }

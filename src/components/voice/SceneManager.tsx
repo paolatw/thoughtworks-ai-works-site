@@ -24,11 +24,19 @@ import { useMinHeightFloor } from '@/hooks/useMinHeightFloor';
  *   - layout:detail-no-image     → feature pills, no image (Agent/works only —
  *     see CONTEXT_ONLY_LAYOUTS below)
  * The legacy glass-card GridView ("Layout C") is intentionally NOT rendered.
- * If the model emits `component-detail` for an Agent/works scene, it is
- * substituted with `detail-no-image` — Agent/works never renders an image,
- * even for a single named capability (see SUBSTITUTE_LAYOUT_FOR_CONTEXT).
+ * If the model emits `component-detail` OR `components-overview` for a scene
+ * that itself declares `context:agentworks`, it is substituted with
+ * `detail-no-image` — once Agent/works is the resolved active product, it
+ * never renders an image (component-detail) or a tile grid
+ * (components-overview), even for a single named capability or a "set of
+ * things" answer (see SUBSTITUTE_LAYOUT_FOR_CONTEXT). This substitution keys
+ * off the scene's OWN declared context, not the sticky activeContext fallback
+ * used elsewhere in this file — the two-product picker and off-topic decline
+ * scenes render `components-overview` without declaring any context (see
+ * §0.5 of the prompt) and must keep rendering as a grid even when the sticky
+ * context happens to be agentworks.
  * If the model emits any other unsupported layout (or glass cards), we
- * coerce the scene to one of the two default layouts based on the card
+ * coerce the scene to one of the default layouts based on context and card
  * types present (see below).
  */
 
@@ -43,12 +51,17 @@ const CONTEXT_ONLY_LAYOUTS: Record<string, string> = {
   'detail-no-image': 'agentworks',
 };
 
-// Agent/works has no hero imagery, so it never gets the image layout, even
-// for a single named capability — enforced here too (not just in the
-// prompt) so a model that still emits `component-detail` for Agent/works
-// can never render an image for it.
+// Agent/works has no imagery at all, so it never gets an image-bearing
+// layout, even for a single named capability (component-detail) or a "set of
+// things" answer (components-overview) — enforced here too (not just in the
+// prompt) so a model that still emits either for Agent/works can never render
+// one for it. Both substitutions apply only when the SCENE ITSELF declares
+// context:agentworks (see customLayout below) — never via the sticky
+// activeContext fallback, so the context-free two-product picker/decline
+// scenes are unaffected.
 const SUBSTITUTE_LAYOUT_FOR_CONTEXT: Record<string, Record<string, string>> = {
   'component-detail': { agentworks: 'detail-no-image' },
+  'components-overview': { agentworks: 'detail-no-image' },
 };
 
 export function SceneManager() {
@@ -77,15 +90,26 @@ export function SceneManager() {
     [tellAgent],
   );
 
-  // Resolve to ONE of the two allowed layouts (components-overview / component-detail).
-  // The glass-card GridView is never used. If the model sends an unsupported
-  // layout (or glass cards), we coerce: a scene that contains `component` cards
-  // becomes the overview grid (Layout A); anything else becomes component-detail
-  // (Layout B), which renders the title/subtitle/image + any `feature` pills.
+  // Resolve to ONE of the three allowed layouts (components-overview /
+  // component-detail / detail-no-image). The glass-card GridView is never
+  // used. If the model sends an unsupported layout (or glass cards), we
+  // coerce: an agentworks scene always becomes detail-no-image; otherwise a
+  // scene that contains `component` cards becomes the overview grid (Layout
+  // A), anything else becomes component-detail (Layout B).
   const customLayout = useMemo(() => {
     const raw = currentScene?.layout;
     const parsedName = (raw ?? '').replace(/^layout:/i, '').toLowerCase().trim();
-    const substitute = effectiveContext ? SUBSTITUTE_LAYOUT_FOR_CONTEXT[parsedName]?.[effectiveContext] : undefined;
+    // `components-overview` only substitutes when the SCENE ITSELF declares
+    // context:agentworks — not via the sticky activeContext fallback, so the
+    // context-free two-product picker/decline scenes (which never declare a
+    // context) keep rendering as a grid regardless of the sticky context.
+    const declaredContext = currentScene?.context;
+    const substitute =
+      parsedName === 'components-overview'
+        ? SUBSTITUTE_LAYOUT_FOR_CONTEXT[parsedName]?.[declaredContext ?? '']
+        : effectiveContext
+          ? SUBSTITUTE_LAYOUT_FOR_CONTEXT[parsedName]?.[effectiveContext]
+          : undefined;
     const name = substitute ?? parsedName;
     const requiredContext = CONTEXT_ONLY_LAYOUTS[name];
     const contextAllowed = !requiredContext || effectiveContext === requiredContext;
@@ -103,14 +127,20 @@ export function SceneManager() {
     }
 
     // Coerce any unsupported layout/glass-card scene (or a context-restricted
-    // layout used for the wrong context) to one of the two default layouts:
-    // a scene with `component` cards → the overview grid; else → detail.
+    // layout used for the wrong context): agentworks always falls back to
+    // detail-no-image (never the image layout or the tile grid); otherwise a
+    // scene with `component` cards → the overview grid, else → detail.
     const hasComponentCards = (currentScene?.cards ?? []).some(
       (c) => c.type === 'component',
     );
-    const coerced = hasComponentCards ? 'components-overview' : 'component-detail';
+    const coerced =
+      effectiveContext === 'agentworks'
+        ? 'detail-no-image'
+        : hasComponentCards
+          ? 'components-overview'
+          : 'component-detail';
     return LAYOUT_MAP[coerced];
-  }, [currentScene?.layout, currentScene?.cards, effectiveContext]);
+  }, [currentScene?.layout, currentScene?.cards, currentScene?.context, effectiveContext]);
 
   const mainScrollRef = useRef<HTMLDivElement>(null);
   const thumb = useScrollThumb(mainScrollRef, [currentScene, skeletonLayout]);

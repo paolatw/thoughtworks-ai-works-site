@@ -3,7 +3,7 @@
 import { useState, useCallback } from 'react';
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import { isContactArchitectQuery } from '@/lib/contactArchitect';
+import { isContactArchitectCard } from '@/lib/contactArchitect';
 
 /**
  * DetailNoImageLayout — Figma node 6498-1645 ("Developer experience in AI/works™").
@@ -20,6 +20,7 @@ import { isContactArchitectQuery } from '@/lib/contactArchitect';
  *   title:          Main heading  (Bitter Bold 34px)
  *   subtitle:       Page subtitle (Inter Regular 24px)
  *   feature|t|q     Bullet items, full width (clickable)
+ *   contact|label   Reserved "contact an architect" pill (see src/lib/contactArchitect.ts)
  *   followup|q      Follow-up question cards in the bottom carousel
  */
 
@@ -39,7 +40,7 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions,
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const openContactModal = useVoiceSessionStore((s) => s.openContactModal);
-  const features = cards.filter((c) => c.type === 'feature');
+  const features = cards.filter((c) => c.type === 'feature' || c.type === 'contact');
 
   const visibleCount = 3;
   const [page, setPage] = useState(0);
@@ -89,7 +90,7 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions,
                       },
                     });
                     stopAvatarSpeech();
-                    if (isContactArchitectQuery(f.query)) {
+                    if (isContactArchitectCard(f)) {
                       openContactModal(context);
                       return;
                     }
@@ -139,7 +140,7 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions,
                       },
                     });
                     stopAvatarSpeech();
-                    if (isContactArchitectQuery(q)) {
+                    if (isContactArchitectCard({ query: q })) {
                       openContactModal(context);
                       return;
                     }

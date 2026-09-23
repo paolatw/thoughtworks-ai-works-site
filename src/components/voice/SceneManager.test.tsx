@@ -213,6 +213,69 @@ describe('SceneManager', () => {
       render(<SceneManager />);
       expect(screen.getByTestId('layout-detail-no-image')).toBeInTheDocument();
     });
+
+    it('substitutes detail-no-image when the model emits components-overview for an agentworks-context scene', () => {
+      // Agent/works has no imagery at all — the grid's tiles need one just
+      // like component-detail needs a hero image — so it must never render
+      // even when the model wrongly emits layout:components-overview for a
+      // scene that itself declares context:agentworks.
+      vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
+        selector(
+          makeStore({
+            currentScene: {
+              ...mockScene,
+              layout: 'components-overview',
+              context: 'agentworks',
+              cards: [{ type: 'component', name: 'Foo', description: 'Bar' }],
+            },
+          }),
+        ),
+      );
+      render(<SceneManager />);
+      expect(screen.getByTestId('layout-detail-no-image')).toBeInTheDocument();
+    });
+
+    it('keeps components-overview for a context-free scene even when the sticky activeContext is agentworks (two-product picker / off-topic decline)', () => {
+      // The two-product picker and off-topic decline scenes never declare
+      // their own context (see §0.5 of the prompt), yet the store's sticky
+      // activeContext defaults to agentworks — that must not force these
+      // scenes into detail-no-image and drop their tappable tiles.
+      vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
+        selector(
+          makeStore({
+            currentScene: {
+              ...mockScene,
+              layout: 'components-overview',
+              context: undefined,
+              cards: [{ type: 'component', name: 'AI/works', description: 'Build' }],
+            },
+            activeContext: 'agentworks',
+          }),
+        ),
+      );
+      render(<SceneManager />);
+      expect(screen.getByTestId('layout-components-overview')).toBeInTheDocument();
+    });
+
+    it('coerces an unsupported layout to detail-no-image when the resolved context is agentworks', () => {
+      // The fallback coercion path (unsupported/malformed layout tags) must
+      // also respect agentworks — it must never fall through to
+      // component-detail (image) or components-overview (tile grid).
+      vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
+        selector(
+          makeStore({
+            currentScene: {
+              ...mockScene,
+              layout: 'some-legacy-layout',
+              context: 'agentworks',
+              cards: [{ type: 'component', name: 'Foo', description: 'Bar' }],
+            },
+          }),
+        ),
+      );
+      render(<SceneManager />);
+      expect(screen.getByTestId('layout-detail-no-image')).toBeInTheDocument();
+    });
   });
 
   describe('skeleton state', () => {

@@ -4,7 +4,7 @@ import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { assetPath } from '@/lib/utils';
 import { resolveComponentImages } from '@/lib/componentImages';
-import { isContactArchitectQuery } from '@/lib/contactArchitect';
+import { isContactArchitectCard } from '@/lib/contactArchitect';
 
 /**
  * ComponentsOverviewLayout — Figma node 1043-6782 ("Explore AI/works™ components").
@@ -16,6 +16,7 @@ import { isContactArchitectQuery } from '@/lib/contactArchitect';
  *   layout:components-overview
  *   title: / subtitle:
  *   component|name|description|image|query   (one per card; image "—" → placeholder)
+ *   contact|label   (reserved "contact an architect" tile — see src/lib/contactArchitect.ts)
  */
 
 // Rotating on-brand placeholders (pulled from the Figma) used when a card has no image.
@@ -29,7 +30,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle, context }: La
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const openContactModal = useVoiceSessionStore((s) => s.openContactModal);
-  const items = cards.filter((c) => c.type === 'component');
+  const items = cards.filter((c) => c.type === 'component' || c.type === 'contact');
 
   return (
     <div className="flex flex-col gap-6 pb-8">
@@ -48,7 +49,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle, context }: La
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--grid-gutter)]">
         {items.map((c, i) => {
-          const clickable = !!c.query;
+          const clickable = c.type === 'contact' || !!c.query;
           // Agent/works has no component imagery yet — show a placeholder instead of
           // AI/works-branded photos (resolveComponentImages/THUMBS are AI/works-only).
           const isAgentworks = context === 'agentworks';
@@ -72,7 +73,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle, context }: La
                     eventLabel: c.name,
                   },
                 });
-                if (isContactArchitectQuery(c.query)) {
+                if (isContactArchitectCard(c)) {
                   openContactModal(context);
                   return;
                 }

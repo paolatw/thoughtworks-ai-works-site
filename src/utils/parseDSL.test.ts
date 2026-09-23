@@ -176,6 +176,43 @@ component|Control Plane|Governance and security|—|Show me the control plane
     });
   });
 
+  describe('contact card type', () => {
+    it('parses contact|label into a dedicated contact card, not a feature/component with a query', () => {
+      const dsl = `
+===CARDS===
+layout:component-detail
+title:Some capability
+feature|Does a thing|Show me the thing
+contact|Talk to a Thoughtworks architect for a deeper briefing
+===END===
+      `;
+
+      const result = parseDSL(dsl);
+
+      expect(result.cards).toHaveLength(2);
+      expect(result.cards[1]).toMatchObject({
+        type: 'contact',
+        text: 'Talk to a Thoughtworks architect for a deeper briefing',
+        name: 'Talk to a Thoughtworks architect for a deeper briefing',
+      });
+      expect(result.cards[1].query).toBeUndefined();
+    });
+
+    it('falls back to a default label when contact| has no field', () => {
+      const dsl = `
+===CARDS===
+layout:component-detail
+title:Some capability
+contact|
+===END===
+      `;
+
+      const result = parseDSL(dsl);
+
+      expect(result.cards[0]).toMatchObject({ type: 'contact', text: 'Contact a Thoughtworks architect' });
+    });
+  });
+
   describe('followup lines', () => {
     it('collects followup lines into followupQuestions, not cards', () => {
       const dsl = `

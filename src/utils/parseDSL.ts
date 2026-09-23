@@ -623,6 +623,16 @@ export function parseDSL(raw: string): ParsedDSL {
             result.cards.push({ type: 'feature', text: n(text) ?? '', query: n(query) });
             continue;
         }
+        // Reserved "contact an architect" card — a dedicated type rather than a
+        // `feature`/`component` card with a magic `query` literal, so the click
+        // handler's behavior doesn't depend on the LLM leaving one field's exact
+        // text untouched (see src/lib/contactArchitect.ts).
+        if (prefix === 'contact') {
+            flush();
+            const label = n(fields[0]) ?? 'Contact a Thoughtworks architect';
+            result.cards.push({ type: 'contact', text: label, name: label });
+            continue;
+        }
         if (prefix === 'section') {
             flush();
             const [heading, summary, ...rest] = fields;

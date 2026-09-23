@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 const mockSendTextMessage = vi.fn();
+const mockStopAvatarSpeech = vi.fn();
+const mockOpenContactModal = vi.fn();
 
 vi.mock('@/lib/stores/voice-session-store', () => ({
   useVoiceSessionStore: vi.fn(),
@@ -26,8 +28,14 @@ const makeFeatures = (count: number) =>
 describe('ComponentDetailLayout', () => {
   beforeEach(() => {
     mockSendTextMessage.mockClear();
+    mockStopAvatarSpeech.mockClear();
+    mockOpenContactModal.mockClear();
     vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) => {
-      const store = { sendTextMessage: mockSendTextMessage };
+      const store = {
+        sendTextMessage: mockSendTextMessage,
+        stopAvatarSpeech: mockStopAvatarSpeech,
+        openContactModal: mockOpenContactModal,
+      };
       return selector(store);
     });
   });
@@ -62,6 +70,34 @@ describe('ComponentDetailLayout', () => {
       render(<ComponentDetailLayout cards={makeFeatures(9)} title="Test" />);
       const container = screen.getByTestId('feature-cards-container');
       expect(container).toHaveClass('overflow-y-auto');
+    });
+  });
+
+  describe('reserved "contact an architect" card', () => {
+    it('opens the contact modal instead of messaging the avatar when clicked', () => {
+      const cards = [
+        ...makeFeatures(1),
+        { type: 'contact' as const, text: 'Talk to a Thoughtworks architect', name: 'Talk to a Thoughtworks architect' },
+      ];
+      render(<ComponentDetailLayout cards={cards} title="Test" context="aiworks" />);
+
+      fireEvent.click(screen.getByText('Talk to a Thoughtworks architect'));
+
+      expect(mockOpenContactModal).toHaveBeenCalledWith('aiworks');
+      expect(mockSendTextMessage).not.toHaveBeenCalled();
+    });
+
+    it('still routes a normal feature pill to sendTextMessage', () => {
+      const cards = [
+        ...makeFeatures(1),
+        { type: 'contact' as const, text: 'Talk to a Thoughtworks architect', name: 'Talk to a Thoughtworks architect' },
+      ];
+      render(<ComponentDetailLayout cards={cards} title="Test" context="aiworks" />);
+
+      fireEvent.click(screen.getByText('Feature 1'));
+
+      expect(mockSendTextMessage).toHaveBeenCalledWith('Query 1');
+      expect(mockOpenContactModal).not.toHaveBeenCalled();
     });
   });
 });
