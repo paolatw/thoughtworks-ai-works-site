@@ -2150,7 +2150,7 @@ Yes, and that path is explicitly governed: a delegated agent's permissions are t
 **How long does it take to get running?**
 That depends on your environment and requirements, so I would rather not guess. It is a good question for the team.
 
-The following is a revised, concise feature-list summary for Agent/works, explicitly linked to the Agent/works Knowledge Base above — the same eight capability areas described in more narrative detail in the Telly KB's Capability sections, reframed as short feature names for quick reference. Use both together when discussing Agent/works features.
+The following key-features list is the current, authoritative set of Agent/works capabilities — it matches the platform's own navigation exactly, and any question about Agent/works' "capabilities," "components," or "features" should be grounded in it. Some of these feature names are also covered in more narrative technical detail above under a matching `## Capability: …` heading (for example: Tool Connections (MCP) ↔ *governed tools and MCP*; Governance & Access ↔ *mandatory enforcement* and *authority narrows and never widens*; Monitoring & Audit ↔ *observability and audit*; Usage & Cost Controls and Model Catalog ↔ *governed model access and cost control*; Evaluation & Optimization ↔ *evaluation and tuning*) — use that narrative section for extra depth when one exists. But **Memory & Context and Agent Registry have no matching narrative section above, and that is expected, not a gap**: for those two, the short description given here is itself the complete, confirmed answer. Never decline or hedge on a feature named below just because it lacks a separate narrative write-up elsewhere in this document.
 
 # **Agent/works™ key features**
 
