@@ -153,6 +153,38 @@ describe('stopAvatarSpeech', () => {
   });
 });
 
+describe('openContactModal', () => {
+  beforeEach(() => {
+    useVoiceSessionStore.setState({
+      contactModalOpen: false,
+      contactModalContext: null,
+      isChatPanelOpen: false,
+    });
+    document.body.classList.remove('chat-squeezed');
+  });
+
+  it('opens the modal and closes an open chat panel', () => {
+    useVoiceSessionStore.setState({ isChatPanelOpen: true });
+    document.body.classList.add('chat-squeezed');
+
+    useVoiceSessionStore.getState().openContactModal('aiworks');
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.contactModalOpen).toBe(true);
+    expect(state.contactModalContext).toBe('aiworks');
+    expect(state.isChatPanelOpen).toBe(false);
+    expect(document.body.classList.contains('chat-squeezed')).toBe(false);
+  });
+
+  it('leaves the chat panel closed when it was already closed', () => {
+    useVoiceSessionStore.getState().openContactModal();
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.contactModalOpen).toBe(true);
+    expect(state.isChatPanelOpen).toBe(false);
+  });
+});
+
 describe('ui-engine:scene DataReceived — context propagation', () => {
   let room: ReturnType<typeof createFakeRoom>;
 

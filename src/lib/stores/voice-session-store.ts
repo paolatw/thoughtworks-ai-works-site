@@ -1047,8 +1047,12 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // "Explore the platform" sidebar toggle
   setPlatformSidebarOpen: (open) => set({ isPlatformSidebarOpen: open }),
 
-  // "Contact a Thoughtworks architect" modal
-  openContactModal: (context) => set({ contactModalOpen: true, contactModalContext: context ?? null }),
+  // "Contact a Thoughtworks architect" modal — closes the chat panel so the
+  // modal isn't sharing the screen with (or squeezed by) an open chat.
+  openContactModal: (context) => {
+    set({ contactModalOpen: true, contactModalContext: context ?? null, isChatPanelOpen: false });
+    document.body.classList.remove('chat-squeezed');
+  },
   closeContactModal: () => set({ contactModalOpen: false }),
 
   // Overlay controls (legacy)
