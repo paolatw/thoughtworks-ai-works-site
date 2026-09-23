@@ -4,6 +4,33 @@ import { useEffect, useState } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 
 const AVATAR_READY_FALLBACK_MS = 8000;
+const MAX_SPEAKING_WAIT_MS = 2000;
+
+// Sidebar clicks fire a brand-new query. If it lands while the avatar is
+// still speaking a prior turn, the platform (minInterruptionWords: 0 in
+// platform.yaml) classifies it as a live interruption of that turn rather
+// than a fresh question, and blends an interrupt acknowledgment into the
+// new answer. Wait for the current turn to actually finish server-side
+// (bounded, so a click can never hang indefinitely) before sending.
+function waitForAgentIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    if (useVoiceSessionStore.getState().agentState !== 'speaking') {
+      resolve();
+      return;
+    }
+    const timeout = setTimeout(() => {
+      unsubscribe();
+      resolve();
+    }, MAX_SPEAKING_WAIT_MS);
+    const unsubscribe = useVoiceSessionStore.subscribe((state) => {
+      if (state.agentState !== 'speaking') {
+        clearTimeout(timeout);
+        unsubscribe();
+        resolve();
+      }
+    });
+  });
+}
 
 const platformNavItems = [
   { label: 'Developer Portal', teleQuery: 'Show me about the developer portal' },
@@ -69,7 +96,7 @@ export function PlatformSidebar() {
       {navItems.map((item) => (
         <button
           key={item.label}
-          onClick={() => {
+          onClick={async () => {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (window as any).adobeDataLayer?.push({
               event: 'link click',
@@ -81,8 +108,9 @@ export function PlatformSidebar() {
               },
             });
             stopAvatarSpeech();
-            sendTextMessage(item.teleQuery);
             setOpen(false);
+            await waitForAgentIdle();
+            sendTextMessage(item.teleQuery);
           }}
           className="text-left font-body text-[18px] font-normal text-white hover-text-underline min-h-[39px] flex items-center leading-snug"
         >
