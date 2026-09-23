@@ -26,6 +26,7 @@ export function ThankYouModal({ open, onClose }: ThankYouModalProps) {
 
   return createPortal(
     <div
+      data-no-chat-close
       className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"

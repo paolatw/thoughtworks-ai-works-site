@@ -43,11 +43,18 @@ export function ContactModal() {
     <>
       {mounted && open && createPortal(
         <div
+          data-no-chat-close
           className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm"
           onClick={closeContactModal}
           role="dialog"
           aria-modal="true"
         >
+          {/* isChatPanelOpen is always false here — openContactModal force-closes
+              the chat panel — but the layout still reads it live rather than
+              hard-coding right-0, so it stays correct if that guarantee ever
+              changes. data-no-chat-close above keeps every click in this modal
+              (including form inputs) from ever re-triggering the chat panel's
+              own outside-click-close listener (see ChatPanel.tsx). */}
           <div
             data-testid="modal-content-area"
             className={`absolute inset-y-0 left-0 flex items-center justify-center p-4 ${isChatPanelOpen ? 'right-[var(--glass-chat-width)]' : 'right-0'}`}

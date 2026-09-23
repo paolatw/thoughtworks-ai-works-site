@@ -71,3 +71,17 @@ describe('ContactModal — closing', () => {
     expect(state.closeContactModal).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ContactModal — chat panel isolation', () => {
+  // Regression: ChatPanel's global "click outside closes the chat" listener
+  // (see ChatPanel.tsx) ignores any click inside an element carrying
+  // data-no-chat-close. Without it on this modal's root, clicking into the
+  // form (e.g. to start typing) was mistaken for an outside click and
+  // collapsed the chat panel — and moved the modal — well after it opened.
+  it('marks its root with data-no-chat-close so clicking inside it never triggers the chat panel to close', () => {
+    setupStore();
+    render(<ContactModal />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.closest('[data-no-chat-close]')).toBe(dialog);
+  });
+});
