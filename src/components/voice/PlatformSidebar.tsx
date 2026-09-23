@@ -42,10 +42,6 @@ export function PlatformSidebar() {
   // Default to Agent/works when no context has been established yet.
   const navItems = activeContext === 'aiworks' ? platformNavItems : agentWorksNavItems;
 
-  useEffect(() => {
-    console.log('[avatar-context] PlatformSidebar activeContext:', activeContext ?? '(none)', '→ showing', activeContext === 'aiworks' ? 'AI/works' : 'Agent/works', 'nav items');
-  }, [activeContext]);
-
   const isConnected = sessionState === 'connected';
   const avatarPending = isConnected && avatarEnabled && avatarVisible && !avatarVideoReady;
 

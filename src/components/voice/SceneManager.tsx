@@ -76,11 +76,10 @@ export function SceneManager() {
 
   // A scene doesn't always carry its own `context` — the model can omit the
   // `context:` DSL line, or misspell it, which parseDSL silently drops to
-  // undefined (see [avatar-context] logs in voice-session-store.ts). Fall
-  // back to the store's sticky activeContext (set by the last scene that DID
-  // declare one) so a single dropped tag doesn't wrongly disable a
-  // context-gated layout or the per-context placeholders in the layouts
-  // themselves.
+  // undefined. Fall back to the store's sticky activeContext (set by the
+  // last scene that DID declare one) so a single dropped tag doesn't wrongly
+  // disable a context-gated layout or the per-context placeholders in the
+  // layouts themselves.
   const effectiveContext = currentScene?.context ?? activeContext ?? undefined;
 
   const handleAction = useCallback(
@@ -116,14 +115,6 @@ export function SceneManager() {
 
     if (ALLOWED_LAYOUTS.has(name) && contextAllowed && LAYOUT_MAP[name]) {
       return LAYOUT_MAP[name];
-    }
-
-    if (requiredContext && !contextAllowed) {
-      console.warn(
-        `[avatar-context] layout "${name}" requires context:${requiredContext} — got`,
-        effectiveContext ?? '(none)',
-        '— coercing to a default layout instead',
-      );
     }
 
     // Coerce any unsupported layout/glass-card scene (or a context-restricted
