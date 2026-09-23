@@ -18,10 +18,14 @@ const platformNavItems = [
 ];
 
 const agentWorksNavItems = [
-  { label: 'Policy enforcement', teleQuery: 'Show me about policy enforcement' },
-  { label: 'Observability and controls', teleQuery: 'Show me about observability and controls' },
-  { label: 'Registry and runtime', teleQuery: 'Show me about registry and runtime' },
-  { label: 'External agent governance', teleQuery: 'Show me about external agent governance' },
+  { label: 'Model Catalog', teleQuery: 'Show me about the model catalog' },
+  { label: 'Tool Connections (MCP)', teleQuery: 'Show me about tool connections and MCP' },
+  { label: 'Agent Registry', teleQuery: 'Show me about the agent registry' },
+  { label: 'Governance & Access', teleQuery: 'Show me about governance and access' },
+  { label: 'Monitoring & Audit', teleQuery: 'Show me about monitoring and audit' },
+  { label: 'Memory & Context', teleQuery: 'Show me about memory and context' },
+  { label: 'Usage & Cost Controls', teleQuery: 'Show me about usage and cost controls' },
+  { label: 'Evaluation & Optimization', teleQuery: 'Show me about evaluation and optimization' },
 ];
 
 export function PlatformSidebar() {

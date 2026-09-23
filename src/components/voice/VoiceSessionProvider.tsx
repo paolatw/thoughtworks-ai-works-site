@@ -4,7 +4,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { registerSiteFunctions } from '@/site-functions/register';
-import { explicitContextFromSearch } from '@/lib/urlContext';
+import { explicitContextFromSearch, resolveContextFromSearch } from '@/lib/urlContext';
 
 interface VoiceSessionProviderProps {
   children: React.ReactNode;
@@ -35,10 +35,11 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
     preWarm();
   }, [preWarm]);
 
-  // If the visitor arrived via a direct link with ?context=aiworks or
-  // ?context=agentworks, tell the agent up front so it treats that platform
-  // as already established and skips the "which platform" clarifying
-  // question on the visitor's first turn — see speak/show-llm-system-prompt.md.
+  // Tell the agent up front which platform is active so it skips the "which
+  // platform" clarifying question on the visitor's first turn — either the
+  // platform explicitly requested via ?context=aiworks / ?context=agentworks,
+  // or the site's default (Agent/works) when no context param is present —
+  // see speak/show-llm-system-prompt.md.
   useEffect(() => {
     if (sessionState !== 'connected') {
       contextHintSentRef.current = false;
@@ -46,16 +47,15 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
     }
     if (contextHintSentRef.current || !agentParticipant) return;
 
-    const explicitContext = explicitContextFromSearch(window.location.search);
-    if (!explicitContext) return;
-
     contextHintSentRef.current = true;
-    const productName = PRODUCT_NAME_BY_CONTEXT[explicitContext];
-    useVoiceSessionStore
-      .getState()
-      .informAgent(
-        `The visitor arrived via a direct link to ${productName}. Treat ${productName} as the already-established active product for this conversation — do not ask which platform they want.`
-      );
+    const explicitContext = explicitContextFromSearch(window.location.search);
+    const activeContext = explicitContext ?? resolveContextFromSearch(window.location.search);
+    const productName = PRODUCT_NAME_BY_CONTEXT[activeContext];
+    const message = explicitContext
+      ? `The visitor arrived via a direct link to ${productName}. Treat ${productName} as the already-established active product for this conversation — do not ask which platform they want.`
+      : `No product was specified in the URL the visitor arrived on. Default to ${productName} as the already-established active product for this conversation — do not ask which platform they want unless the visitor's own words unambiguously indicate the other platform.`;
+
+    useVoiceSessionStore.getState().informAgent(message);
   }, [sessionState, agentParticipant]);
 
   // Listen for agent navigation commands

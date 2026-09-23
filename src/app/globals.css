@@ -153,13 +153,16 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   --grid-columns: 4;
   --grid-margin: 16px;
   --grid-gutter: 16px;
-  --avatar-bg-pos: right 66px;
+  /* Hand-tuned clearance for this avatar composition, not the literal header
+     height (h-16 = 64px) — single source of truth for --avatar-bg-pos below. */
+  --avatar-header-clear: 66px;
+  --avatar-bg-pos: right var(--avatar-header-clear);
   --avatar-bg-size: 231% auto;
   /* Matches background-hero.png's actual top-edge color, so the header-height
      offset gap (pushing the image down to clear the header) blends into the
      image instead of showing a visibly different flat color. Re-sample this
      if the hero image is ever replaced. */
-  --avatar-bg-fallback-color: #253544;
+  --avatar-bg-fallback-color: #1b3a46;
   --text-mobile-cap: calc((100% + var(--grid-gutter)) / var(--grid-columns) * 3 - var(--grid-gutter));
 }
 @media (min-width: 768px) {
@@ -167,7 +170,7 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
     --grid-columns: 8;
     --grid-margin: 32px;
     --grid-gutter: 24px;
-    --avatar-bg-pos: right 80px; /* h-20 = 80px header on tablet */
+    --avatar-header-clear: 80px; /* h-20 = 80px header on tablet */
     --text-mobile-cap: calc((100% + var(--grid-gutter)) / var(--grid-columns) * 4 - var(--grid-gutter));
   }
 }
@@ -176,7 +179,7 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
     --grid-columns: 12;
     --grid-margin: 60px;
     --grid-gutter: 24px;
-    --avatar-bg-pos: right 80px; /* h-20 = 80px header on desktop */
+    --avatar-header-clear: 80px; /* h-20 = 80px header on desktop */
     --avatar-bg-size: cover;
     --text-mobile-cap: 9999px;
   }
@@ -502,9 +505,13 @@ html:has(.scene-content), body:has(.scene-content) { height: 100dvh; overflow: h
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  /* Fills the gap left by .avatar-video's object-position offset (see below) —
+     that offset guarantees correct, scale-independent header clearance, but
+     leaves the top --avatar-header-clear px of the box uncovered by video. */
+  background-color: var(--avatar-bg-fallback-color);
 }
 
-.avatar-video { object-position: right top; }
+.avatar-video { object-position: var(--avatar-bg-pos); }
 
 /* ── Connecting Pulse (ripple effect while connecting) ── */
 @keyframes connecting-pulse {

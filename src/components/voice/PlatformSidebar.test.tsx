@@ -52,14 +52,14 @@ describe('PlatformSidebar', () => {
       );
       render(<PlatformSidebar />);
       expect(screen.getByText('Developer Portal')).toBeInTheDocument();
-      expect(screen.queryByText('Policy enforcement')).not.toBeInTheDocument();
+      expect(screen.queryByText('Model Catalog')).not.toBeInTheDocument();
     });
   });
 
   describe('Agent/works nav list (default)', () => {
     it('shows Agent/works nav items when no product has been established yet', () => {
       render(<PlatformSidebar />);
-      expect(screen.getByText('Policy enforcement')).toBeInTheDocument();
+      expect(screen.getByText('Model Catalog')).toBeInTheDocument();
       expect(screen.queryByText('Developer Portal')).not.toBeInTheDocument();
     });
 
@@ -68,15 +68,15 @@ describe('PlatformSidebar', () => {
         selector(makeStore({ activeContext: 'agentworks' })),
       );
       render(<PlatformSidebar />);
-      expect(screen.getByText('Policy enforcement')).toBeInTheDocument();
+      expect(screen.getByText('Model Catalog')).toBeInTheDocument();
       expect(screen.queryByText('Developer Portal')).not.toBeInTheDocument();
     });
 
     it("sends the tapped item's teleQuery and closes the sidebar", () => {
       render(<PlatformSidebar />);
-      fireEvent.click(screen.getByText('Policy enforcement'));
+      fireEvent.click(screen.getByText('Model Catalog'));
       expect(mockStopAvatarSpeech).toHaveBeenCalled();
-      expect(mockSendTextMessage).toHaveBeenCalledWith('Show me about policy enforcement');
+      expect(mockSendTextMessage).toHaveBeenCalledWith('Show me about the model catalog');
       expect(mockSetPlatformSidebarOpen).toHaveBeenCalledWith(false);
     });
   });
