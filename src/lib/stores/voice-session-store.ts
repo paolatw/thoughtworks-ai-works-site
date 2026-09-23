@@ -186,6 +186,12 @@ interface VoiceSessionState {
   // "Explore the platform" sidebar state
   isPlatformSidebarOpen: boolean;
 
+  // "Contact a Thoughtworks architect" modal — opened when a visitor taps the
+  // reserved contact card (see src/lib/contactArchitect.ts) instead of sending
+  // that card's query into the conversation.
+  contactModalOpen: boolean;
+  contactModalContext: AvatarContext | null;
+
   // Theme
   theme: 'light' | 'dark';
 
@@ -206,6 +212,8 @@ interface VoiceSessionState {
   sendTextMessage: (text: string, opts?: { suppressSceneUpdate?: boolean }) => Promise<void>;
   toggleChatPanel: () => void;
   setPlatformSidebarOpen: (open: boolean) => void;
+  openContactModal: (context?: AvatarContext) => void;
+  closeContactModal: () => void;
   setOverlayExpanded: (expanded: boolean) => void;
   setOverlayVisible: (visible: boolean) => void;
   clearTranscripts: () => void;
@@ -394,6 +402,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   // "Explore the platform" sidebar
   isPlatformSidebarOpen: false,
+
+  // "Contact a Thoughtworks architect" modal
+  contactModalOpen: false,
+  contactModalContext: null,
 
   // Theme
   theme: 'dark',
@@ -1034,6 +1046,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   // "Explore the platform" sidebar toggle
   setPlatformSidebarOpen: (open) => set({ isPlatformSidebarOpen: open }),
+
+  // "Contact a Thoughtworks architect" modal
+  openContactModal: (context) => set({ contactModalOpen: true, contactModalContext: context ?? null }),
+  closeContactModal: () => set({ contactModalOpen: false }),
 
   // Overlay controls (legacy)
   setOverlayExpanded: (expanded) => set({ isOverlayExpanded: expanded }),

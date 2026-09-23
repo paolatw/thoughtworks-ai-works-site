@@ -4,6 +4,7 @@ import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { assetPath } from '@/lib/utils';
 import { resolveComponentImages } from '@/lib/componentImages';
+import { isContactArchitectQuery } from '@/lib/contactArchitect';
 
 /**
  * ComponentsOverviewLayout — Figma node 1043-6782 ("Explore AI/works™ components").
@@ -27,6 +28,7 @@ const THUMBS = [
 export function ComponentsOverviewLayout({ cards, title, subtitle, context }: LayoutProps) {
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
+  const openContactModal = useVoiceSessionStore((s) => s.openContactModal);
   const items = cards.filter((c) => c.type === 'component');
 
   return (
@@ -70,6 +72,10 @@ export function ComponentsOverviewLayout({ cards, title, subtitle, context }: La
                     eventLabel: c.name,
                   },
                 });
+                if (isContactArchitectQuery(c.query)) {
+                  openContactModal(context);
+                  return;
+                }
                 sendTextMessage(c.query);
               }}
               className={`group flex flex-col text-left overflow-hidden hover:underline${clickable ? '' : ' cursor-default'}`}

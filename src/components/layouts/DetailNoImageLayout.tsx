@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { isContactArchitectQuery } from '@/lib/contactArchitect';
 
 /**
  * DetailNoImageLayout — Figma node 6498-1645 ("Developer experience in AI/works™").
@@ -34,9 +35,10 @@ function ChevronIcon({ flip }: { flip?: boolean }) {
   );
 }
 
-export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions }: LayoutProps) {
+export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions, context }: LayoutProps) {
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
+  const openContactModal = useVoiceSessionStore((s) => s.openContactModal);
   const features = cards.filter((c) => c.type === 'feature');
 
   const visibleCount = 3;
@@ -87,6 +89,10 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions 
                       },
                     });
                     stopAvatarSpeech();
+                    if (isContactArchitectQuery(f.query)) {
+                      openContactModal(context);
+                      return;
+                    }
                     sendTextMessage(message);
                   }}
                   className="w-full min-h-24 lg:h-24 bg-ocean text-left flex items-center px-[34.85px] py-3 hover-text-underline animate-fade-in overflow-hidden"
@@ -133,6 +139,10 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions 
                       },
                     });
                     stopAvatarSpeech();
+                    if (isContactArchitectQuery(q)) {
+                      openContactModal(context);
+                      return;
+                    }
                     sendTextMessage(q);
                   }}
                   className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in hover-text-underline"

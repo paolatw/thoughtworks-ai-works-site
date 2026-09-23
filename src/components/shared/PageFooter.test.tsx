@@ -22,9 +22,10 @@ const DELAY_MS = 2 * 60 * 1000; // 120 000 ms
 function mockStore(
   sessionStartTime: number | null,
   isChatPanelOpen = false,
+  openContactModal = vi.fn(),
 ) {
   vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
-    selector({ sessionStartTime, isChatPanelOpen }),
+    selector({ sessionStartTime, isChatPanelOpen, openContactModal }),
   );
 }
 
@@ -100,30 +101,14 @@ describe('PageFooter CTA team label', () => {
   });
 });
 
-describe('contact form modal — grid constraint', () => {
-  it('backdrop always covers the full viewport to keep a consistent blur behind the chat', () => {
-    mockStore(Date.now() - DELAY_MS - 1000, true);
+describe('PageFooter "Contact" button', () => {
+  it('opens the shared contact modal instead of rendering its own', () => {
+    const openContactModal = vi.fn();
+    mockStore(Date.now() - DELAY_MS - 1000, false, openContactModal);
     render(<PageFooter />);
     fireEvent.click(screen.getByRole('button', { name: /Contact/i }));
-    const backdrop = screen.getByRole('dialog');
-    expect(backdrop.className).toContain('inset-0');
-  });
-
-  it('form content area spans the full width when the chat panel is closed', () => {
-    mockStore(Date.now() - DELAY_MS - 1000, false);
-    render(<PageFooter />);
-    fireEvent.click(screen.getByRole('button', { name: /Contact/i }));
-    const contentArea = screen.getByTestId('modal-content-area');
-    expect(contentArea.className).toContain('right-0');
-    expect(contentArea.className).not.toContain('right-[var(--glass-chat-width)]');
-  });
-
-  it('form content area is constrained to the non-chat portion when the chat panel is open', () => {
-    mockStore(Date.now() - DELAY_MS - 1000, true);
-    render(<PageFooter />);
-    fireEvent.click(screen.getByRole('button', { name: /Contact/i }));
-    const contentArea = screen.getByTestId('modal-content-area');
-    expect(contentArea.className).toContain('right-[var(--glass-chat-width)]');
-    expect(contentArea.className).not.toContain('right-0');
+    expect(openContactModal).toHaveBeenCalledTimes(1);
+    // PageFooter no longer renders a dialog itself — that's ContactModal's job now.
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

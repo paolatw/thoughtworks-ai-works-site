@@ -1,12 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
 import { assetPath } from '@/lib/utils';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import { MarketoContactForm } from '@/components/ui/MarketoContactForm';
-import { ThankYouModal } from '@/components/ui/ThankYouModal';
 import { getQueryContext } from '@/lib/urlContext';
 
 const FOOTER_LINKS = [
@@ -63,11 +59,9 @@ interface PageFooterProps {
  */
 export function PageFooter({ variant = 'full', topGap = 'default' }: PageFooterProps) {
   const sessionStartTime = useVoiceSessionStore((s) => s.sessionStartTime);
-  const isChatPanelOpen = useVoiceSessionStore((s) => s.isChatPanelOpen);
+  const openContactModal = useVoiceSessionStore((s) => s.openContactModal);
   const worksTeamLabel = getQueryContext() === 'aiworks' ? 'AI/works' : 'Agent/works';
   const [ctaVisible, setCtaVisible] = useState(false);
-  const [contactOpen, setContactOpen] = useState(false);
-  const [thankYouOpen, setThankYouOpen] = useState(false);
 
   useEffect(() => {
     if (!sessionStartTime) {
@@ -82,12 +76,6 @@ export function PageFooter({ variant = 'full', topGap = 'default' }: PageFooterP
     const timer = setTimeout(() => setCtaVisible(true), delay);
     return () => clearTimeout(timer);
   }, [sessionStartTime]);
-
-  useEffect(() => {
-    if (contactOpen) document.body.style.overflow = 'hidden';
-    else document.body.style.overflow = '';
-    return () => { document.body.style.overflow = ''; };
-  }, [contactOpen]);
 
   return (
     <footer className={`relative z-10 px-[var(--grid-margin)] pb-4 md:pb-6 ${topGap === 'large' ? 'pt-[120px]' : 'pt-4'} flex flex-col gap-4 md:gap-5 shrink-0`}>
@@ -115,7 +103,7 @@ export function PageFooter({ variant = 'full', topGap = 'default' }: PageFooterP
                   eventLabel: 'Contact',
                 },
               });
-              setContactOpen(true);
+              openContactModal();
             }}
             className="shrink-0 inline-flex items-center justify-center px-8 h-[34px] font-body text-base font-bold text-white tracking-[0.011em]"
             style={{ background: '#bd4257' }}
@@ -181,48 +169,6 @@ export function PageFooter({ variant = 'full', topGap = 'default' }: PageFooterP
           </div>
         </div>
       )}
-      {contactOpen && createPortal(
-        <div
-          className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm"
-          onClick={() => setContactOpen(false)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            data-testid="modal-content-area"
-            className={`absolute inset-y-0 left-0 flex items-center justify-center p-4 ${isChatPanelOpen ? 'right-[var(--glass-chat-width)]' : 'right-0'}`}
-          >
-          <div
-            className="relative w-full max-w-[640px] max-h-[85vh] overflow-y-auto rounded-xl bg-[#0c2127] px-6 py-8 sm:px-10 sm:py-11 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                (window as any).adobeDataLayer?.push({
-                  event: 'link click',
-                  content: {
-                    eventAction: 'Footer CTA',
-                    eventCategory: 'Footer',
-                    eventDestination: '',
-                    eventLabel: 'Close contact',
-                  },
-                });
-                setContactOpen(false);
-              }}
-              aria-label="Close"
-              className="absolute right-[18px] top-3 flex items-center justify-center text-white transition-colors hover:text-[#bd4257]"
-            >
-              <X className="h-7 w-7" strokeWidth={1.5} />
-            </button>
-            <MarketoContactForm onSuccess={() => { setContactOpen(false); setThankYouOpen(true); }} />
-          </div>
-          </div>
-        </div>,
-        document.body
-      )}
-      <ThankYouModal open={thankYouOpen} onClose={() => setThankYouOpen(false)} />
     </footer>
   );
 }

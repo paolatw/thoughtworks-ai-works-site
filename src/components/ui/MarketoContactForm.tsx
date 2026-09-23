@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { getQueryContext } from '@/lib/urlContext';
+import type { AvatarContext } from '@/types';
 
 interface MktoForm {
   onSuccess: (handler: (values: Record<string, unknown>, followUpUrl: string) => boolean | void) => void;
@@ -29,10 +30,14 @@ const MARKETO_SCRIPT_SRC = '//info.thoughtworks.com/js/forms2/js/forms2.min.js';
 
 interface MarketoContactFormProps {
   onSuccess?: () => void;
+  /** Overrides the URL-derived context (e.g. with the scene's active product
+   *  at the moment a "contact an architect" card was tapped). Falls back to
+   *  getQueryContext() when omitted, matching every existing call site. */
+  context?: AvatarContext;
 }
 
-export function MarketoContactForm({ onSuccess }: MarketoContactFormProps) {
-  const formId = getQueryContext() === 'aiworks' ? MARKETO_FORM_ID_AIWORKS : MARKETO_FORM_ID_AGENTWORKS;
+export function MarketoContactForm({ onSuccess, context }: MarketoContactFormProps) {
+  const formId = (context ?? getQueryContext()) === 'aiworks' ? MARKETO_FORM_ID_AIWORKS : MARKETO_FORM_ID_AGENTWORKS;
   const initialized = useRef(false);
 
   useEffect(() => {

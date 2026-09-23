@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef } from 'react';
 import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { isContactArchitectQuery } from '@/lib/contactArchitect';
 import { assetPath } from '@/lib/utils';
 import { resolveComponentImages } from '@/lib/componentImages';
 import { useScrollThumb } from '@/hooks/useScrollThumb';
@@ -50,6 +51,7 @@ function ChevronIcon({ flip }: { flip?: boolean }) {
 export function ComponentDetailLayout({ cards, badge, title, subtitle, image, followupQuestions, context }: LayoutProps) {
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
+  const openContactModal = useVoiceSessionStore((s) => s.openContactModal);
   const features = cards.filter((c) => c.type === 'feature');
   // Agent/works has no component imagery yet — show a placeholder instead of
   // AI/works-branded photos (resolveComponentImages/DEFAULT_HERO are AI/works-only).
@@ -139,6 +141,10 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
                           },
                         });
                         stopAvatarSpeech();
+                        if (isContactArchitectQuery(f.query)) {
+                          openContactModal(context);
+                          return;
+                        }
                         sendTextMessage(message);
                       }}
                       className="w-full min-h-24 lg:h-24 bg-ocean text-left flex items-center px-[34.85px] py-3 hover-text-underline animate-fade-in overflow-hidden"
@@ -194,6 +200,10 @@ export function ComponentDetailLayout({ cards, badge, title, subtitle, image, fo
                       },
                     });
                     stopAvatarSpeech();
+                    if (isContactArchitectQuery(q)) {
+                      openContactModal(context);
+                      return;
+                    }
                     sendTextMessage(q);
                   }}
                   className="relative shrink-0 w-[312px] h-[86px] px-[20px] py-[31px] flex flex-col justify-center items-start bg-[#003d4f] animate-fade-in hover-text-underline"

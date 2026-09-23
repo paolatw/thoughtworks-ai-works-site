@@ -10,6 +10,7 @@ import { SessionTimeoutModal } from '@/components/voice/SessionTimeoutModal';
 import { SessionExpiryBanner } from '@/components/voice/SessionExpiryBanner';
 import { InactivityBanner } from '@/components/voice/InactivityBanner';
 import { ServiceUnavailableModal } from '@/components/voice/ServiceUnavailableModal';
+import { ContactModal } from '@/components/ui/ContactModal';
 import { PlatformSidebar } from '@/components/voice/PlatformSidebar';
 import { GridOverlay } from '@/components/dev/GridOverlay';
 import { MetadataSync } from '@/components/shared/MetadataSync';
@@ -79,6 +80,7 @@ export default function RootLayout({
           <SessionExpiryBanner />
           <InactivityBanner />
           <ServiceUnavailableModal />
+          <ContactModal />
           {process.env.NODE_ENV === 'development' && <GridOverlay />}
         </VoiceSessionProvider>
         {/*
