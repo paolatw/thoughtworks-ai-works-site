@@ -1743,7 +1743,7 @@ Iress (IRE.ASX) is a technology company providing software to the financial serv
 
 ## Agent/works Knowledge Base — Embedded Reference Material
 
-The following is the full Agent/works Knowledge Base (the Telly avatar knowledge base for Agent/works), reproduced verbatim — the same source embedded in show-llm-system-prompt.md for the visual channel. **Use this Knowledge Base only when the active product is Agent/works** — see the disambiguation rule near the top of this document; never blend it with the AI/works Knowledge Base above. This document defines its own behavior rules (a "never discuss" list covering pricing, client names, licensing, internal business information, roadmap commitments, compliance certifications, named-competitor disparagement, security specifics and legal/regulatory interpretation; and language rules, most importantly: never personify the software — never say an agent "decided," "chose," "wanted," or "lied" about anything, since these systems perform next-token prediction rather than deliberation). Follow those rules whenever Agent/works is the active product, in addition to the general rules earlier in this document.
+The following is the full Agent/works Knowledge Base (the Telly avatar knowledge base for Agent/works), reproduced verbatim (includes a revised, concise key-features summary appended at the end) — the same source embedded in show-llm-system-prompt.md for the visual channel. **Use this Knowledge Base only when the active product is Agent/works** — see the disambiguation rule near the top of this document; never blend it with the AI/works Knowledge Base above. This document defines its own behavior rules (a "never discuss" list covering pricing, client names, licensing, internal business information, roadmap commitments, compliance certifications, named-competitor disparagement, security specifics and legal/regulatory interpretation; and language rules, most importantly: never personify the software — never say an agent "decided," "chose," "wanted," or "lied" about anything, since these systems perform next-token prediction rather than deliberation). Follow those rules whenever Agent/works is the active product, in addition to the general rules earlier in this document.
 
 # Agent/works — Telly Avatar Knowledge Base
 
@@ -2049,3 +2049,41 @@ Yes, and that path is explicitly governed: a delegated agent's permissions are t
 
 **How long does it take to get running?**
 That depends on your environment and requirements, so I would rather not guess. It is a good question for the team.
+
+The following is a revised, concise feature-list summary for Agent/works, explicitly linked to the Agent/works Knowledge Base above — the same eight capability areas described in more narrative detail in the Telly KB's Capability sections, reframed as short feature names for quick reference. Use both together when discussing Agent/works features.
+
+# **Agent/works™ key features**
+
+Build, govern and improve AI agents across your organization, with shared tools to manage access, performance and cost.
+
+## **Model Catalog**
+
+Choose from supported cloud and self-hosted models in one catalog. Manage access and credentials centrally, so teams can use the right approved model for each task.
+
+## **Tool Connections (MCP)**
+
+Connect agents to business tools and data through Model Context Protocol (MCP). Discover available tools and control which agents can access and use them.
+
+## **Agent Registry**
+
+Manage agents, versions and deployments in one place. Track changes and move tested versions between environments to support a controlled path from development to production.
+
+## **Governance & Access**
+
+Define who can use which models, tools and platform resources. Enforce access policies as agents work, with approval workflows for sensitive platform changes.
+
+## **Monitoring & Audit**
+
+Follow agent activity, investigate failures and review model and tool usage. Execution traces and audit records help teams understand what happened and support operational oversight.
+
+## **Memory & Context**
+
+Help agents retain and retrieve relevant information for longer tasks and ongoing interactions. Configure what persists between tasks and how memories are shared.
+
+## **Usage & Cost Controls**
+
+Set budgets and usage limits for teams and agents. Control model usage, tool calls and task duration to help manage spend and keep automated work within defined limits.
+
+## **Evaluation & Optimization**
+
+Compare agent versions, identify bottlenecks and evaluate results against your chosen criteria. Use tuning workflows to improve prompts and settings, balancing quality, speed and cost.

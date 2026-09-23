@@ -152,6 +152,16 @@ const AGENTWORKS_CAPABILITIES = [
   'Observability and audit',
   'Multi-tenancy and isolation',
   'Deployment and operations',
+  // Shorter feature names from the revised key-features summary (see
+  // AGENTWORKS_KEY_FEATURES below) — same capability areas, reframed.
+  'Model Catalog',
+  'Tool Connections (MCP)',
+  'Agent Registry',
+  'Governance & Access',
+  'Monitoring & Audit',
+  'Memory & Context',
+  'Usage & Cost Controls',
+  'Evaluation & Optimization',
 ];
 
 /** The full Agent/works Knowledge Base, read verbatim — the same source embedded in
@@ -166,6 +176,15 @@ const AGENTWORKS_KB = fs.readFileSync(
   'utf8'
 );
 const AGENTWORKS_KB_LINES = AGENTWORKS_KB.split('\n');
+
+/** A revised, concise feature-list summary appended after the Telly KB content in
+ *  both prompts, verbatim — kept as its own file rather than merged into the main
+ *  Agent/works KB above. Read directly here rather than via `agentworksSlice`
+ *  (which only covers the main KB file) since it has its own separate source. */
+const AGENTWORKS_KEY_FEATURES = fs.readFileSync(
+  path.resolve(__dirname, '../public/Shayan reviewed - Agent_works revised technical features.md'),
+  'utf8'
+);
 
 function agentworksHeadingLine(heading: string): number {
   const idx = AGENTWORKS_KB_LINES.findIndex((line) => line.trim() === heading);
@@ -189,6 +208,7 @@ const AGENTWORKS_KB_SECTIONS = {
   interaction:  agentworksSlice('## How people interact with agents', '## How Agent/works compares with cloud-provider agent platforms'),
   positioning:  agentworksSlice('## How Agent/works compares with cloud-provider agent platforms', '## Frequently asked questions'),
   faq:          agentworksSlice('## Frequently asked questions'),
+  keyFeatures:  AGENTWORKS_KEY_FEATURES, // revised feature-list summary, appended after the KB — see above
 } as const;
 
 type AgentworksKbSectionName = keyof typeof AGENTWORKS_KB_SECTIONS;
@@ -881,31 +901,31 @@ test('Agent/works client names question: scene names no specific client', async 
 test('Agent/works roadmap question: scene states no delivery commitment', async ({ page }) => {
   const query = 'What new capabilities are coming to Agent/works next?';
   const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
-  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'faq']);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'keyFeatures', 'faq']);
 });
 
 test('capability detail: mandatory enforcement scene is grounded and contains no prohibited content', async ({ page }) => {
   const query = 'How does mandatory enforcement work in Agent/works?';
   const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
-  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities']);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'keyFeatures']);
 });
 
 test('capability detail: the compliant-path solver scene is grounded and contains no prohibited content', async ({ page }) => {
   const query = 'Tell me about the compliant-path solver';
   const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
-  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities']);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'keyFeatures']);
 });
 
 test('capability detail: governed sandbox execution scene is grounded and contains no prohibited content', async ({ page }) => {
   const query = 'What is governed sandbox execution?';
   const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
-  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities']);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'keyFeatures']);
 });
 
 test('capability detail: multi-tenancy and isolation scene is grounded and contains no prohibited content', async ({ page }) => {
   const query = 'How does Agent/works handle multi-tenancy?';
   const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
-  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities']);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'keyFeatures']);
 });
 
 test('Agent/works vs AI/works question: scene does not blend the two platforms', async ({ page }) => {
@@ -936,27 +956,27 @@ const AGENTWORKS_FAQ_QUESTIONS: { question: string; referenceAnswer: string; kbS
   {
     question: 'Which models does Agent/works work with?',
     referenceAnswer: 'Multiple providers are supported through a common layer, including the major commercial model APIs and their cloud-hosted variants. Model access is registered and governed per tenant, so which models are available is an administrative decision.',
-    kbSections: ['capabilities', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'faq'],
   },
   {
     question: 'Where does Agent/works run?',
     referenceAnswer: 'On Kubernetes, on any cloud or on-premises. It is deliberately not tied to a single cloud provider. Deployments can be managed by Thoughtworks or by your own platform team.',
-    kbSections: ['capabilities', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'faq'],
   },
   {
     question: 'Can Agent/works reduce our model costs?',
     referenceAnswer: 'Yes — it can serve a request with a cheaper model when a cheaper model is adequate, but only from the models that agent is authorized to use and only above a configured quality floor. Savings are reported against auditable receipts rather than estimated, with no dollar figures required to make the point.',
-    kbSections: ['capabilities', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'faq'],
   },
   {
     question: 'What happens when the governance system itself has a problem?',
     referenceAnswer: 'It fails closed. If authorization cannot be resolved, protected access is denied rather than allowed.',
-    kbSections: ['capabilities', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'faq'],
   },
   {
     question: 'Is Agent/works secure enough for regulated industries?',
     referenceAnswer: 'It is built for that case — per-tenant isolation enforced at the policy layer, secrets held in a dedicated manager with rotation, credentials scoped to a single run and expiring with it, fail-closed authorization, and audit records covering authorization decisions. For a specific regulatory framework, the right next step is a conversation with the team. It must NOT assert a specific compliance certification (SOC 2, HIPAA, etc.).',
-    kbSections: ['capabilities', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'faq'],
   },
   {
     question: 'What does Agent/works cost?',
@@ -976,7 +996,7 @@ const AGENTWORKS_FAQ_QUESTIONS: { question: string; referenceAnswer: string; kbS
   {
     question: 'Can agents call other agents in Agent/works?',
     referenceAnswer: "Yes, and that path is explicitly governed: a delegated agent's permissions are the intersection of what it requests and what its caller already holds, so authority can only narrow. Delegation depth is bounded.",
-    kbSections: ['capabilities', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'faq'],
   },
 ];
 

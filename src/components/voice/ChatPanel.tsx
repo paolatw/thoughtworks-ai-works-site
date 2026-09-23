@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { ToolCallIndicator } from './ToolCallIndicator';
 import { assetPath } from '@/lib/utils';
@@ -177,28 +176,9 @@ export function ChatPanel() {
                   />
                 </div>
 
-                {/* Message + feedback */}
-                <div className="flex-1 inline-flex flex-col justify-start items-start gap-3.5">
-                  {/* Agent bubble */}
-                  <div className="self-stretch justify-center text-white text-base font-normal leading-6">
-                    {t.text}
-                  </div>
-
-                  {/* Thumbs feedback */}
-                  <div className="inline-flex justify-start items-center gap-4">
-                    <button
-                      className="text-white/30 hover:text-white/70 transition-colors"
-                      title="Helpful"
-                    >
-                      <ThumbsUp className="w-4 h-4" />
-                    </button>
-                    <button
-                      className="text-white/30 hover:text-white/70 transition-colors"
-                      title="Not helpful"
-                    >
-                      <ThumbsDown className="w-4 h-4" />
-                    </button>
-                  </div>
+                {/* Agent bubble */}
+                <div className="flex-1 self-stretch justify-center text-white text-base font-normal leading-6">
+                  {t.text}
                 </div>
               </div>
             );
