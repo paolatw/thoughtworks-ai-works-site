@@ -9,10 +9,25 @@
 // opening the contact form.
 const LEGACY_RESERVED_QUERY = 'contact:architect';
 
-export function isContactArchitectCard(card?: { type?: string; query?: string | null } | null): boolean {
+// Belt-and-suspenders fallback: even with the dedicated `contact` type, the
+// show-LLM sometimes still emits this as an ordinary `feature`/`component`
+// card whose label AND query are both natural-language human-handoff phrasing
+// (e.g. text "Talk to a Thoughtworks architect to explore further", query
+// "Contact an architect") — neither the `contact` type nor the exact legacy
+// literal above catches that. This regex recognizes the intent regardless of
+// exact wording, so the card still opens the modal instead of round-tripping
+// through Catherine as a chat message that never surfaces the form.
+const CONTACT_INTENT_RE =
+  /\b(?:contact|talk to|speak (?:with|to)|connect(?: you| me)? with|reach out to|get in touch with|set up (?:a |some )?(?:time|call|meeting)(?: with)?|schedule (?:a |some )?(?:time|call|meeting)(?: with)?)\b[\s\S]{0,60}\b(?:architect|thoughtworks team|the team|our team|sales|someone|a person)\b/i;
+
+export function isContactArchitectCard(
+  card?: { type?: string; text?: string; name?: string; query?: string | null } | null,
+): boolean {
   if (!card) return false;
   if (card.type === 'contact') return true;
   // Legacy fallback: an older prompt/cache may still emit the pre-DSL-type
   // reserved literal on a `feature`/`component` card's `query` field.
-  return card.query?.trim().toLowerCase() === LEGACY_RESERVED_QUERY;
+  if (card.query?.trim().toLowerCase() === LEGACY_RESERVED_QUERY) return true;
+  const haystack = [card.text, card.name, card.query].filter(Boolean).join(' ');
+  return CONTACT_INTENT_RE.test(haystack);
 }

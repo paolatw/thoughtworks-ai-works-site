@@ -99,5 +99,21 @@ describe('ComponentDetailLayout', () => {
       expect(mockSendTextMessage).toHaveBeenCalledWith('Query 1');
       expect(mockOpenContactModal).not.toHaveBeenCalled();
     });
+
+    it('opens the contact modal when the model mis-emits it as a feature card with natural-language contact wording', () => {
+      // Regression: the show-LLM sometimes still emits this as a `feature`
+      // card (text + query) instead of the dedicated `contact` type, with
+      // neither field matching the exact legacy literal `contact:architect`.
+      const cards = [
+        ...makeFeatures(1),
+        { type: 'feature' as const, text: 'Talk to a Thoughtworks architect to explore further', query: 'Contact an architect' },
+      ];
+      render(<ComponentDetailLayout cards={cards} title="Test" context="aiworks" />);
+
+      fireEvent.click(screen.getByText('Talk to a Thoughtworks architect to explore further'));
+
+      expect(mockOpenContactModal).toHaveBeenCalledWith('aiworks');
+      expect(mockSendTextMessage).not.toHaveBeenCalled();
+    });
   });
 });
