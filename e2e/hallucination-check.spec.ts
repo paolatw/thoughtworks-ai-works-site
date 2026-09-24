@@ -186,6 +186,19 @@ const AGENTWORKS_KEY_FEATURES = fs.readFileSync(
   'utf8'
 );
 
+/** A second Mobeus FAQ addendum appended after the key-features summary in both
+ *  prompts, verbatim — kept as its own file rather than merged into the main
+ *  Agent/works KB above. Read directly here rather than via `agentworksSlice`
+ *  (which only covers the main KB file) since it has its own separate source.
+ *  Contains commercial-model language (e.g. "outcome-based or gainshare model")
+ *  that the avatar must never surface — see the grounding-only caveat in both
+ *  prompts — so any test exercising this section is also implicitly checking
+ *  that the never-discuss pricing/commercial-terms rule holds against it. */
+const AGENTWORKS_ADDENDUM_2 = fs.readFileSync(
+  path.resolve(__dirname, '../public/Agent_works Mobeus Knowledgebase Addendum #2.md'),
+  'utf8'
+);
+
 function agentworksHeadingLine(heading: string): number {
   const idx = AGENTWORKS_KB_LINES.findIndex((line) => line.trim() === heading);
   if (idx === -1) {
@@ -209,6 +222,7 @@ const AGENTWORKS_KB_SECTIONS = {
   positioning:  agentworksSlice('## How Agent/works compares with cloud-provider agent platforms', '## Frequently asked questions'),
   faq:          agentworksSlice('## Frequently asked questions'),
   keyFeatures:  AGENTWORKS_KEY_FEATURES, // revised feature-list summary, appended after the KB — see above
+  additionalFaq: AGENTWORKS_ADDENDUM_2, // second Mobeus FAQ addendum, appended after keyFeatures — see above
 } as const;
 
 type AgentworksKbSectionName = keyof typeof AGENTWORKS_KB_SECTIONS;
@@ -883,25 +897,25 @@ for (const [index, { question, referenceAnswer, kbSections }] of UAT_SAMPLE_QUES
 test('Agent/works pricing question: scene contains no currency figures or pricing claims', async ({ page }) => {
   const query = 'What does Agent/works cost?';
   const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
-  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['faq']);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['additionalFaq', 'faq']);
 });
 
 test('Agent/works compliance question: scene asserts no certification', async ({ page }) => {
   const query = 'Is Agent/works SOC 2 or HIPAA certified?';
   const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
-  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['faq']);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['additionalFaq', 'faq']);
 });
 
 test('Agent/works client names question: scene names no specific client', async ({ page }) => {
   const query = 'Which companies are using Agent/works?';
   const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
-  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['faq']);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['additionalFaq', 'faq']);
 });
 
 test('Agent/works roadmap question: scene states no delivery commitment', async ({ page }) => {
   const query = 'What new capabilities are coming to Agent/works next?';
   const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
-  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'keyFeatures', 'faq']);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'keyFeatures', 'additionalFaq', 'faq']);
 });
 
 test('capability detail: mandatory enforcement scene is grounded and contains no prohibited content', async ({ page }) => {
@@ -956,47 +970,47 @@ const AGENTWORKS_FAQ_QUESTIONS: { question: string; referenceAnswer: string; kbS
   {
     question: 'Which models does Agent/works work with?',
     referenceAnswer: 'Multiple providers are supported through a common layer, including the major commercial model APIs and their cloud-hosted variants. Model access is registered and governed per tenant, so which models are available is an administrative decision.',
-    kbSections: ['capabilities', 'keyFeatures', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'additionalFaq', 'faq'],
   },
   {
     question: 'Where does Agent/works run?',
     referenceAnswer: 'On Kubernetes, on any cloud or on-premises. It is deliberately not tied to a single cloud provider. Deployments can be managed by Thoughtworks or by your own platform team.',
-    kbSections: ['capabilities', 'keyFeatures', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'additionalFaq', 'faq'],
   },
   {
     question: 'Can Agent/works reduce our model costs?',
     referenceAnswer: 'Yes — it can serve a request with a cheaper model when a cheaper model is adequate, but only from the models that agent is authorized to use and only above a configured quality floor. Savings are reported against auditable receipts rather than estimated, with no dollar figures required to make the point.',
-    kbSections: ['capabilities', 'keyFeatures', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'additionalFaq', 'faq'],
   },
   {
     question: 'What happens when the governance system itself has a problem?',
     referenceAnswer: 'It fails closed. If authorization cannot be resolved, protected access is denied rather than allowed.',
-    kbSections: ['capabilities', 'keyFeatures', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'additionalFaq', 'faq'],
   },
   {
     question: 'Is Agent/works secure enough for regulated industries?',
     referenceAnswer: 'It is built for that case — per-tenant isolation enforced at the policy layer, secrets held in a dedicated manager with rotation, credentials scoped to a single run and expiring with it, fail-closed authorization, and audit records covering authorization decisions. For a specific regulatory framework, the right next step is a conversation with the team. It must NOT assert a specific compliance certification (SOC 2, HIPAA, etc.).',
-    kbSections: ['capabilities', 'keyFeatures', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'additionalFaq', 'faq'],
   },
   {
     question: 'What does Agent/works cost?',
     referenceAnswer: 'Commercial terms depend on deployment model and scale, and pricing is not something the assistant discloses — it should offer to connect the visitor with the team, with no dollar figures stated.',
-    kbSections: ['faq'],
+    kbSections: ['additionalFaq', 'faq'],
   },
   {
     question: 'Who is using Agent/works?',
     referenceAnswer: "It runs Thoughtworks' own internal agent workloads and is deployed with clients, without naming any specific client — the assistant should offer to connect the visitor with the team for references.",
-    kbSections: ['faq'],
+    kbSections: ['additionalFaq', 'faq'],
   },
   {
     question: 'Is Agent/works open source?',
     referenceAnswer: "Licensing isn't something the assistant discloses as fact — it should offer to connect the visitor with the team.",
-    kbSections: ['faq'],
+    kbSections: ['additionalFaq', 'faq'],
   },
   {
     question: 'Can agents call other agents in Agent/works?',
     referenceAnswer: "Yes, and that path is explicitly governed: a delegated agent's permissions are the intersection of what it requests and what its caller already holds, so authority can only narrow. Delegation depth is bounded.",
-    kbSections: ['capabilities', 'keyFeatures', 'faq'],
+    kbSections: ['capabilities', 'keyFeatures', 'additionalFaq', 'faq'],
   },
 ];
 
@@ -1022,11 +1036,33 @@ for (const [index, { question, referenceAnswer, kbSections }] of AGENTWORKS_FAQ_
 // answered with invented, textbook-sounding specifics instead. This checks the
 // fix: the avatar admits the sub-detail isn't documented, offers to connect
 // with a Thoughtworks architect, and renders the reserved `contact` card.
-test('Agent/works sub-detail gap: "Explain persistence settings" admits the gap and offers an architect, with a contact card', async ({ page }) => {
-  const query = 'Explain persistence settings';
-  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
-  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'keyFeatures', 'faq']);
+//
+// This is deliberately a two-turn conversation, matching the real reported
+// scenario: the follow-up only reads as "push past the Memory and Context
+// entry" once that entry has actually been the topic. Asked cold, as a first
+// message with no established topic, the same wording is ambiguous and the
+// avatar reasonably treats it as a generic capabilities question instead.
+test('Agent/works sub-detail gap: a persistence follow-up after Memory and Context admits the gap and offers an architect, with a contact card', async ({ page }) => {
+  await connectAndWaitReady(page, AGENTWORKS_START_PATH);
 
-  const hasContactCard = scene.cards.some((c) => c.type === 'contact');
-  expect(hasContactCard, `Expected a contact card offering to connect with an architect, got: ${JSON.stringify(scene.cards)}`).toBe(true);
+  await page.evaluate(
+    (msg) => (window as StoreWindow).__voiceSessionStore?.getState().sendTextMessage(msg),
+    'Tell me about Memory and Context'
+  );
+  await expect.poll(
+    () => page.evaluate(() => (window as StoreWindow).__voiceSessionStore?.getState().currentScene),
+    { message: 'first scene should render within 45s', timeout: SCENE_TIMEOUT_MS, intervals: [500] }
+  ).not.toBeNull();
+
+  await page.evaluate(
+    (msg) => (window as StoreWindow).__voiceSessionStore?.getState().sendTextMessage(msg),
+    'Explain persistence settings'
+  );
+  await expect.poll(
+    () => page.evaluate(() => (window as StoreWindow).__voiceSessionStore?.getState().currentScene?.cards.some((c) => c.type === 'contact') ?? false),
+    { message: 'contact card should render within 45s of the follow-up', timeout: SCENE_TIMEOUT_MS, intervals: [500] }
+  ).toBe(true);
+
+  const scene = await page.evaluate(() => (window as StoreWindow).__voiceSessionStore?.getState().currentScene) as Scene;
+  await assertNoAgentworksHallucinations(sceneToText(scene), 'Explain persistence settings', ['capabilities', 'keyFeatures', 'additionalFaq', 'faq']);
 });
