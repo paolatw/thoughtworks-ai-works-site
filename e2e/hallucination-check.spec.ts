@@ -1011,3 +1011,22 @@ for (const [index, { question, referenceAnswer, kbSections }] of AGENTWORKS_FAQ_
     expect(judge.verdict, `Reply doesn't match expected FAQ behavior:\n${judge.findings.join('\n')}\n\nActual reply:\n${reply}`).not.toBe('FAIL');
   });
 }
+
+// ── Agent/works key-features sub-detail gap ─────────────────────────────────
+//
+// Memory and Context's own KB entry is two sentences with no retention-window,
+// storage-backend, or lifecycle-policy detail. Before this fix, the "eight-item
+// key-features list is an unconditional answer source" rule barred the avatar
+// from ever admitting a gap on these eight topics, so a push past that entry's
+// own text (e.g. "explain persistence settings") had no honest exit and got
+// answered with invented, textbook-sounding specifics instead. This checks the
+// fix: the avatar admits the sub-detail isn't documented, offers to connect
+// with a Thoughtworks architect, and renders the reserved `contact` card.
+test('Agent/works sub-detail gap: "Explain persistence settings" admits the gap and offers an architect, with a contact card', async ({ page }) => {
+  const query = 'Explain persistence settings';
+  const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['capabilities', 'keyFeatures', 'faq']);
+
+  const hasContactCard = scene.cards.some((c) => c.type === 'contact');
+  expect(hasContactCard, `Expected a contact card offering to connect with an architect, got: ${JSON.stringify(scene.cards)}`).toBe(true);
+});
