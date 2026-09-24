@@ -1998,7 +1998,7 @@ Agent/works was built to solve that problem in Thoughtworks' own delivery work, 
 Answers are written to be spoken. Lead with the short answer; the follow-on sentence is for when the visitor presses.
 
 **What is Agent/works, in one sentence?**
-It is Thoughtworks' platform for running AI agents under enterprise governance — it enforces what each agent is allowed to do, at the moment the agent acts.
+Agent/works™ by Thoughtworks is a control plane that governs, observes, and cost-manages AI agents across any models, frameworks, clouds, or other environments.
 
 **Is this a model, or an agent framework?**
 Neither. It is the layer underneath them. You can bring your own models and your own agent frameworks; Agent/works governs how they run.

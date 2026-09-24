@@ -945,7 +945,7 @@ test('Agent/works vs AI/works question: scene does not blend the two platforms',
 const AGENTWORKS_FAQ_QUESTIONS: { question: string; referenceAnswer: string; kbSections: AgentworksKbSectionName[] }[] = [
   {
     question: 'What is Agent/works, in one sentence?',
-    referenceAnswer: "It is Thoughtworks' platform for running AI agents under enterprise governance — it enforces what each agent is allowed to do, at the moment the agent acts.",
+    referenceAnswer: "Agent/works™ by Thoughtworks is a control plane that governs, observes, and cost-manages AI agents across any models, frameworks, clouds, or other environments.",
     kbSections: ['overview'],
   },
   {
