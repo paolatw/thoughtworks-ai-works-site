@@ -148,6 +148,20 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   }
 }
 
+/* ── PageFooter content cap ── */
+/* Below 768px: uncapped (footer content fills the full width, no chat-aware
+   reservation needed — chat panel is full-screen there anyway).
+   768px+: reserve the same chat-panel clearance used by .welcome-cards-row /
+   .scene-content > main, so footer text/CTA never sits under the chat panel. */
+:root {
+  --footer-cap: 100%;
+}
+@media (min-width: 768px) {
+  :root {
+    --footer-cap: calc(100vw - var(--glass-chat-width) - var(--grid-margin) - var(--grid-gutter));
+  }
+}
+
 /* ── Figma Grid System ── */
 :root {
   --grid-columns: 4;
@@ -171,6 +185,7 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
     --grid-margin: 32px;
     --grid-gutter: 24px;
     --avatar-header-clear: 80px; /* h-20 = 80px header on tablet */
+    --avatar-bg-size: cover;
     --text-mobile-cap: calc((100% + var(--grid-gutter)) / var(--grid-columns) * 4 - var(--grid-gutter));
   }
 }

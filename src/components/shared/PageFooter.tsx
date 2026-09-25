@@ -86,7 +86,7 @@ export function PageFooter({ variant = 'full', topGap = 'default' }: PageFooterP
       {ctaVisible && (
         <div
           className="flex flex-col gap-6 items-start md:flex-row md:items-center md:justify-between w-full"
-          style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
+          style={{ maxWidth: 'min(var(--footer-cap), 100%)' }}
         >
           <p className="font-body text-base font-normal leading-6 text-white">
             Take this further with the {worksTeamLabel}&#8482; team.
@@ -114,7 +114,7 @@ export function PageFooter({ variant = 'full', topGap = 'default' }: PageFooterP
       )}
       <p
         className="font-body text-[10px] sm:text-sm font-normal leading-4 text-slate-50"
-        style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
+        style={{ maxWidth: 'min(var(--footer-cap), 100%)' }}
       >
         You&rsquo;re chatting with an AI-powered avatar from Thoughtworks.
         It&rsquo;s an evolving beta, built on the current version of our
@@ -124,7 +124,7 @@ export function PageFooter({ variant = 'full', topGap = 'default' }: PageFooterP
       </p>
       <p
         className="font-body text-[10px] sm:text-sm font-normal leading-4 text-slate-50"
-        style={{ maxWidth: 'min(calc((100% + var(--grid-gutter)) / var(--grid-columns) * 8 - var(--grid-gutter)), 100%)' }}
+        style={{ maxWidth: 'min(var(--footer-cap), 100%)' }}
       >
         Our assistant helps you find content about AI/works&#8482; and Agent/works&#8482;. By asking a
         question, you acknowledge that we will process your data in accordance
