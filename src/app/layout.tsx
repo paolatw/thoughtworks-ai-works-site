@@ -35,6 +35,9 @@ export const metadata: Metadata = {
     index: false,
     follow: false,
   },
+  other: {
+    tw_country_locale: 'en-global',
+  },
 };
 
 
