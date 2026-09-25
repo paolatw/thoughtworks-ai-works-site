@@ -6,6 +6,7 @@ import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 export function SessionTimeoutModal() {
   const showTimeoutModal = useVoiceSessionStore((state) => state.showTimeoutModal);
   const refreshSession = useVoiceSessionStore((state) => state.refreshSession);
+  const dismissTimeoutModal = useVoiceSessionStore((state) => state.dismissTimeoutModal);
   const activeContext = useVoiceSessionStore((state) => state.activeContext);
   const productName = activeContext === 'agentworks' ? 'Agent/works™' : 'AI/works™';
 
@@ -27,7 +28,7 @@ export function SessionTimeoutModal() {
                 eventLabel: 'Close',
               },
             });
-            refreshSession();
+            dismissTimeoutModal();
           }}
           aria-label="Close"
           className="absolute right-[18px] top-3 flex items-center justify-center text-black transition-colors hover:text-[#bd4257]"

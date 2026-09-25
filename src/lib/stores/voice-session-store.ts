@@ -233,6 +233,7 @@ interface VoiceSessionState {
   // Session timeout actions
   refreshSession: () => Promise<void>;
   dismissExpiryBanner: () => void;
+  dismissTimeoutModal: () => void;
   recordActivity: () => void;
 
   // Connection resilience — see ServiceUnavailableModal
@@ -1262,6 +1263,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   dismissExpiryBanner: () => {
     set({ showExpiryBanner: false });
+  },
+
+  // Closing the timeout modal (vs. "Start new session") must not start a new
+  // conversation — it just returns to the homepage, same as End Conversation's
+  // disconnect() + clearScene() (the session itself is already torn down by
+  // the time this modal is shown).
+  dismissTimeoutModal: () => {
+    set({ showTimeoutModal: false, sceneActive: false, currentScene: null });
   },
 
   recordActivity: () => {
