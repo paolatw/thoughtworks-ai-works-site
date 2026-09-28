@@ -326,6 +326,46 @@ function fallbackCardsFor(context: AvatarContext): CardDef[] {
   return context === 'aiworks' ? FALLBACK_SCENE_CARDS : AGENTWORKS_FALLBACK_SCENE_CARDS;
 }
 
+// Confirmed live on production: many real questions about AI/works-specific
+// concepts never say the words "AI/works" at all (e.g. "What is the 3-3-3
+// method?", "What is in the Context Library?") but are still unambiguous once
+// you know the KB — see the disambiguation rule in
+// public/prompts/speak-llm-system-prompt.md ("names something that only
+// belongs to one of them ... '3-3-3' or 'Reverse Engineering' → AI/works;
+// 'enforcement layer,' 'sandbox,' or 'governing agents' → Agent/works").
+// Only include terms here that are genuinely unambiguous — e.g. "Control
+// Plane" is deliberately excluded: it's an AI/works component name, but
+// Agent/works' own FAQ describes Agent/works itself as "a control plane," so
+// guessing from that word alone would be confidently wrong half the time.
+// Generic terms like "governance" or "client stories" are excluded for the
+// same reason — no keyword here is worth a wrong, confident answer.
+const AIWORKS_ONLY_TERMS = [
+  /\b3[\s-]?3[\s-]?3\b/, // the 3-3-3 method, however it's punctuated/spoken
+  /\breverse engineering\b/,
+  /\brequirements capture\b/,
+  /\bcontext library\b/,
+  /\bcapabilities (?:and|&) industry solutions\b/,
+  /\bcomponents library\b/,
+  /\bdynamic spec development\b/,
+  /\bspec[\s-]?to[\s-]?code\b/,
+  /\bruntime operations\b/,
+  /\bllms? (?:and|&) slms?\b/,
+  /\bdeveloper portal\b/,
+  /\bsuper spec\b/,
+  /\bcodeconcise\b/,
+];
+const AGENTWORKS_ONLY_TERMS = [
+  /\bmandatory enforcement\b/,
+  /\bcompliant[\s-]?path solver\b/,
+  /\bgoverned sandbox\b/,
+  /\bsandbox execution\b/,
+  /\bmodel context protocol\b/,
+  /\b(?:governed )?tools? (?:and|&) mcp\b/,
+  /\bagent registry\b/,
+  /\busage (?:and|&) cost controls\b/,
+  /\bmodel catalog\b/,
+];
+
 // Confirmed via e2e/hallucination-check.spec.ts: when scene_viewer never returns
 // (a separate reliability issue — Catherine's own spoken reply is often already
 // correct by this point), the fallback previously defaulted straight to
@@ -341,6 +381,12 @@ function inferContextFromQuery(query: string | null): AvatarContext | null {
   const mentionsAgentWorks = /\bagent[\s/-]?works\b/.test(q);
   if (mentionsAiWorks && !mentionsAgentWorks) return 'aiworks';
   if (mentionsAgentWorks && !mentionsAiWorks) return 'agentworks';
+
+  const mentionsAiWorksConcept = AIWORKS_ONLY_TERMS.some((re) => re.test(q));
+  const mentionsAgentWorksConcept = AGENTWORKS_ONLY_TERMS.some((re) => re.test(q));
+  if (mentionsAiWorksConcept && !mentionsAgentWorksConcept) return 'aiworks';
+  if (mentionsAgentWorksConcept && !mentionsAiWorksConcept) return 'agentworks';
+
   return null;
 }
 
@@ -1879,13 +1925,24 @@ export function setupRoomEventListeners(
           const { currentScene } = get();
           if ((currentScene?.id ?? null) !== baselineId) return;
           warn('No scene_viewer response received in time; applying fallback scene', { segmentId: segment.id });
-          set((state) => ({
-            currentScene: buildFallbackScene(baselineQuery, inferContextFromQuery(baselineQuery) ?? state.activeContext ?? 'agentworks'),
-            skeletonLayout: null,
-            sceneActive: true,
-            sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
-            sceneFuture: [],
-          }));
+          set((state) => {
+            const resolvedContext = inferContextFromQuery(baselineQuery) ?? state.activeContext ?? 'agentworks';
+            return {
+              currentScene: buildFallbackScene(baselineQuery, resolvedContext),
+              skeletonLayout: null,
+              sceneActive: true,
+              sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
+              sceneFuture: [],
+              // Every real scene-setting path persists its resolved context into
+              // activeContext (see sceneDataFromParsedDsl callers below) so a later
+              // ambiguous query correctly inherits it — this fallback path was the
+              // one place that didn't, so an AI/works answer shown via fallback
+              // left activeContext silently stuck on its prior value (often the
+              // 'agentworks' default), and the next ambiguous fallback would guess
+              // wrong even though the visitor had just been shown AI/works content.
+              activeContext: resolvedContext,
+            };
+          });
         }, SCENE_FALLBACK_TIMEOUT_MS);
       }
     }
