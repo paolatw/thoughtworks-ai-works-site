@@ -45,6 +45,21 @@ agent:
     - label: AI/works™
       pattern: AI/works™
       replacement: AI Works
+    - label: Agent/works™
+      pattern: Agent/works™
+      replacement: Agent Works
+    - label: Agent/works
+      pattern: Agent/works
+      replacement: Agent Works
+    - label: Agent / works
+      pattern: Agent / works
+      replacement: Agent Works   
+    - label: 3/3/3
+      pattern: 3/3/3
+      replacement: 3 3 3
+    - label: 3-3-3  
+      pattern: 3-3-3
+      replacement: 3 3 3
   behavior:
     allowInterruptions: true
     interruptionThreshold: 0.5
@@ -53,7 +68,7 @@ agent:
   avatar:
     enabled: true
     provider: liveavatar
-    avatarId: b5630816-0197-4abd-a11f-5de6501dd6b7
+    avatarId: df4f8843-1fb5-4c52-9d6c-6c987299cfaf
     greetingWaitsForReady: true
 sceneGeneration:
   brainMode: ONE_BRAIN
