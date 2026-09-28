@@ -956,3 +956,32 @@ test.describe('--glass-chat-width aligns to column 9 at desktop', () => {
     expect(chatLeft).toBeCloseTo(sceneRight, 0);
   });
 });
+
+// ── Chat input font-size: iOS auto-zoom-on-focus prevention ───────────────────
+// iOS Safari zooms the page when a focused input's computed font-size is
+// below 16px. On this fixed-viewport layout that zoom then reveals a
+// horizontal scrollbar (the chat panel is sized to the full layout viewport
+// on mobile — see --glass-chat-width). The input must stay at 16px below the
+// md breakpoint to avoid triggering that zoom.
+
+test.describe('Chat input font-size (iOS zoom prevention)', () => {
+  test('mobile 375px → 16px (prevents iOS auto-zoom-on-focus)', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+    const fontSize = await page.evaluate(() => {
+      const el = document.querySelector('input[placeholder="Speak or Type your questions...."]');
+      return el ? getComputedStyle(el).fontSize : null;
+    });
+    expect(fontSize).toBe('16px');
+  });
+
+  test('desktop 1440px → 14px', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    const fontSize = await page.evaluate(() => {
+      const el = document.querySelector('input[placeholder="Speak or Type your questions...."]');
+      return el ? getComputedStyle(el).fontSize : null;
+    });
+    expect(fontSize).toBe('14px');
+  });
+});

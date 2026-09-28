@@ -245,7 +245,7 @@ export function ChatPanel() {
           }}
           onFocus={resetSleep}
           placeholder="Speak or Type your questions...."
-          className="flex-1 min-w-0 bg-transparent text-white text-sm placeholder:text-white/40 focus:outline-none font-body"
+          className="flex-1 min-w-0 bg-transparent text-white text-base md:text-sm placeholder:text-white/40 focus:outline-none font-body"
           disabled={!isConnected}
         />
         <button
