@@ -7,6 +7,7 @@ import {
   Track,
   RemoteTrack,
   RemoteTrackPublication,
+  TrackPublication,
   RemoteParticipant,
   Participant,
   ParticipantKind
@@ -25,6 +26,7 @@ import {
   logSiteFunction,
   log,
   warn,
+  alwaysWarn,
 } from '@/lib/observability';
 
 // Agent state from LiveKit
@@ -133,6 +135,14 @@ interface VoiceSessionState {
   avatarTogglePending: boolean;
   avatarVideoReady: boolean;
   avatarVideoTrack: RemoteTrack | null;
+  // True once the video track has been subscribed for a while without ever
+  // rendering a frame (post self-heal) — voice/audio stays healthy regardless.
+  // Drives a non-blocking "video unavailable" indicator; never triggers a
+  // reconnect on its own. See ControlBar.tsx's AVATAR_VIDEO_STALLED_MS.
+  avatarVideoStalled: boolean;
+  // Bumped to force BackgroundLayer to re-run track.attach() as a cheap,
+  // one-shot self-heal before the stalled state is reported.
+  avatarVideoReattachNonce: number;
   avatarAudioTrack: RemoteTrack | null;
   agentAudioTrack: RemoteTrack | null;
   avatarParticipant: RemoteParticipant | null;
@@ -209,6 +219,8 @@ interface VoiceSessionState {
   toggleAvatarVisible: () => void;
   toggleAvatarHard: () => Promise<void>;
   setAvatarVideoReady: (ready: boolean) => void;
+  reattachAvatarVideo: () => void;
+  reportAvatarVideoStalled: () => void;
   sendTextMessage: (text: string, opts?: { suppressSceneUpdate?: boolean }) => Promise<void>;
   toggleChatPanel: () => void;
   setPlatformSidebarOpen: (open: boolean) => void;
@@ -373,6 +385,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   avatarTogglePending: false,
   avatarVideoReady: false,
   avatarVideoTrack: null,
+  avatarVideoStalled: false,
+  avatarVideoReattachNonce: 0,
   avatarAudioTrack: null,
   agentAudioTrack: null,
   avatarParticipant: null,
@@ -563,6 +577,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       avatarTogglePending: false,
       avatarVideoReady: false,
       avatarVideoTrack: null,
+      avatarVideoStalled: false,
+      avatarVideoReattachNonce: 0,
       avatarAudioTrack: null,
       agentAudioTrack: null,
       avatarParticipant: null,
@@ -855,7 +871,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         avatarVisible: true,
         avatarAvailable: false,
         avatarTogglePending: false,
+        avatarVideoReady: false,
         avatarVideoTrack: null,
+        avatarVideoStalled: false,
+        avatarVideoReattachNonce: 0,
         avatarAudioTrack: null,
         agentAudioTrack: null,
         avatarParticipant: null,
@@ -925,7 +944,28 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // Gates the agent greeting so it doesn't speak over a blank background.
   setAvatarVideoReady: (ready: boolean) => {
     if (get().avatarVideoReady === ready) return;
-    set({ avatarVideoReady: ready });
+    set({ avatarVideoReady: ready, ...(ready ? { avatarVideoStalled: false } : {}) });
+  },
+
+  // Cheap, one-shot self-heal for a subscribed video track that hasn't
+  // rendered a frame yet — bumps a nonce that BackgroundLayer uses to re-run
+  // track.attach() (which itself re-triggers .play()). No-ops if the video
+  // already recovered on its own. See ControlBar.tsx's AVATAR_VIDEO_SELF_HEAL_MS.
+  reattachAvatarVideo: () => {
+    if (get().avatarVideoReady) return;
+    set((s) => ({ avatarVideoReattachNonce: s.avatarVideoReattachNonce + 1 }));
+  },
+
+  // Genuine "video never recovered" signal, distinct from
+  // reportAvatarConnectionFailure(): the voice session stays fully healthy, so
+  // this only surfaces a non-blocking indicator — it must never trigger a
+  // reconnect, which would tear down a healthy (possibly mid-greeting)
+  // session over a video-only problem. See ControlBar.tsx's
+  // AVATAR_VIDEO_STALLED_MS.
+  reportAvatarVideoStalled: () => {
+    if (get().avatarVideoReady || !get().avatarVideoTrack) return;
+    alwaysWarn('video track subscribed but never rendered a frame after self-heal attempt');
+    set({ avatarVideoStalled: true });
   },
 
   // Toggle avatar connection (hard)
@@ -1484,7 +1524,10 @@ export function setupRoomEventListeners(
         avatarVisible: true,
         avatarAvailable: false,
         avatarTogglePending: false,
+        avatarVideoReady: false,
         avatarVideoTrack: null,
+        avatarVideoStalled: false,
+        avatarVideoReattachNonce: 0,
         avatarAudioTrack: null,
         agentAudioTrack: null,
         avatarParticipant: null,
@@ -1521,6 +1564,8 @@ export function setupRoomEventListeners(
         set({
           avatarVideoTrack: track,
           avatarVideoReady: false,
+          avatarVideoStalled: false,
+          avatarVideoReattachNonce: 0,
           avatarParticipant: participant,
         });
       } else if (track.kind === Track.Kind.Audio) {
@@ -1561,7 +1606,7 @@ export function setupRoomEventListeners(
     const publishOnBehalf = participant.attributes?.['lk.publish_on_behalf'];
     if (publishOnBehalf) {
       if (track.kind === Track.Kind.Video) {
-        set({ avatarVideoTrack: null, avatarVideoReady: false });
+        set({ avatarVideoTrack: null, avatarVideoReady: false, avatarVideoStalled: false, avatarVideoReattachNonce: 0 });
       } else if (track.kind === Track.Kind.Audio) {
         set({ avatarAudioTrack: null, avatarAudioElement: null });
         applyAudioRouting(get);
@@ -1572,6 +1617,27 @@ export function setupRoomEventListeners(
     }
 
     track.detach();
+  });
+
+  // Avatar video muted/unmuted at the WebRTC transport layer (bandwidth
+  // backoff, HeyGen-side encoder pause, etc.) — the track stays subscribed
+  // (avatarVideoTrack non-null) throughout, so without this listener a mute
+  // is invisible: audio keeps flowing and nothing else notices the video has
+  // gone dark. Flipping avatarVideoReady back to false here both logs
+  // immediately and re-arms ControlBar.tsx's video-health watchdog.
+  room.on(RoomEvent.TrackMuted, (publication: TrackPublication, participant: Participant) => {
+    logLifecycle('TrackMuted', { kind: publication.kind, participant: participant.identity });
+    const publishOnBehalf = participant.attributes?.['lk.publish_on_behalf'];
+    if (publishOnBehalf && publication.kind === Track.Kind.Video) {
+      alwaysWarn('avatar video track muted at transport layer — HeyGen worker likely paused encoding', {
+        participant: participant.identity,
+      });
+      set({ avatarVideoReady: false });
+    }
+  });
+
+  room.on(RoomEvent.TrackUnmuted, (publication: TrackPublication, participant: Participant) => {
+    logLifecycle('TrackUnmuted', { kind: publication.kind, participant: participant.identity });
   });
 
   // Participant connected
@@ -1610,6 +1676,8 @@ export function setupRoomEventListeners(
         avatarParticipant: null,
         avatarVideoTrack: null,
         avatarVideoReady: false,
+        avatarVideoStalled: false,
+        avatarVideoReattachNonce: 0,
         avatarAudioTrack: null,
         avatarAudioElement: null,
       });
@@ -1757,7 +1825,10 @@ export function setupRoomEventListeners(
       avatarVisible: true,
       avatarAvailable: false,
       avatarTogglePending: false,
+      avatarVideoReady: false,
       avatarVideoTrack: null,
+      avatarVideoStalled: false,
+      avatarVideoReattachNonce: 0,
       avatarAudioTrack: null,
       agentAudioTrack: null,
       avatarParticipant: null,

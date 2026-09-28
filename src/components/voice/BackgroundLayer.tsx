@@ -1,13 +1,16 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { assets } from '@/assets';
+import { alwaysWarn } from '@/lib/observability';
 
 export function BackgroundLayer() {
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
   const agentState = useVoiceSessionStore((s) => s.agentState);
   const avatarVideoTrack = useVoiceSessionStore((s) => s.avatarVideoTrack);
+  const avatarVideoReady = useVoiceSessionStore((s) => s.avatarVideoReady);
+  const avatarVideoReattachNonce = useVoiceSessionStore((s) => s.avatarVideoReattachNonce);
   const avatarEnabled = useVoiceSessionStore((s) => s.avatarEnabled);
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const avatarThumbnailUrl = useVoiceSessionStore((s) => s.avatarThumbnailUrl);
@@ -19,13 +22,25 @@ export function BackgroundLayer() {
   const showAvatarVideo = avatarEnabled && avatarVisible && !!avatarVideoTrack;
   const bgImage = avatarThumbnailUrl || assets.backgroundHero;
 
+  // Diagnostic only — lets a broken fallback image be told apart from a
+  // broken avatar video track purely from console output, since both would
+  // otherwise look like the same "dark blank area" symptom.
+  useEffect(() => {
+    const img = new window.Image();
+    img.onerror = () => alwaysWarn('fallback hero image failed to load', { src: bgImage });
+    img.src = bgImage;
+  }, [bgImage]);
+
   const videoRef = useCallback(
     (el: HTMLVideoElement | null) => {
       if (el && avatarVideoTrack) {
         avatarVideoTrack.attach(el);
       }
     },
-    [avatarVideoTrack]
+    // avatarVideoReattachNonce is a dependency purely to force this ref
+    // callback to re-run (React detaches then reattaches) as a cheap self-heal
+    // when the video track has stalled — see ControlBar.tsx's reattachAvatarVideo.
+    [avatarVideoTrack, avatarVideoReattachNonce]
   );
 
   return (
@@ -44,7 +59,7 @@ export function BackgroundLayer() {
           backgroundSize: 'var(--avatar-bg-size)',
           minWidth: '100vw',
           minHeight: '100vh',
-          opacity: showAvatarVideo ? 0 : isConnected ? 1 : 0.8,
+          opacity: showAvatarVideo && avatarVideoReady ? 0 : isConnected ? 1 : 0.8,
           filter: `brightness(var(--theme-video-brightness)) saturate(var(--theme-video-saturate))`,
           transition: 'opacity 0.6s ease, filter 0.6s ease',
         }}
@@ -58,9 +73,21 @@ export function BackgroundLayer() {
             autoPlay
             playsInline
             muted
+            poster={bgImage}
             className="avatar-video"
             onPlaying={() => setAvatarVideoReady(true)}
             onLoadedData={() => setAvatarVideoReady(true)}
+            onError={(e) => {
+              const el = e.currentTarget;
+              alwaysWarn('<video> element error', { code: el.error?.code, message: el.error?.message });
+              setAvatarVideoReady(false);
+            }}
+            onStalled={() => {
+              // Diagnostic only — onStalled also fires transiently on healthy
+              // streams (brief buffering), so it must not flip avatarVideoReady
+              // itself. ControlBar.tsx's watchdog decides "never recovered."
+              alwaysWarn('<video> playback stalled (no data for expected interval)');
+            }}
             style={{
               width: '100%',
               height: '100%',

@@ -27,6 +27,20 @@ const AVATAR_READY_FALLBACK_MS = 8000;
 // mid-greeting.
 const AVATAR_CONNECTION_FAILURE_MS = 20000;
 
+// AVATAR_CONNECTION_FAILURE_MS's watchdog stops watching the instant a video
+// track subscribes — a track that arrives but never decodes a frame (HeyGen-
+// side mute, stuck decoder) would otherwise go undetected forever, since the
+// voice/audio session stays fully healthy. These two timers start a second,
+// independent window once a track exists: first a cheap, silent self-heal
+// (re-attach the track once), then — only if that didn't help — a
+// non-blocking "video unavailable" indicator. Deliberately does NOT escalate
+// to reportAvatarConnectionFailure()/reconnect: that would tear down a
+// healthy voice session over a video-only problem, repeating the exact
+// duplicate-greeting regression AVATAR_CONNECTION_FAILURE_MS was narrowed to
+// avoid.
+const AVATAR_VIDEO_SELF_HEAL_MS = 9000;
+const AVATAR_VIDEO_STALLED_MS = 18000;
+
 // How long the "Stop speaking" onboarding tooltip stays visible once the
 // controls first become ready.
 const STOP_TOOLTIP_VISIBLE_MS = 4000;
@@ -126,6 +140,9 @@ export function ControlBar() {
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const avatarVideoReady = useVoiceSessionStore((s) => s.avatarVideoReady);
   const avatarVideoTrack = useVoiceSessionStore((s) => s.avatarVideoTrack);
+  const avatarVideoStalled = useVoiceSessionStore((s) => s.avatarVideoStalled);
+  const reattachAvatarVideo = useVoiceSessionStore((s) => s.reattachAvatarVideo);
+  const reportAvatarVideoStalled = useVoiceSessionStore((s) => s.reportAvatarVideoStalled);
 
   const isConnected = sessionState === 'connected';
 
@@ -165,6 +182,22 @@ export function ControlBar() {
     }, AVATAR_CONNECTION_FAILURE_MS);
     return () => clearTimeout(timer);
   }, [avatarTrackMissing, reportAvatarConnectionFailure]);
+
+  // Video-health watchdog: fills the gap left by avatarTrackMissing above,
+  // which stops watching the instant a track subscribes. Tracks whether a
+  // subscribed video track ever renders a frame; if not, self-heals once,
+  // then reports a stall for a non-blocking UI indicator (never a reconnect —
+  // see the constants' comment above).
+  const avatarVideoUnhealthy = isConnected && avatarEnabled && avatarVisible && !!avatarVideoTrack && !avatarVideoReady;
+  useEffect(() => {
+    if (!avatarVideoUnhealthy) return;
+    const selfHealTimer = setTimeout(reattachAvatarVideo, AVATAR_VIDEO_SELF_HEAL_MS);
+    const stalledTimer = setTimeout(reportAvatarVideoStalled, AVATAR_VIDEO_STALLED_MS);
+    return () => {
+      clearTimeout(selfHealTimer);
+      clearTimeout(stalledTimer);
+    };
+  }, [avatarVideoUnhealthy, avatarVideoTrack, reattachAvatarVideo, reportAvatarVideoStalled]);
 
   // Controls (and the live microphone) are only ready once the avatar is fully
   // loaded — or the safety-net fallback fires.
@@ -348,6 +381,20 @@ export function ControlBar() {
             {controlsReady && (
               <div className="flex items-center gap-[8px] md:gap-[12px]">
                 <ThinkingIndicator />
+
+                {avatarVideoStalled && (
+                  <div className="flex h-[33px] px-[17px] py-[9px] border border-white/0 backdrop-blur-[2px] items-center gap-[8px]">
+                    <span className="hidden md:inline font-['Inter'] text-[14px] font-normal leading-[20px] whitespace-nowrap text-white">
+                      Video unavailable — audio still active
+                    </span>
+                    <button
+                      onClick={() => reattachAvatarVideo()}
+                      className="font-['Inter'] text-[14px] font-normal leading-[20px] underline whitespace-nowrap text-white hover:opacity-80"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
 
                 {/* Stop speaking */}
                 <div ref={stopButtonRef} onMouseEnter={handleStopMouseEnter} onMouseLeave={handleStopMouseLeave}>

@@ -151,6 +151,15 @@ export function warn(...args: unknown[]): void {
   console.warn(...args);
 }
 
+// ── Unconditional — avatar-video health diagnostics ─────────────────────────
+// Unlike every other function in this file, this is NOT gated behind
+// window.observability. A broken avatar video track (voice healthy, no frame
+// ever decodes) must leave a trace in a real user's/QA's console without
+// anyone needing to flip the debug flag first.
+export function alwaysWarn(...args: unknown[]): void {
+  console.warn('[avatar-video]', ...args);
+}
+
 // ── Orange — Site Functions ─────────────────────────────────────────────────
 
 export function logSiteFunction(

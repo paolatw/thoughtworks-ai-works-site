@@ -348,3 +348,94 @@ describe('leaked scene DSL recovery — context propagation', () => {
     expect(state.transcripts.find((t) => t.id === 'seg-2')?.text).toBe('');
   });
 });
+
+describe('avatar video health — TrackMuted/TrackUnmuted and self-heal actions', () => {
+  let room: ReturnType<typeof createFakeRoom>;
+  const avatarParticipant = { identity: 'avatar-1', attributes: { 'lk.publish_on_behalf': 'agent-1' } };
+
+  beforeEach(() => {
+    room = createFakeRoom();
+    useVoiceSessionStore.setState({
+      avatarVideoTrack: { kind: 'video' } as any,
+      avatarVideoReady: true,
+      avatarVideoStalled: false,
+      avatarVideoReattachNonce: 0,
+    });
+    setupRoomEventListeners(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+  });
+
+  it('flips avatarVideoReady to false when the avatar worker mutes its video track', () => {
+    room.emit(RoomEvent.TrackMuted, { kind: 'video' }, avatarParticipant);
+
+    expect(useVoiceSessionStore.getState().avatarVideoReady).toBe(false);
+  });
+
+  it('ignores a mute on a non-avatar or non-video publication', () => {
+    room.emit(RoomEvent.TrackMuted, { kind: 'audio' }, avatarParticipant);
+    expect(useVoiceSessionStore.getState().avatarVideoReady).toBe(true);
+
+    room.emit(RoomEvent.TrackMuted, { kind: 'video' }, { identity: 'agent-1', attributes: {} });
+    expect(useVoiceSessionStore.getState().avatarVideoReady).toBe(true);
+  });
+
+  it('TrackUnmuted does not throw and leaves state untouched', () => {
+    expect(() => room.emit(RoomEvent.TrackUnmuted, { kind: 'video' }, avatarParticipant)).not.toThrow();
+    expect(useVoiceSessionStore.getState().avatarVideoReady).toBe(true);
+  });
+
+  describe('reattachAvatarVideo', () => {
+    it('no-ops when the video is already ready', () => {
+      useVoiceSessionStore.setState({ avatarVideoReady: true, avatarVideoReattachNonce: 0 });
+      useVoiceSessionStore.getState().reattachAvatarVideo();
+      expect(useVoiceSessionStore.getState().avatarVideoReattachNonce).toBe(0);
+    });
+
+    it('bumps the reattach nonce when the video has not rendered a frame', () => {
+      useVoiceSessionStore.setState({ avatarVideoReady: false, avatarVideoReattachNonce: 0 });
+      useVoiceSessionStore.getState().reattachAvatarVideo();
+      expect(useVoiceSessionStore.getState().avatarVideoReattachNonce).toBe(1);
+    });
+  });
+
+  describe('reportAvatarVideoStalled', () => {
+    it('sets avatarVideoStalled when the track exists but is not ready', () => {
+      useVoiceSessionStore.setState({
+        avatarVideoTrack: { kind: 'video' } as any,
+        avatarVideoReady: false,
+        avatarVideoStalled: false,
+      });
+      useVoiceSessionStore.getState().reportAvatarVideoStalled();
+      expect(useVoiceSessionStore.getState().avatarVideoStalled).toBe(true);
+    });
+
+    it('no-ops if the video is already ready', () => {
+      useVoiceSessionStore.setState({
+        avatarVideoTrack: { kind: 'video' } as any,
+        avatarVideoReady: true,
+        avatarVideoStalled: false,
+      });
+      useVoiceSessionStore.getState().reportAvatarVideoStalled();
+      expect(useVoiceSessionStore.getState().avatarVideoStalled).toBe(false);
+    });
+
+    it('no-ops if the track is gone', () => {
+      useVoiceSessionStore.setState({
+        avatarVideoTrack: null,
+        avatarVideoReady: false,
+        avatarVideoStalled: false,
+      });
+      useVoiceSessionStore.getState().reportAvatarVideoStalled();
+      expect(useVoiceSessionStore.getState().avatarVideoStalled).toBe(false);
+    });
+  });
+
+  it('setAvatarVideoReady(true) clears a previously reported stall', () => {
+    useVoiceSessionStore.setState({
+      avatarVideoTrack: { kind: 'video' } as any,
+      avatarVideoReady: false,
+      avatarVideoStalled: true,
+    });
+    useVoiceSessionStore.getState().setAvatarVideoReady(true);
+    expect(useVoiceSessionStore.getState().avatarVideoStalled).toBe(false);
+  });
+});
