@@ -71,11 +71,6 @@ sessionLifecycle:
 prompts:
   speakLlm: public/prompts/speak-llm-system-prompt.md
   showLlm: public/prompts/show-llm-system-prompt.md
-knowledgeBases:
-  - name: AI Works KB
-    slug: ai-works-kb
-    searchTopK: 3
-    searchScoreThreshold: 0.3
 paths:
   siteFunctions: src/site-functions/register.ts
   teleComponents: src/components/tele-components/component-registry.ts
