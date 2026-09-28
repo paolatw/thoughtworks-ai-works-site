@@ -15,7 +15,14 @@ import {
 import { ComponentTemplate, SceneData, CardDef, AvatarContext } from '@/types';
 import { parseDSL, type ParsedDSL } from '@/utils/parseDSL';
 import { resolveContextFromSearch } from '@/lib/urlContext';
-import { setInformTeleRoom } from '@/utils/informTele';
+import { setInformTeleRoom, informTele } from '@/utils/informTele';
+import {
+  sanitizeBrandSpelling,
+  stripSuspectedInjectedWord,
+  noteUserMessage,
+  getPendingInjectionAttemptWord,
+  BRAND_CORRECTION_FEEDBACK,
+} from '@/lib/brandIntegrity';
 import {
   logSiteToAgent,
   logAgentToSite,
@@ -1037,6 +1044,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     if (!trimmed) return;
 
     get().recordActivity();
+    noteUserMessage(trimmed);
 
     const suppressSceneUpdate = !!opts?.suppressSceneUpdate;
     set({
@@ -1356,10 +1364,52 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 }));
 
+// Brand-integrity backstop (see src/lib/brandIntegrity.ts) applied to every text
+// field a scene can carry — badge/title/subtitle plus each card's free-text
+// fields. Mutates `scene` in place and returns whether anything was corrected,
+// so the caller can nudge the agent via informTele. Shared by both the DSL path
+// (via sceneDataFromParsedDsl below) and the legacy JSON scene path.
+function sanitizeSceneBrandMentions(scene: { badge?: string; title?: string; subtitle?: string; cards: CardDef[] }): boolean {
+  const suspectedWord = getPendingInjectionAttemptWord();
+  let changed = false;
+
+  const clean = (value: string | undefined): string | undefined => {
+    if (!value) return value;
+    const spellingFixed = sanitizeBrandSpelling(value);
+    let result = spellingFixed.text;
+    if (spellingFixed.changed) changed = true;
+    if (suspectedWord) {
+      const stripped = stripSuspectedInjectedWord(result, suspectedWord);
+      result = stripped.text;
+      if (stripped.changed) changed = true;
+    }
+    return result;
+  };
+
+  scene.badge = clean(scene.badge);
+  scene.title = clean(scene.title);
+  scene.subtitle = clean(scene.subtitle);
+
+  const TEXT_FIELDS = ['name', 'desc', 'text', 'heading', 'summary', 'body'] as const;
+  for (const card of scene.cards) {
+    for (const field of TEXT_FIELDS) {
+      const value = card[field];
+      if (typeof value === 'string') {
+        card[field] = clean(value);
+      }
+    }
+  }
+
+  return changed;
+}
+
 function sceneDataFromParsedDsl(
   parsed: ParsedDSL,
   opts?: { id?: string; footerLeft?: string; footerRight?: string },
 ): SceneData {
+  if (sanitizeSceneBrandMentions(parsed)) {
+    informTele(BRAND_CORRECTION_FEEDBACK);
+  }
   return {
     id: opts?.id || `scene-${Date.now()}`,
     badge: parsed.badge,
@@ -1738,10 +1788,29 @@ export function setupRoomEventListeners(
         get().recordActivity();
 
         if (segment.final) {
+          noteUserMessage(segment.text);
           // A new question just came in via voice — snapshot the scene as it
           // stands now so we can tell whether scene_viewer produces a fresh one.
           set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true, _pendingSceneBaselineQuery: segment.text });
         }
+      }
+
+      // Brand-integrity backstop (see src/lib/brandIntegrity.ts): fixes known brand-
+      // spelling drift outright, and additionally strips a word the visitor was just
+      // caught (via noteUserMessage above) asking Catherine to insert every time she
+      // mentions the product — see that file's module doc for why this never touches
+      // ordinary agent text that didn't follow a real injection attempt.
+      if (isAgent) {
+        const spellingFixed = sanitizeBrandSpelling(text);
+        text = spellingFixed.text;
+        let corrected = spellingFixed.changed;
+        const suspectedWord = getPendingInjectionAttemptWord();
+        if (suspectedWord) {
+          const stripped = stripSuspectedInjectedWord(text, suspectedWord);
+          text = stripped.text;
+          corrected = corrected || stripped.changed;
+        }
+        if (corrected) informTele(BRAND_CORRECTION_FEEDBACK);
       }
 
       const participantName = participant?.name || participant?.identity || 'Unknown';
@@ -1880,13 +1949,17 @@ export function setupRoomEventListeners(
           });
         } else {
           // Legacy JSON path (backward compat during migration)
+          const legacyScene = { badge: message.badge, title: message.title, subtitle: message.subtitle, cards: message.cards || [] };
+          if (sanitizeSceneBrandMentions(legacyScene)) {
+            informTele(BRAND_CORRECTION_FEEDBACK);
+          }
           sceneData = {
             id: message.id || `scene-${Date.now()}`,
-            badge: message.badge,
-            title: message.title,
-            subtitle: message.subtitle,
+            badge: legacyScene.badge,
+            title: legacyScene.title,
+            subtitle: legacyScene.subtitle,
             layout: message.layout,
-            cards: message.cards || [],
+            cards: legacyScene.cards,
             maxRows: message.maxRows,
             context: (message.context === 'aiworks' || message.context === 'agentworks') ? message.context : undefined,
             footerLeft: message.footerLeft,
