@@ -282,7 +282,15 @@ const AGENT_RPC_READY_WAIT_MS = 5_000;
 // If scene_viewer doesn't produce a fresh scene within this window of a user
 // turn finishing, we render a generic fallback scene ourselves rather than
 // leaving the page blank/stale — see _pendingSceneBaselineId.
-const SCENE_FALLBACK_TIMEOUT_MS = 1_000;
+//
+// Was 1_000. Bumped slightly to give a genuinely-slow (not failed) scene a
+// realistic chance against a ~3,700-line prompt on gpt-5.4, running as a
+// separate call from Catherine's spoken reply. Confirmed via
+// e2e/hallucination-check.spec.ts and a live production check that scene_viewer
+// often doesn't respond at all (not just late) — raising this further wouldn't
+// help that case and only delays every real fallback occurrence, so this stays
+// modest rather than chasing a race that a longer wait won't win.
+const SCENE_FALLBACK_TIMEOUT_MS = 2_500;
 
 // Auto-retry policy for unexpected failures connecting to any external
 // provider (Mobeus session API, LiveKit room, HeyGen avatar worker) — see
@@ -316,6 +324,24 @@ const AGENTWORKS_FALLBACK_SCENE_CARDS: CardDef[] = [
 
 function fallbackCardsFor(context: AvatarContext): CardDef[] {
   return context === 'aiworks' ? FALLBACK_SCENE_CARDS : AGENTWORKS_FALLBACK_SCENE_CARDS;
+}
+
+// Confirmed via e2e/hallucination-check.spec.ts: when scene_viewer never returns
+// (a separate reliability issue — Catherine's own spoken reply is often already
+// correct by this point), the fallback previously defaulted straight to
+// 'agentworks' whenever activeContext hadn't been established yet, even for a
+// query that explicitly names "AI/works" — rendering the wrong product's generic
+// placeholder cards. The visitor's own wording is the strongest signal available
+// at fallback time, so check it before falling back to activeContext or the
+// documented 'agentworks' default.
+function inferContextFromQuery(query: string | null): AvatarContext | null {
+  if (!query) return null;
+  const q = query.toLowerCase();
+  const mentionsAiWorks = /\bai[\s/-]?works\b/.test(q);
+  const mentionsAgentWorks = /\bagent[\s/-]?works\b/.test(q);
+  if (mentionsAiWorks && !mentionsAgentWorks) return 'aiworks';
+  if (mentionsAgentWorks && !mentionsAiWorks) return 'agentworks';
+  return null;
 }
 
 // Best-effort match, not exact-string — a DSL-generated card's query won't
@@ -1854,7 +1880,7 @@ export function setupRoomEventListeners(
           if ((currentScene?.id ?? null) !== baselineId) return;
           warn('No scene_viewer response received in time; applying fallback scene', { segmentId: segment.id });
           set((state) => ({
-            currentScene: buildFallbackScene(baselineQuery, state.activeContext ?? 'agentworks'),
+            currentScene: buildFallbackScene(baselineQuery, inferContextFromQuery(baselineQuery) ?? state.activeContext ?? 'agentworks'),
             skeletonLayout: null,
             sceneActive: true,
             sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
