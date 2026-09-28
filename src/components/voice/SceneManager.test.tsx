@@ -235,11 +235,14 @@ describe('SceneManager', () => {
       expect(screen.getByTestId('layout-detail-no-image')).toBeInTheDocument();
     });
 
-    it('keeps components-overview for a context-free scene even when the sticky activeContext is agentworks (two-product picker / off-topic decline)', () => {
+    it('substitutes detail-no-image for a context-free scene (two-product picker / off-topic decline) once the sticky activeContext is agentworks', () => {
       // The two-product picker and off-topic decline scenes never declare
-      // their own context (see §0.5 of the prompt), yet the store's sticky
-      // activeContext defaults to agentworks — that must not force these
-      // scenes into detail-no-image and drop their tappable tiles.
+      // their own context (see §0.5 of the prompt). Once Agent/works is the
+      // sticky active product, these must still collapse to detail-no-image
+      // like any other scene — Agent/works never gets an image-bearing grid,
+      // even for a context-free redirect. detail-no-image renders their
+      // `component` cards the same way it renders `feature` cards, so no
+      // tappable options are lost.
       vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
         selector(
           makeStore({
@@ -254,7 +257,7 @@ describe('SceneManager', () => {
         ),
       );
       render(<SceneManager />);
-      expect(screen.getByTestId('layout-components-overview')).toBeInTheDocument();
+      expect(screen.getByTestId('layout-detail-no-image')).toBeInTheDocument();
     });
 
     it('coerces an unsupported layout to detail-no-image when the resolved context is agentworks', () => {

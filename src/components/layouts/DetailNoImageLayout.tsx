@@ -16,10 +16,19 @@ import { isContactArchitectCard } from '@/lib/contactArchitect';
  * Agent/works component (see the `layout:detail-no-image` rules in
  * public/prompts/show-llm-system-prompt.md and speak-llm-system-prompt.md).
  *
+ * Also the substitution target for `component-detail` and
+ * `components-overview` scenes once Agent/works is the resolved active
+ * product (see SceneManager's SUBSTITUTE_LAYOUT_FOR_CONTEXT) — including the
+ * context-free two-product picker/off-topic decline scenes, which carry
+ * `component` cards rather than `feature` cards. Both shapes render as the
+ * same full-width pill button here.
+ *
  * DSL fields: same as component-detail, minus `image:`.
  *   title:          Main heading  (Bitter Bold 34px)
  *   subtitle:       Page subtitle (Inter Regular 24px)
  *   feature|t|q     Bullet items, full width (clickable)
+ *   component|n|d|i|q  Same, from a substituted components-overview scene
+ *                      (uses `name`/`query`; `desc`/`image` are unused here)
  *   contact|label   Reserved "contact an architect" pill (see src/lib/contactArchitect.ts)
  *   followup|q      Follow-up question cards in the bottom carousel
  */
@@ -40,7 +49,9 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions,
   const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
   const openContactModal = useVoiceSessionStore((s) => s.openContactModal);
-  const features = cards.filter((c) => c.type === 'feature' || c.type === 'contact');
+  const features = cards.filter(
+    (c) => c.type === 'feature' || c.type === 'contact' || c.type === 'component',
+  );
 
   const visibleCount = 3;
   const [page, setPage] = useState(0);
@@ -73,7 +84,10 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions,
             className="flex flex-col w-full gap-[var(--grid-gutter)] mt-[24px]"
           >
             {features.map((f, i) => {
-              const message = f.query || f.text;
+              // `feature` cards carry `text`; substituted `component` cards
+              // (the picker/off-topic-decline scenes) carry `name` instead.
+              const label = f.text ?? f.name;
+              const message = f.query || f.text || f.name;
               return (
                 <button
                   key={i}
@@ -86,7 +100,7 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions,
                         eventAction: title ?? 'Component Detail',
                         eventCategory: 'Feature Cards',
                         eventDestination: '',
-                        eventLabel: f.text,
+                        eventLabel: label,
                       },
                     });
                     stopAvatarSpeech();
@@ -100,7 +114,7 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions,
                   style={{ animationDelay: `${i * 700}ms`, animationDuration: '600ms', opacity: 0 }}
                 >
                   <span className="w-full text-white text-lg font-medium leading-6">
-                    {f.text}
+                    {label}
                   </span>
                 </button>
               );
