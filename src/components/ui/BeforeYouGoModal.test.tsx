@@ -69,7 +69,7 @@ describe('BeforeYouGoModal — "Back to..." button', () => {
     const button = screen.getByText('Back to Agent/works™');
     fireEvent.click(button);
 
-    expect(onLeave).toHaveBeenCalledWith('https://www.thoughtworks.com/agent/works#about');
+    expect(onLeave).toHaveBeenCalledWith('https://www.thoughtworks.com/what-we-do/enterprise-ai/agent/works');
   });
 
   it('defaults to Agent/works when no ?context= query param is present', () => {

@@ -14,7 +14,7 @@ import { getQueryContext } from '@/lib/urlContext';
 // the site-wide default (PlatformSidebar, WelcomeLanding, fallback scenes).
 const BACK_TO_WORKS = {
   aiworks: { label: 'Back to AI/works™', href: 'https://www.thoughtworks.com/ai/works', team: 'AI/works™' },
-  agentworks: { label: 'Back to Agent/works™', href: 'https://www.thoughtworks.com/agent/works#about', team: 'Agent/works™' },
+  agentworks: { label: 'Back to Agent/works™', href: 'https://www.thoughtworks.com/what-we-do/enterprise-ai/agent/works', team: 'Agent/works™' },
 } as const;
 
 interface BeforeYouGoModalProps {
