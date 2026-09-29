@@ -63,8 +63,8 @@ agent:
   behavior:
     allowInterruptions: true
     interruptionThreshold: 0.5
-    minInterruptionWords: 0
-    endpointingDelay: 0.5
+    minInterruptionWords: 2
+    endpointingDelay: 1.0
   avatar:
     enabled: true
     provider: liveavatar

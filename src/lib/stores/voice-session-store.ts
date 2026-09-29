@@ -191,6 +191,11 @@ interface VoiceSessionState {
   // The query/message text that started the current turn, so a fallback
   // scene (if one is needed) can match what was actually asked.
   _pendingSceneBaselineQuery: string | null;
+  // Final STT segments of the visitor's current spoken turn. Deepgram finalizes
+  // a segment on every short pause, so one sentence often arrives as several —
+  // turn-level logic (injection detection, fallback query) must see them joined.
+  // Cleared when the agent finishes a reply or a typed message is sent.
+  _userTurnSegments: { id: string; text: string }[];
   // When true, the next scene/skeleton update from ui-engine:scene is dropped
   // instead of applied — used for control messages (e.g. the Stop button's
   // "stop") whose reply shouldn't change what's on screen. Consumed (reset to
@@ -489,6 +494,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   _pendingSceneBaselineId: null,
   _pendingSceneBaselineArmed: false,
   _pendingSceneBaselineQuery: null,
+  _userTurnSegments: [],
   _suppressNextSceneUpdate: false,
 
   // Chat panel
@@ -648,6 +654,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       _pendingSceneBaselineId: null,
       _pendingSceneBaselineArmed: false,
       _pendingSceneBaselineQuery: null,
+      _userTurnSegments: [],
       _suppressNextSceneUpdate: false,
       // Reset avatar state
       avatarEnabled: false,
@@ -1126,6 +1133,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       // generic fallback would render 1s later regardless.
       _pendingSceneBaselineArmed: !suppressSceneUpdate,
       _pendingSceneBaselineQuery: trimmed,
+      _userTurnSegments: [],
       _suppressNextSceneUpdate: suppressSceneUpdate,
     });
 
@@ -1836,6 +1844,9 @@ export function setupRoomEventListeners(
       let recoveredScene: SceneData | null = null;
 
       if (isAgent) {
+        // The agent has answered, so the visitor's next speech starts a new turn.
+        if (segment.final && get()._userTurnSegments.length > 0) set({ _userTurnSegments: [] });
+
         const { cleanText, dsl } = recoverLeakedSceneDsl(text);
         if (dsl !== null) {
           text = cleanText;
@@ -1860,10 +1871,22 @@ export function setupRoomEventListeners(
         get().recordActivity();
 
         if (segment.final) {
-          noteUserMessage(segment.text);
+          const prevSegments = get()._userTurnSegments;
+          const isNewTurn = prevSegments.length === 0;
+          const segments = prevSegments.some((s) => s.id === segment.id)
+            ? prevSegments.map((s) => (s.id === segment.id ? { id: s.id, text: segment.text } : s))
+            : [...prevSegments, { id: segment.id, text: segment.text }];
+          const turnText = segments.map((s) => s.text.trim()).filter(Boolean).join(' ');
+          noteUserMessage(turnText);
           // A new question just came in via voice — snapshot the scene as it
-          // stands now so we can tell whether scene_viewer produces a fresh one.
-          set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true, _pendingSceneBaselineQuery: segment.text });
+          // stands at the start of the turn so we can tell whether scene_viewer
+          // produces a fresh one.
+          set({
+            _userTurnSegments: segments,
+            _pendingSceneBaselineId: isNewTurn ? get().currentScene?.id ?? null : get()._pendingSceneBaselineId,
+            _pendingSceneBaselineArmed: true,
+            _pendingSceneBaselineQuery: turnText,
+          });
         }
       }
 
