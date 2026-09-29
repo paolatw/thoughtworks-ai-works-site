@@ -22,8 +22,10 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
   const preWarm = useVoiceSessionStore((state) => state.preWarm);
   const sessionState = useVoiceSessionStore((state) => state.sessionState);
   const agentParticipant = useVoiceSessionStore((state) => state.agentParticipant);
+  const activeContext = useVoiceSessionStore((state) => state.activeContext);
   const pushToTalkRef = useRef(false);
   const contextHintSentRef = useRef(false);
+  const lastInformedContextRef = useRef<keyof typeof PRODUCT_NAME_BY_CONTEXT | null>(null);
 
   // Initialize dark theme on mount
   useEffect(() => {
@@ -43,20 +45,39 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
   useEffect(() => {
     if (sessionState !== 'connected') {
       contextHintSentRef.current = false;
+      lastInformedContextRef.current = null;
       return;
     }
     if (contextHintSentRef.current || !agentParticipant) return;
 
     contextHintSentRef.current = true;
     const explicitContext = explicitContextFromSearch(window.location.search);
-    const activeContext = explicitContext ?? resolveContextFromSearch(window.location.search);
-    const productName = PRODUCT_NAME_BY_CONTEXT[activeContext];
+    const initialContext = explicitContext ?? resolveContextFromSearch(window.location.search);
+    lastInformedContextRef.current = initialContext;
+    const productName = PRODUCT_NAME_BY_CONTEXT[initialContext];
     const message = explicitContext
       ? `The visitor arrived via a direct link to ${productName}. Treat ${productName} as the already-established active product for this conversation — do not ask which platform they want.`
       : `No product was specified in the URL the visitor arrived on. Default to ${productName} as the already-established active product for this conversation — do not ask which platform they want unless the visitor's own words unambiguously indicate the other platform.`;
 
     useVoiceSessionStore.getState().informAgent(message);
   }, [sessionState, agentParticipant]);
+
+  // The note above is the only "already-established product" signal the agent
+  // gets, and it's sent once at connect. Without an update, a later ambiguous
+  // follow-up (e.g. "Control Plane" after an AI/works turn) resolves against
+  // that stale note — especially when ShowLLM never rendered the earlier turn
+  // itself and so has no AI/works decision of its own in history. Re-inform
+  // the agent whenever the site's active product changes.
+  useEffect(() => {
+    if (sessionState !== 'connected' || !contextHintSentRef.current || !activeContext) return;
+    if (activeContext === lastInformedContextRef.current) return;
+
+    lastInformedContextRef.current = activeContext;
+    const productName = PRODUCT_NAME_BY_CONTEXT[activeContext];
+    useVoiceSessionStore.getState().informAgent(
+      `The active product is now ${productName}, established by the visitor's previous turn. Treat ${productName} as the already-established active product from here on — this replaces any earlier note about which product is active. Keep answering and rendering scenes about ${productName} for follow-ups that don't unambiguously name the other platform.`
+    );
+  }, [activeContext, sessionState]);
 
   // Listen for agent navigation commands
   useEffect(() => {
