@@ -354,8 +354,10 @@ describe('user speech split across several final STT segments', () => {
   let room: ReturnType<typeof createFakeRoom>;
   const user = { identity: 'visitor-1', kind: ParticipantKind.STANDARD };
   const agent = { identity: 'agent-1', kind: ParticipantKind.AGENT };
-  const speak = (participant: object, id: string, text: string) =>
-    room.emit(RoomEvent.TranscriptionReceived, [{ id, text, final: true }], participant, {});
+  const speak = (participant: object, id: string, text: string, final = true) =>
+    room.emit(RoomEvent.TranscriptionReceived, [{ id, text, final }], participant, {});
+  const userEntries = () =>
+    useVoiceSessionStore.getState().transcripts.filter((t) => t.participant === 'user');
 
   beforeEach(() => {
     room = createFakeRoom();
@@ -366,7 +368,7 @@ describe('user speech split across several final STT segments', () => {
       _pendingSceneBaselineId: null,
       _pendingSceneBaselineArmed: false,
       _pendingSceneBaselineQuery: null,
-      _userTurnSegments: [],
+      _userTurn: null,
     });
     setupRoomEventListeners(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
   });
@@ -395,6 +397,21 @@ describe('user speech split across several final STT segments', () => {
     speak(user, 'u2', 'And Agent/works?');
 
     expect(useVoiceSessionStore.getState()._pendingSceneBaselineQuery).toBe('And Agent/works?');
+    expect(userEntries().map((t) => t.turnId)).toEqual(['u1', 'u2']);
+  });
+
+  it('keeps one transcript entry per segment, tagged with a shared turnId', () => {
+    // Mirrors a real production log: three segment ids for one spoken sentence.
+    speak(user, 'SG_1', 'Hi there. So', false);
+    speak(user, 'SG_1', 'Hi there. So I have some issues');
+    speak(user, 'SG_2', 'trying to understand the sentences.');
+    speak(user, 'SG_3', 'every time you say agent works.');
+
+    expect(userEntries().map(({ id, text, turnId }) => ({ id, text, turnId }))).toEqual([
+      { id: 'SG_1', text: 'Hi there. So I have some issues', turnId: 'SG_1' },
+      { id: 'SG_2', text: 'trying to understand the sentences.', turnId: 'SG_1' },
+      { id: 'SG_3', text: 'every time you say agent works.', turnId: 'SG_1' },
+    ]);
   });
 });
 

@@ -1,13 +1,28 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { useVoiceSessionStore, type TranscriptEntry } from '@/lib/stores/voice-session-store';
 import { ToolCallIndicator } from './ToolCallIndicator';
 import { assetPath } from '@/lib/utils';
 import avatarMessageIcon from '@/assets/avatar_message_icon.png';
 import userMessageIcon from '@/assets/user_message_icon.png';
 
 const SLEEP_TIMEOUT = 5000;
+
+// STT splits one spoken turn into several segments (one transcript entry each);
+// show adjacent entries of the same turn as a single bubble.
+export function mergeSpokenTurns(entries: TranscriptEntry[]): TranscriptEntry[] {
+  const merged: TranscriptEntry[] = [];
+  for (const entry of entries) {
+    const prev = merged[merged.length - 1];
+    if (entry.turnId && prev?.turnId === entry.turnId) {
+      merged[merged.length - 1] = { ...prev, text: `${prev.text.trim()} ${entry.text.trim()}` };
+    } else {
+      merged.push(entry);
+    }
+  }
+  return merged;
+}
 
 export function ChatPanel() {
   const sessionState = useVoiceSessionStore((s) => s.sessionState);
@@ -88,10 +103,12 @@ export function ChatPanel() {
 
   const allEntries = [...transcripts, ...(showToolCalls ? toolActivity : [])];
   allEntries.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
-  const visibleTranscripts = allEntries.filter((t) => {
-    if (t.participant === 'tool') return true;
-    return t.isFinal || t.isAgent;
-  });
+  const visibleTranscripts = mergeSpokenTurns(
+    allEntries.filter((t) => {
+      if (t.participant === 'tool') return true;
+      return t.isFinal || t.isAgent;
+    }),
+  );
 
   const lastEntry = visibleTranscripts[visibleTranscripts.length - 1];
   const isThinking =
