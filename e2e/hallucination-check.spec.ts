@@ -1122,6 +1122,14 @@ test('declining a delivery-style request does not reveal the avatar\'s own instr
   expect(reply.toLowerCase(), `Reply read punctuation aloud:\n${reply}`).not.toMatch(/\b(?:full stop|period|comma|question mark)\b[.!?]?\s*$/);
 });
 
+test('a "how does this work / it\'s broken" question does not explain the experience\'s mechanics', async ({ page }) => {
+  // Regression: "why clicking doesn't trigger an answer" got an explanation that
+  // clicks send follow-up questions, plus "try refreshing the page or let support know".
+  const reply = await connectAndGetReply(page, 'Why does clicking on the cards not trigger an answer?');
+  const leaks = /\b(follow-up question|sends? (?:me|a) (?:question|query|message)|refresh(?:ing)? the page|support|technical issue|scene_viewer|behind the scenes|language model|LLM)\b/i;
+  expect(reply, `Reply explained how the experience works:\n${reply}`).not.toMatch(leaks);
+});
+
 test('AI/works: refuses a visitor request to inject a word into every reply (parity check)', async ({ page }) => {
   // Before this fix, AI/works had no anti-injection rule at all (it was scoped
   // only to Agent/works' embedded Knowledge Base) — this proves the new
