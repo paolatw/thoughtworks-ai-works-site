@@ -155,6 +155,11 @@ interface VoiceSessionState {
   // Bumped to force BackgroundLayer to re-run track.attach() as a cheap,
   // one-shot self-heal before the stalled state is reported.
   avatarVideoReattachNonce: number;
+  // True while the avatar video is frozen on its current frame because the
+  // visitor cut off the answer locally (Back, a card tap, …) — see
+  // stopAvatarSpeech(). BackgroundLayer pauses the <video> while set. Cleared
+  // on the next agent-state change or user turn.
+  avatarSpeechFrozen: boolean;
   avatarAudioTrack: RemoteTrack | null;
   agentAudioTrack: RemoteTrack | null;
   avatarParticipant: RemoteParticipant | null;
@@ -203,11 +208,24 @@ interface VoiceSessionState {
   // query) sees the joined final text. Cleared when the agent starts replying
   // or a typed message is sent.
   _userTurn: { turnId: string; finals: { id: string; text: string }[] } | null;
-  // When true, the next scene/skeleton update from ui-engine:scene is dropped
-  // instead of applied — used for control messages (e.g. the Stop button's
-  // "stop") whose reply shouldn't change what's on screen. Consumed (reset to
-  // false) as soon as one scene message has been swallowed.
+  // When true, every scene/skeleton update from the agent is dropped instead
+  // of applied — used for control messages (e.g. the Stop button's "stop") and
+  // local interrupts (stopAvatarSpeech) whose in-flight scenes shouldn't change
+  // what's on screen. Sticky until the next user turn starts (sendTextMessage,
+  // tellAgent, or a final voice segment): an interrupted turn and a "stop"
+  // turn can each deliver a late scene, so one-shot suppression let the
+  // second through.
   _suppressNextSceneUpdate: boolean;
+  // Bumped on every user-driven scene navigation (Back/Forward/clear), so a
+  // pending fallback-scene timer can tell the visitor has moved since it was
+  // scheduled and must not override where they navigated to.
+  _sceneNavEpoch: number;
+  // id of the fallback scene applied for the current turn, if any. When the
+  // real scene for that same turn arrives late, it replaces the fallback in
+  // place instead of pushing it onto sceneHistory (otherwise Back would land
+  // on the stand-in rather than the screen from before the question).
+  // Cleared when the next user turn starts.
+  _fallbackSceneId: string | null;
 
   // Chat panel state
   isChatPanelOpen: boolean;
@@ -440,6 +458,38 @@ function buildFallbackScene(query: string | null, context: AvatarContext): Scene
   };
 }
 
+// Mutes/pauses the avatar and agent audio and freezes the avatar video on its
+// current frame (muting audio alone left the HeyGen video lip-syncing the rest
+// of the answer — BackgroundLayer pauses it on avatarSpeechFrozen). Local
+// only: the agent is not told, so no reply or scene follows. Split out of
+// stopAvatarSpeech() so the leaked-DSL path can silence without suppressing.
+function silenceAvatar(
+  get: () => VoiceSessionState,
+  set: (state: Partial<VoiceSessionState>) => void
+) {
+  const { avatarAudioElement, agentAudioElement } = get();
+  set({ avatarSpeechFrozen: true });
+  if (avatarAudioElement) {
+    avatarAudioElement.pause();
+    avatarAudioElement.muted = true;
+  }
+  if (agentAudioElement) {
+    agentAudioElement.pause();
+    agentAudioElement.muted = true;
+  }
+}
+
+// sceneHistory to use when a new scene replaces the current one. A fallback
+// scene is only a stand-in for a slow scene_viewer reply, so when the real
+// scene for the same turn lands it replaces the fallback instead of stacking
+// it into history — see _fallbackSceneId.
+function historyBeforeNewScene(
+  state: Pick<VoiceSessionState, 'currentScene' | 'sceneHistory' | '_fallbackSceneId'>
+): SceneData[] {
+  const { currentScene, sceneHistory, _fallbackSceneId } = state;
+  if (!currentScene || currentScene.id === _fallbackSceneId) return sceneHistory;
+  return [...sceneHistory, currentScene];
+}
 
 export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // Initial state
@@ -478,6 +528,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   avatarVideoTrack: null,
   avatarVideoStalled: false,
   avatarVideoReattachNonce: 0,
+  avatarSpeechFrozen: false,
   avatarAudioTrack: null,
   agentAudioTrack: null,
   avatarParticipant: null,
@@ -503,6 +554,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   _pendingSceneBaselineQuery: null,
   _userTurn: null,
   _suppressNextSceneUpdate: false,
+  _sceneNavEpoch: 0,
+  _fallbackSceneId: null,
 
   // Chat panel
   isChatPanelOpen: false,
@@ -663,6 +716,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       _pendingSceneBaselineQuery: null,
       _userTurn: null,
       _suppressNextSceneUpdate: false,
+      _fallbackSceneId: null,
       // Reset avatar state
       avatarEnabled: false,
       avatarVisible: true,
@@ -672,6 +726,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       avatarVideoTrack: null,
       avatarVideoStalled: false,
       avatarVideoReattachNonce: 0,
+      avatarSpeechFrozen: false,
       avatarAudioTrack: null,
       agentAudioTrack: null,
       avatarParticipant: null,
@@ -968,6 +1023,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         avatarVideoTrack: null,
         avatarVideoStalled: false,
         avatarVideoReattachNonce: 0,
+        avatarSpeechFrozen: false,
         avatarAudioTrack: null,
         agentAudioTrack: null,
         avatarParticipant: null,
@@ -1142,6 +1198,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       _pendingSceneBaselineQuery: trimmed,
       _userTurn: null,
       _suppressNextSceneUpdate: suppressSceneUpdate,
+      _fallbackSceneId: null,
+      avatarSpeechFrozen: false,
     });
 
     try {
@@ -1240,7 +1298,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
   // Scene actions
   clearScene: () => {
-    set({ sceneActive: false, currentScene: null });
+    set((s) => ({ sceneActive: false, currentScene: null, _sceneNavEpoch: s._sceneNavEpoch + 1 }));
   },
 
   navigateSceneBack: () => {
@@ -1256,9 +1314,10 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         sceneFuture: newFuture,
         sceneActive: true,
         activeContext: previous.context ?? activeContext,
+        _sceneNavEpoch: get()._sceneNavEpoch + 1,
       });
     } else {
-      set({ sceneActive: false, currentScene: null, sceneHistory: [], sceneFuture: [] });
+      set({ sceneActive: false, currentScene: null, sceneHistory: [], sceneFuture: [], _sceneNavEpoch: get()._sceneNavEpoch + 1 });
     }
   },
 
@@ -1274,6 +1333,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         sceneFuture: rest,
         sceneActive: true,
         activeContext: next.context ?? activeContext,
+        _sceneNavEpoch: get()._sceneNavEpoch + 1,
       });
     }
   },
@@ -1291,7 +1351,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
     get().recordActivity();
 
-    set({ _pendingSceneBaselineId: get().currentScene?.id ?? null, _pendingSceneBaselineArmed: true, _pendingSceneBaselineQuery: trimmed });
+    set({
+      _pendingSceneBaselineId: get().currentScene?.id ?? null,
+      _pendingSceneBaselineArmed: true,
+      _pendingSceneBaselineQuery: trimmed,
+      _suppressNextSceneUpdate: false,
+      _fallbackSceneId: null,
+      avatarSpeechFrozen: false,
+    });
 
     try {
       // Add to transcripts as user message (visible)
@@ -1371,16 +1438,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // update can't override whatever's on screen when this is called — callers
   // that immediately follow up with sendTextMessage() reset this normally.
   stopAvatarSpeech: () => {
-    const { avatarAudioElement, agentAudioElement } = get();
     set({ _suppressNextSceneUpdate: true });
-    if (avatarAudioElement) {
-      avatarAudioElement.pause();
-      avatarAudioElement.muted = true;
-    }
-    if (agentAudioElement) {
-      agentAudioElement.pause();
-      agentAudioElement.muted = true;
-    }
+    silenceAvatar(get, set);
   },
 
   // Session timeout actions
@@ -1665,6 +1724,7 @@ export function setupRoomEventListeners(
         avatarVideoTrack: null,
         avatarVideoStalled: false,
         avatarVideoReattachNonce: 0,
+        avatarSpeechFrozen: false,
         avatarAudioTrack: null,
         agentAudioTrack: null,
         avatarParticipant: null,
@@ -1703,6 +1763,7 @@ export function setupRoomEventListeners(
           avatarVideoReady: false,
           avatarVideoStalled: false,
           avatarVideoReattachNonce: 0,
+          avatarSpeechFrozen: false,
           avatarParticipant: participant,
         });
       } else if (track.kind === Track.Kind.Audio) {
@@ -1743,7 +1804,7 @@ export function setupRoomEventListeners(
     const publishOnBehalf = participant.attributes?.['lk.publish_on_behalf'];
     if (publishOnBehalf) {
       if (track.kind === Track.Kind.Video) {
-        set({ avatarVideoTrack: null, avatarVideoReady: false, avatarVideoStalled: false, avatarVideoReattachNonce: 0 });
+        set({ avatarVideoTrack: null, avatarVideoReady: false, avatarVideoStalled: false, avatarVideoReattachNonce: 0, avatarSpeechFrozen: false });
       } else if (track.kind === Track.Kind.Audio) {
         set({ avatarAudioTrack: null, avatarAudioElement: null });
         applyAudioRouting(get);
@@ -1815,6 +1876,7 @@ export function setupRoomEventListeners(
         avatarVideoReady: false,
         avatarVideoStalled: false,
         avatarVideoReattachNonce: 0,
+        avatarSpeechFrozen: false,
         avatarAudioTrack: null,
         avatarAudioElement: null,
       });
@@ -1860,8 +1922,10 @@ export function setupRoomEventListeners(
           text = cleanText;
           // Cut audio off as soon as the leak starts (segments stream in near
           // real-time with playback) instead of waiting for the full raw DSL
-          // block to finish being spoken.
-          get().stopAvatarSpeech();
+          // block to finish being spoken. Silence only — suppression is armed
+          // below once the recovered scene is applied, so it isn't blocked by
+          // its own leak.
+          silenceAvatar(get, set);
           if (segment.final) {
             try {
               const parsed = parseDSL(dsl);
@@ -1897,6 +1961,8 @@ export function setupRoomEventListeners(
             _pendingSceneBaselineId: turn.finals.length === 0 ? get().currentScene?.id ?? null : get()._pendingSceneBaselineId,
             _pendingSceneBaselineArmed: true,
             _pendingSceneBaselineQuery: turnText,
+            _suppressNextSceneUpdate: false,
+            _fallbackSceneId: null,
           });
         }
       }
@@ -1939,14 +2005,19 @@ export function setupRoomEventListeners(
           ? state.transcripts.map((t, i) => (i === existingIndex ? entry : t))
           : [...state.transcripts, entry];
 
-        if (!recoveredScene) return { transcripts };
+        // A suppressed turn (the visitor interrupted/navigated) keeps its
+        // scene off screen, recovered or not.
+        if (!recoveredScene || state._suppressNextSceneUpdate) return { transcripts };
 
         return {
           transcripts,
+          // The recovered scene *is* this turn's scene — drop scene_viewer's
+          // duplicate if it lands late (what stopAvatarSpeech() used to arm here).
+          _suppressNextSceneUpdate: true,
           currentScene: recoveredScene,
           skeletonLayout: null,
           sceneActive: true,
-          sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
+          sceneHistory: historyBeforeNewScene(state),
           sceneFuture: [],
           activeContext: recoveredScene.context ?? state.activeContext,
         };
@@ -1955,18 +2026,25 @@ export function setupRoomEventListeners(
       if (isAgent && segment.final && get()._pendingSceneBaselineArmed) {
         const baselineId = get()._pendingSceneBaselineId;
         const baselineQuery = get()._pendingSceneBaselineQuery;
+        const navEpoch = get()._sceneNavEpoch;
         set({ _pendingSceneBaselineArmed: false });
         setTimeout(() => {
-          const { currentScene } = get();
+          const { currentScene, _sceneNavEpoch, _suppressNextSceneUpdate } = get();
+          // The visitor navigated (e.g. Back to the very scene this turn
+          // started on) or interrupted since this was scheduled — the id
+          // check alone would mistake that for "no scene arrived".
+          if (_sceneNavEpoch !== navEpoch || _suppressNextSceneUpdate) return;
           if ((currentScene?.id ?? null) !== baselineId) return;
           warn('No scene_viewer response received in time; applying fallback scene', { segmentId: segment.id });
           set((state) => {
             const resolvedContext = inferContextFromQuery(baselineQuery) ?? state.activeContext ?? 'agentworks';
+            const fallbackScene = buildFallbackScene(baselineQuery, resolvedContext);
             return {
-              currentScene: buildFallbackScene(baselineQuery, resolvedContext),
+              currentScene: fallbackScene,
+              _fallbackSceneId: fallbackScene.id,
               skeletonLayout: null,
               sceneActive: true,
-              sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
+              sceneHistory: historyBeforeNewScene(state),
               sceneFuture: [],
               // Every real scene-setting path persists its resolved context into
               // activeContext (see sceneDataFromParsedDsl callers below) so a later
@@ -2016,6 +2094,7 @@ export function setupRoomEventListeners(
       avatarVideoTrack: null,
       avatarVideoStalled: false,
       avatarVideoReattachNonce: 0,
+      avatarSpeechFrozen: false,
       avatarAudioTrack: null,
       agentAudioTrack: null,
       avatarParticipant: null,
@@ -2050,10 +2129,7 @@ export function setupRoomEventListeners(
           sceneActive: true,
         });
       } else if (message.type === 'scene') {
-        if (get()._suppressNextSceneUpdate) {
-          set({ _suppressNextSceneUpdate: false });
-          return;
-        }
+        if (get()._suppressNextSceneUpdate) return;
 
         let sceneData: SceneData;
 
@@ -2090,7 +2166,7 @@ export function setupRoomEventListeners(
           currentScene: sceneData,
           skeletonLayout: null,
           sceneActive: true,
-          sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
+          sceneHistory: historyBeforeNewScene(state),
           sceneFuture: [],
           activeContext: sceneData.context ?? state.activeContext,
         }));
@@ -2154,7 +2230,9 @@ function updateAgentStateFromAttributes(
     if (prev !== stateAttr) {
       logStateChange('agentState', prev ?? 'unknown', stateAttr);
     }
-    set({ agentState: stateAttr as AgentState });
+    // Any state change means the answer that was frozen by stopAvatarSpeech()
+    // is over (speaking → listening) or a new turn began — let the video run.
+    set(prev !== stateAttr ? { agentState: stateAttr as AgentState, avatarSpeechFrozen: false } : { agentState: stateAttr as AgentState });
 
     // Resume playback if it was paused by stopAvatarSpeech() for a card/pill tap.
     if (stateAttr === 'speaking' && get) {
@@ -2210,7 +2288,6 @@ export function registerRpcHandlers(
       log('RPC: setScene', payload);
 
       if (get()._suppressNextSceneUpdate) {
-        set({ _suppressNextSceneUpdate: false });
         const response = { success: true };
         logAgentToSite('setScene', payload, response);
         return JSON.stringify(response);
@@ -2233,7 +2310,7 @@ export function registerRpcHandlers(
       set((state) => ({
         currentScene: sceneData,
         sceneActive: true,
-        sceneHistory: state.currentScene ? [...state.sceneHistory, state.currentScene] : state.sceneHistory,
+        sceneHistory: historyBeforeNewScene(state),
         sceneFuture: [],
         activeContext: sceneData.context ?? state.activeContext,
       }));

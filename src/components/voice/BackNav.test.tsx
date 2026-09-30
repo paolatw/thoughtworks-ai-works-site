@@ -27,7 +27,6 @@ function makeStore(overrides: Record<string, any> = {}) {
     isVolumeMuted: false,
     stopAvatarSpeech: mockStopAvatarSpeech,
     sendTextMessage: mockSendTextMessage,
-    agentState: 'listening',
     isChatPanelOpen: false,
     ...overrides,
   };
@@ -45,7 +44,7 @@ describe('BackNav', () => {
   });
 
   describe('when a scene is active', () => {
-    it('silences the avatar (sound + stopAvatarSpeech) before navigating back, without messaging an idle agent', () => {
+    it('silences the avatar (sound + stopAvatarSpeech) before navigating back, without messaging the agent', () => {
       render(<BackNav />);
       fireEvent.click(screen.getByText('Back'));
 
@@ -54,21 +53,6 @@ describe('BackNav', () => {
       expect(mockSendTextMessage).not.toHaveBeenCalled();
       expect(mockNavigateSceneBack).toHaveBeenCalled();
     });
-
-    it.each(['speaking', 'thinking'])(
-      'interrupts the agent with a suppressed "stop" when it is %s, so the avatar video stops too',
-      (agentState) => {
-        vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
-          selector(makeStore({ agentState })),
-        );
-        render(<BackNav />);
-        fireEvent.click(screen.getByText('Back'));
-
-        expect(mockStopAvatarSpeech).toHaveBeenCalled();
-        expect(mockSendTextMessage).toHaveBeenCalledWith('stop', { suppressSceneUpdate: true });
-        expect(mockNavigateSceneBack).toHaveBeenCalled();
-      },
-    );
 
     it('skips the sound cue when volume is muted, but still silences the avatar', () => {
       vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>

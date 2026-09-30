@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { assets } from '@/assets';
 import { alwaysWarn } from '@/lib/observability';
@@ -15,6 +15,8 @@ export function BackgroundLayer() {
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const avatarThumbnailUrl = useVoiceSessionStore((s) => s.avatarThumbnailUrl);
   const setAvatarVideoReady = useVoiceSessionStore((s) => s.setAvatarVideoReady);
+  const avatarSpeechFrozen = useVoiceSessionStore((s) => s.avatarSpeechFrozen);
+  const videoElRef = useRef<HTMLVideoElement | null>(null);
 
   const isConnected = sessionState === 'connected';
   const isConnecting = sessionState === 'connecting';
@@ -33,6 +35,7 @@ export function BackgroundLayer() {
 
   const videoRef = useCallback(
     (el: HTMLVideoElement | null) => {
+      videoElRef.current = el;
       if (el && avatarVideoTrack) {
         avatarVideoTrack.attach(el);
       }
@@ -42,6 +45,18 @@ export function BackgroundLayer() {
     // when the video track has stalled — see ControlBar.tsx's reattachAvatarVideo.
     [avatarVideoTrack, avatarVideoReattachNonce]
   );
+
+  // Freeze the avatar on its current frame while an answer has been cut off
+  // locally (see stopAvatarSpeech) — otherwise the lips keep moving to the
+  // rest of the (muted) answer. play() on a live track resumes at live, not
+  // where it paused. Pausing fires neither onError nor onPlaying, so the
+  // avatarVideoReady watchdog is unaffected.
+  useEffect(() => {
+    const el = videoElRef.current;
+    if (!el) return;
+    if (avatarSpeechFrozen) el.pause();
+    else if (el.paused) el.play().catch(() => {});
+  }, [avatarSpeechFrozen, avatarVideoTrack, avatarVideoReattachNonce]);
 
   return (
     <>

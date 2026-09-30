@@ -127,6 +127,7 @@ describe('stopAvatarSpeech', () => {
       avatarAudioElement: null,
       agentAudioElement: null,
       _suppressNextSceneUpdate: false,
+      avatarSpeechFrozen: false,
     });
   });
 
@@ -134,6 +135,12 @@ describe('stopAvatarSpeech', () => {
     useVoiceSessionStore.getState().stopAvatarSpeech();
 
     expect(useVoiceSessionStore.getState()._suppressNextSceneUpdate).toBe(true);
+  });
+
+  it('freezes the avatar video so its lips stop along with the audio', () => {
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+
+    expect(useVoiceSessionStore.getState().avatarSpeechFrozen).toBe(true);
   });
 
   it('pauses and mutes whichever audio elements are present', () => {
@@ -391,6 +398,7 @@ describe('leaked scene DSL recovery — context propagation', () => {
       activeContext: null,
       transcripts: [],
       _pendingSceneBaselineArmed: false,
+      _suppressNextSceneUpdate: false,
     });
     setupRoomEventListeners(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
   });
@@ -580,5 +588,151 @@ describe('avatar video health — TrackMuted/TrackUnmuted and self-heal actions'
     });
     useVoiceSessionStore.getState().setAvatarVideoReady(true);
     expect(useVoiceSessionStore.getState().avatarVideoStalled).toBe(false);
+  });
+});
+
+describe('interrupting a turn (Back / card tap) — scenes and avatar freeze', () => {
+  let room: ReturnType<typeof createFakeRoom>;
+  const user = { identity: 'visitor-1', kind: ParticipantKind.STANDARD };
+  const agent = { identity: 'agent-1', kind: ParticipantKind.AGENT, attributes: {} as Record<string, string> };
+  const sendScene = (title: string) =>
+    room.emit(
+      RoomEvent.DataReceived,
+      encode({ type: 'scene', id: `scene-${title}`, title, cards: [] }),
+      undefined,
+      undefined,
+      'ui-engine:scene',
+    );
+  const speak = (participant: object, id: string, text: string) =>
+    room.emit(RoomEvent.TranscriptionReceived, [{ id, text, final: true }], participant, {});
+  const setAgentState = (state: string) => {
+    agent.attributes = { 'lk.agent.state': state };
+    room.emit(RoomEvent.ParticipantAttributesChanged, agent.attributes, agent);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    room = createFakeRoom();
+    useVoiceSessionStore.setState({
+      room: null,
+      currentScene: null,
+      sceneHistory: [],
+      sceneFuture: [],
+      sceneActive: false,
+      activeContext: 'aiworks',
+      transcripts: [],
+      agentState: 'listening',
+      avatarAudioElement: null,
+      agentAudioElement: null,
+      avatarSpeechFrozen: false,
+      _pendingSceneBaselineId: null,
+      _pendingSceneBaselineArmed: false,
+      _pendingSceneBaselineQuery: null,
+      _userTurn: null,
+      _suppressNextSceneUpdate: false,
+      _sceneNavEpoch: 0,
+      _fallbackSceneId: null,
+    });
+    setupRoomEventListeners(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+    registerRpcHandlers(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+    return () => vi.useRealTimers();
+  });
+
+  it('does not apply a fallback scene after Back returns to the scene the turn started on', () => {
+    const start = scene({ id: 'start' });
+    useVoiceSessionStore.setState({ currentScene: start, sceneActive: true });
+
+    speak(user, 'u1', 'Tell me about spec-to-code');
+    speak(agent, 'a1', 'Spec-to-code turns specs into software.');
+    sendScene('answer');
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+    useVoiceSessionStore.getState().navigateSceneBack();
+    vi.advanceTimersByTime(5_000);
+
+    expect(useVoiceSessionStore.getState().currentScene?.id).toBe('start');
+  });
+
+  it('does not apply a fallback scene on the home page after Back from the first scene', () => {
+    speak(user, 'u1', 'What is AI/works?');
+    speak(agent, 'a1', 'AI/works is a platform.');
+    sendScene('answer');
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+    useVoiceSessionStore.getState().navigateSceneBack();
+    vi.advanceTimersByTime(5_000);
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.currentScene).toBeNull();
+    expect(state.sceneActive).toBe(false);
+  });
+
+  it('drops every late scene after an interrupt, until the next user turn', async () => {
+    const start = scene({ id: 'start' });
+    useVoiceSessionStore.setState({ currentScene: start, sceneActive: true });
+
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+    sendScene('late-1');
+    await room.rpcHandlers.setScene({ payload: JSON.stringify({ id: 'late-2', title: 'late-2', cards: [] }) });
+    expect(useVoiceSessionStore.getState().currentScene?.id).toBe('start');
+
+    speak(user, 'u1', 'Show me the control plane');
+    sendScene('next');
+    expect(useVoiceSessionStore.getState().currentScene?.id).toBe('scene-next');
+  });
+
+  it('keeps a superseded fallback scene out of history, so Back returns to the pre-question screen', () => {
+    const start = scene({ id: 'start' });
+    useVoiceSessionStore.setState({ currentScene: start, sceneActive: true });
+
+    speak(user, 'u1', 'Tell me about runtime operations');
+    speak(agent, 'a1', 'Runtime operations keeps things healthy.');
+    vi.advanceTimersByTime(5_000);
+    expect(useVoiceSessionStore.getState().currentScene?.id).toMatch(/^scene-fallback-/);
+
+    sendScene('real'); // scene_viewer's slow reply for the same turn
+    expect(useVoiceSessionStore.getState().currentScene?.id).toBe('scene-real');
+    expect(useVoiceSessionStore.getState().sceneHistory.map((s) => s.id)).toEqual(['start']);
+
+    useVoiceSessionStore.getState().navigateSceneBack();
+    expect(useVoiceSessionStore.getState().currentScene?.id).toBe('start');
+  });
+
+  it('still keeps a fallback scene in history once a new user turn has started', () => {
+    const start = scene({ id: 'start' });
+    useVoiceSessionStore.setState({ currentScene: start, sceneActive: true });
+
+    speak(user, 'u1', 'Tell me about runtime operations');
+    speak(agent, 'a1', 'Runtime operations keeps things healthy.');
+    vi.advanceTimersByTime(5_000);
+    const fallbackId = useVoiceSessionStore.getState().currentScene!.id;
+
+    speak(user, 'u2', 'And the control plane?');
+    sendScene('next');
+
+    expect(useVoiceSessionStore.getState().sceneHistory.map((s) => s.id)).toEqual(['start', fallbackId]);
+  });
+
+  it('unfreezes the avatar video when the agent state changes', () => {
+    setAgentState('speaking');
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+    expect(useVoiceSessionStore.getState().avatarSpeechFrozen).toBe(true);
+
+    setAgentState('speaking'); // same state — still the frozen answer
+    expect(useVoiceSessionStore.getState().avatarSpeechFrozen).toBe(true);
+
+    setAgentState('listening'); // the old answer finished
+    expect(useVoiceSessionStore.getState().avatarSpeechFrozen).toBe(false);
+  });
+
+  it('unfreezes the avatar video when the visitor sends a message', async () => {
+    const sendText = vi.fn().mockResolvedValue(undefined);
+    useVoiceSessionStore.setState({ room: { localParticipant: { sendText } } as any });
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+
+    await useVoiceSessionStore.getState().sendTextMessage('Show me the control plane');
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.avatarSpeechFrozen).toBe(false);
+    expect(state._suppressNextSceneUpdate).toBe(false);
   });
 });
