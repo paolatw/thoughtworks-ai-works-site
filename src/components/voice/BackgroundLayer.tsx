@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
-import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
+import { useVoiceSessionStore, logFreeze } from '@/lib/stores/voice-session-store';
 import { assets } from '@/assets';
 import { alwaysWarn } from '@/lib/observability';
 
@@ -37,6 +37,7 @@ export function BackgroundLayer() {
     (el: HTMLVideoElement | null) => {
       videoElRef.current = el;
       if (el && avatarVideoTrack) {
+        logFreeze('attach() (LiveKit calls play() inside)', { frozen: useVoiceSessionStore.getState().avatarSpeechFrozen });
         avatarVideoTrack.attach(el);
       }
     },
@@ -53,9 +54,17 @@ export function BackgroundLayer() {
   // avatarVideoReady watchdog is unaffected.
   useEffect(() => {
     const el = videoElRef.current;
-    if (!el) return;
-    if (avatarSpeechFrozen) el.pause();
-    else if (el.paused) el.play().catch(() => {});
+    if (!el) {
+      if (avatarSpeechFrozen) logFreeze('pause() skipped — no <video> element');
+      return;
+    }
+    if (avatarSpeechFrozen) {
+      el.pause();
+      logFreeze('pause() called', { pausedAfter: el.paused, sameAsInDom: document.querySelector('video') === el });
+    } else if (el.paused) {
+      logFreeze('play() called (unfreeze)');
+      el.play().catch(() => {});
+    }
   }, [avatarSpeechFrozen, avatarVideoTrack, avatarVideoReattachNonce]);
 
   return (
@@ -91,6 +100,8 @@ export function BackgroundLayer() {
             poster={bgImage}
             className="avatar-video"
             onPlaying={() => setAvatarVideoReady(true)}
+            onPlay={() => logFreeze(`<video> play event${useVoiceSessionStore.getState().avatarSpeechFrozen ? ' WHILE FROZEN' : ''}`)}
+            onPause={() => logFreeze('<video> pause event')}
             onLoadedData={() => setAvatarVideoReady(true)}
             onError={(e) => {
               const el = e.currentTarget;

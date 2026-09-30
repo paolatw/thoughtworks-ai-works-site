@@ -458,6 +458,15 @@ function buildFallbackScene(query: string | null, context: AvatarContext): Scene
   };
 }
 
+// [avatar-freeze] diagnostics — TEMPORARY, to find out why the lips keep
+// moving after Back. Gated behind window.observability (see log()). "+Nms" is
+// time since the last FREEZE.
+let freezeStartedAt: number | null = null;
+export function logFreeze(msg: string, data?: Record<string, unknown>) {
+  const since = freezeStartedAt === null ? '' : ` +${Math.round(performance.now() - freezeStartedAt)}ms`;
+  log(`[avatar-freeze]${since} ${msg}`, data ?? '');
+}
+
 // Mutes/pauses the avatar and agent audio and freezes the avatar video on its
 // current frame (muting audio alone left the HeyGen video lip-syncing the rest
 // of the answer — BackgroundLayer pauses it on avatarSpeechFrozen). Local
@@ -467,7 +476,14 @@ function silenceAvatar(
   get: () => VoiceSessionState,
   set: (state: Partial<VoiceSessionState>) => void
 ) {
-  const { avatarAudioElement, agentAudioElement } = get();
+  const { avatarAudioElement, agentAudioElement, agentState, avatarParticipant } = get();
+  freezeStartedAt = performance.now();
+  logFreeze('FREEZE', {
+    agentState,
+    avatarIsSpeaking: avatarParticipant?.isSpeaking,
+    avatarAudioLevel: avatarParticipant?.audioLevel,
+    videoElements: typeof document !== 'undefined' ? document.querySelectorAll('video').length : 0,
+  });
   set({ avatarSpeechFrozen: true });
   if (avatarAudioElement) {
     avatarAudioElement.pause();
@@ -1189,6 +1205,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     noteUserMessage(trimmed);
 
     const suppressSceneUpdate = !!opts?.suppressSceneUpdate;
+    const wasFrozen = get().avatarSpeechFrozen;
     set({
       _pendingSceneBaselineId: get().currentScene?.id ?? null,
       // A suppressed turn's reply is never expected to bring its own scene, so
@@ -1201,6 +1218,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       _fallbackSceneId: null,
       avatarSpeechFrozen: false,
     });
+    if (wasFrozen) logFreeze('UNFREEZE (user turn: sendTextMessage)', { text: trimmed });
 
     try {
       await room.localParticipant.sendText(trimmed, { topic: 'lk.chat' });
@@ -1351,6 +1369,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
     get().recordActivity();
 
+    if (get().avatarSpeechFrozen) logFreeze('UNFREEZE (user turn: tellAgent)', { text: trimmed });
     set({
       _pendingSceneBaselineId: get().currentScene?.id ?? null,
       _pendingSceneBaselineArmed: true,
@@ -1885,6 +1904,24 @@ export function setupRoomEventListeners(
   });
 
   // Participant attribute changes (agent state updates)
+  // [avatar-freeze] diagnostics — when the avatar's audio (and so its lips)
+  // actually starts/stops, as measured by the LiveKit server.
+  let avatarWasSpeaking = false;
+  room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+    const avatarIdentity = get().avatarParticipant?.identity;
+    const agentIdentity = get().agentParticipant?.identity;
+    const avatarSpeaking = !!avatarIdentity && speakers.some((p) => p.identity === avatarIdentity);
+    if (avatarSpeaking !== avatarWasSpeaking) {
+      avatarWasSpeaking = avatarSpeaking;
+      logFreeze(`avatar speaking ${avatarSpeaking ? 'START' : 'STOP'}`, {
+        frozen: get().avatarSpeechFrozen,
+        agentState: get().agentState,
+        agentSpeaking: !!agentIdentity && speakers.some((p) => p.identity === agentIdentity),
+        speakers: speakers.map((p) => p.identity),
+      });
+    }
+  });
+
   room.on(RoomEvent.ParticipantAttributesChanged, (changedAttributes, participant) => {
     const { agentParticipant } = get();
     if (
@@ -2229,6 +2266,10 @@ function updateAgentStateFromAttributes(
     const prev = get?.().agentState;
     if (prev !== stateAttr) {
       logStateChange('agentState', prev ?? 'unknown', stateAttr);
+      logFreeze(`agentState ${prev ?? 'unknown'} → ${stateAttr}`, {
+        participant: participant.identity,
+        clearsFreeze: !!get?.().avatarSpeechFrozen,
+      });
     }
     // Any state change means the answer that was frozen by stopAvatarSpeech()
     // is over (speaking → listening) or a new turn began — let the video run.
