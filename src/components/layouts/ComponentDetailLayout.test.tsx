@@ -116,4 +116,20 @@ describe('ComponentDetailLayout', () => {
       expect(mockSendTextMessage).not.toHaveBeenCalled();
     });
   });
+
+  describe('hero image source (LLM output is untrusted)', () => {
+    it('uses a local /images/ path from the scene', () => {
+      render(<ComponentDetailLayout cards={makeFeatures(1)} title="Test" image="/images/components/custom.jpg" />);
+      expect(screen.getByTestId('hero-image')).toHaveAttribute('src', '/images/components/custom.jpg');
+    });
+
+    it.each([
+      'https://tracker.example.com/pixel.gif?leak=1',
+      '//tracker.example.com/pixel.gif',
+      'javascript:alert(1)',
+    ])('falls back to the default hero for %j', (image) => {
+      render(<ComponentDetailLayout cards={makeFeatures(1)} title="Test" image={image} />);
+      expect(screen.getByTestId('hero-image')).toHaveAttribute('src', '/images/components/hero.jpg');
+    });
+  });
 });

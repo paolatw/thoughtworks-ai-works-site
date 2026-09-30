@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { registerSiteFunctions } from '@/site-functions/register';
 import { explicitContextFromSearch, resolveContextFromSearch } from '@/lib/urlContext';
+import { resolveAgentNavigation } from '@/lib/safeUrl';
 
 interface VoiceSessionProviderProps {
   children: React.ReactNode;
@@ -82,12 +83,13 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
   // Listen for agent navigation commands
   useEffect(() => {
     const handleAgentNavigate = (event: CustomEvent) => {
-      const { page, params } = event.detail;
+      const { page, params } = event.detail ?? {};
 
-      let url = page;
-      if (params && Object.keys(params).length > 0) {
-        const searchParams = new URLSearchParams(params);
-        url = `${page}?${searchParams.toString()}`;
+      // The target comes from LLM output — only follow allowlisted in-app routes.
+      const url = resolveAgentNavigation(page, params);
+      if (!url) {
+        console.warn('[navigate] Blocked agent navigation to non-allowlisted target');
+        return;
       }
 
       const { sceneActive, clearScene, informAgent } = useVoiceSessionStore.getState();

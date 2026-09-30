@@ -15,6 +15,8 @@ import {
 import { ComponentTemplate, SceneData, CardDef, AvatarContext } from '@/types';
 import { parseDSL, type ParsedDSL } from '@/utils/parseDSL';
 import { resolveContextFromSearch } from '@/lib/urlContext';
+import { resolveAgentNavigation } from '@/lib/safeUrl';
+import { sanitizeScene } from '@/lib/sceneSchema';
 import { setInformTeleRoom, informTele } from '@/utils/informTele';
 import {
   sanitizeBrandSpelling,
@@ -1495,7 +1497,7 @@ function sceneDataFromParsedDsl(
   if (sanitizeSceneBrandMentions(parsed)) {
     informTele(BRAND_CORRECTION_FEEDBACK);
   }
-  return {
+  return sanitizeScene({
     id: opts?.id || `scene-${Date.now()}`,
     badge: parsed.badge,
     title: parsed.title,
@@ -1508,7 +1510,7 @@ function sceneDataFromParsedDsl(
     footerLeft: opts?.footerLeft,
     footerRight: opts?.footerRight,
     timestamp: new Date(),
-  };
+  });
 }
 
 // ShowLLM is supposed to render scenes by calling an external `scene_viewer`
@@ -2069,7 +2071,7 @@ export function setupRoomEventListeners(
           if (sanitizeSceneBrandMentions(legacyScene)) {
             informTele(BRAND_CORRECTION_FEEDBACK);
           }
-          sceneData = {
+          sceneData = sanitizeScene({
             id: message.id || `scene-${Date.now()}`,
             badge: legacyScene.badge,
             title: legacyScene.title,
@@ -2081,7 +2083,7 @@ export function setupRoomEventListeners(
             footerLeft: message.footerLeft,
             footerRight: message.footerRight,
             timestamp: new Date(),
-          };
+          });
         }
 
         set((state) => ({
@@ -2178,6 +2180,14 @@ export function registerRpcHandlers(
       const payload = JSON.parse(data.payload);
       log('RPC: navigate', payload);
 
+      // The target is LLM output — refuse anything that isn't an allowlisted
+      // in-app route (VoiceSessionProvider re-checks before router.push).
+      if (!resolveAgentNavigation(payload?.page, payload?.params)) {
+        const response = { success: false, error: 'Navigation target not allowed' };
+        logAgentToSite('navigate', payload, response);
+        return JSON.stringify(response);
+      }
+
       // Use Next.js router for client-side navigation (preserves connection)
       window.dispatchEvent(
         new CustomEvent('agent-navigate', { detail: payload })
@@ -2206,7 +2216,7 @@ export function registerRpcHandlers(
         return JSON.stringify(response);
       }
 
-      const sceneData: SceneData = {
+      const sceneData: SceneData = sanitizeScene({
         id: payload.id || `scene-${Date.now()}`,
         badge: payload.badge,
         title: payload.title,
@@ -2218,7 +2228,7 @@ export function registerRpcHandlers(
         footerLeft: payload.footerLeft,
         footerRight: payload.footerRight,
         timestamp: new Date(),
-      };
+      });
 
       set((state) => ({
         currentScene: sceneData,

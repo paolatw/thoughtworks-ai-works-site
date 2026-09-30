@@ -302,6 +302,83 @@ describe('setScene RPC — context propagation', () => {
   });
 });
 
+describe('navigate RPC — untrusted target allowlist', () => {
+  let room: ReturnType<typeof createFakeRoom>;
+  let dispatched: CustomEvent[];
+  const onNavigate = (e: Event) => dispatched.push(e as CustomEvent);
+
+  beforeEach(() => {
+    room = createFakeRoom();
+    dispatched = [];
+    window.addEventListener('agent-navigate', onNavigate);
+    registerRpcHandlers(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+    return () => window.removeEventListener('agent-navigate', onNavigate);
+  });
+
+  it('dispatches navigation to an allowlisted route', async () => {
+    const res = JSON.parse(await room.rpcHandlers.navigate({ payload: JSON.stringify({ page: '/', params: { context: 'aiworks' } }) }));
+    expect(res.success).toBe(true);
+    expect(dispatched).toHaveLength(1);
+  });
+
+  it.each(['https://evil.example.com', '//evil.example.com', 'javascript:alert(1)', '/unknown'])(
+    'refuses %j and does not dispatch',
+    async (page) => {
+      const res = JSON.parse(await room.rpcHandlers.navigate({ payload: JSON.stringify({ page }) }));
+      expect(res.success).toBe(false);
+      expect(dispatched).toHaveLength(0);
+    },
+  );
+});
+
+describe('scene payload validation (untrusted LLM output)', () => {
+  let room: ReturnType<typeof createFakeRoom>;
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    room = createFakeRoom();
+    useVoiceSessionStore.setState({
+      currentScene: null,
+      sceneHistory: [],
+      sceneFuture: [],
+      activeContext: null,
+      sceneActive: false,
+      _suppressNextSceneUpdate: false,
+    });
+    setupRoomEventListeners(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+    registerRpcHandlers(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+  });
+
+  const hostileCards = [
+    { type: 'feature', text: 'Kept', query: 'q' },
+    { type: 'iframe', src: 'https://evil.example.com' },
+    'not-a-card',
+    { type: 'feature', text: 'x'.repeat(5000) },
+  ];
+
+  it('drops invalid cards and remote images from the setScene RPC', async () => {
+    await room.rpcHandlers.setScene({
+      payload: JSON.stringify({ title: 'T', image: 'https://evil.example.com/p.gif', cards: hostileCards }),
+    });
+    const current = useVoiceSessionStore.getState().currentScene!;
+    expect(current.cards).toEqual([{ type: 'feature', text: 'Kept', query: 'q' }]);
+    expect(current.image).toBeUndefined();
+  });
+
+  it('drops invalid cards from a legacy JSON scene message', () => {
+    room.emit(RoomEvent.DataReceived, encode({ type: 'scene', title: 'T', cards: hostileCards }), undefined, undefined, 'ui-engine:scene');
+    expect(useVoiceSessionStore.getState().currentScene!.cards).toEqual([{ type: 'feature', text: 'Kept', query: 'q' }]);
+  });
+
+  it('drops a remote hero image from a DSL scene message', () => {
+    const dsl = ['===CARDS===', 'layout:component-detail', 'title:T', 'image:https://evil.example.com/p.gif', 'feature|F|q', '===END==='].join('\n');
+    room.emit(RoomEvent.DataReceived, encode({ type: 'scene', dsl }), undefined, undefined, 'ui-engine:scene');
+    const current = useVoiceSessionStore.getState().currentScene!;
+    expect(current.image).toBeUndefined();
+    expect(current.cards).toHaveLength(1);
+  });
+});
+
 describe('leaked scene DSL recovery — context propagation', () => {
   let room: ReturnType<typeof createFakeRoom>;
 

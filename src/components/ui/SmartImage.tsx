@@ -1,4 +1,5 @@
 import React from 'react';
+import { isRootRelativePath } from '@/lib/safeUrl';
 
 /**
  * Minimal SmartImage for the starter template.
@@ -20,7 +21,8 @@ export const SmartImage: React.FC<SmartImageProps> = ({
   alt,
   ...imgProps
 }) => {
-  const src = assetId?.startsWith('http') || assetId?.startsWith('/') ? assetId : undefined;
+  // Only same-origin paths — remote URLs could come from untrusted LLM output.
+  const src = isRootRelativePath(assetId) ? assetId : undefined;
 
   if (!src) {
     return (

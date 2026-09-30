@@ -5,6 +5,7 @@ import type { LayoutProps } from './types';
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { isContactArchitectCard } from '@/lib/contactArchitect';
 import { assetPath } from '@/lib/utils';
+import { isRootRelativePath } from '@/lib/safeUrl';
 import { resolveComponentImages } from '@/lib/componentImages';
 import { useScrollThumb } from '@/hooks/useScrollThumb';
 
@@ -22,7 +23,7 @@ import { useScrollThumb } from '@/hooks/useScrollThumb';
  * DSL fields:
  *   title:          Main heading  (Bitter Bold 34px)
  *   subtitle:       Page subtitle (Inter Regular 24px), full-width above grid
- *   image:          Hero image URL
+ *   image:          Hero image path (local /images/ only; remote URLs are ignored)
  *   feature|t|q     Bullet items in the right column (clickable)
  *   contact|label   Reserved "contact an architect" pill (see src/lib/contactArchitect.ts)
  *   followup|q      Follow-up question cards in the bottom carousel
@@ -32,8 +33,9 @@ const DEFAULT_HERO = assetPath('/images/components/hero.jpg');
 
 function resolveHeroImage(image?: string): string {
   if (!image) return DEFAULT_HERO;
-  if (image.startsWith('http')) return image;
-  if (image.startsWith('/images/')) return assetPath(image);
+  // `image` comes from LLM output — only local assets, never remote URLs
+  // (tracking pixels, off-brand imagery, data exfiltration via query strings).
+  if (image.startsWith('/images/') && isRootRelativePath(image)) return assetPath(image);
   return DEFAULT_HERO;
 }
 
