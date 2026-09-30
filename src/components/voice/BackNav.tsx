@@ -37,6 +37,8 @@ export function BackNav({ className }: BackNavProps) {
   const isMuted = useVoiceSessionStore((s) => s.isMuted);
   const isVolumeMuted = useVoiceSessionStore((s) => s.isVolumeMuted);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
+  const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
+  const agentState = useVoiceSessionStore((s) => s.agentState);
 
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [showThankYou, setShowThankYou] = useState(false);
@@ -57,10 +59,16 @@ export function BackNav({ className }: BackNavProps) {
     });
     if (hasScene) {
       // Silence the avatar before navigating — otherwise it keeps talking
-      // about the scene that's about to disappear. Purely local (no message
-      // sent to the agent, no spoken reply) — see stopAvatarSpeech().
+      // about the scene that's about to disappear. stopAvatarSpeech() only
+      // cuts local audio; the agent keeps generating and the HeyGen video
+      // keeps lip-syncing, so mid-turn we also send the same 'stop' interrupt
+      // as ControlBar's Stop button. Skipped when idle so a plain Back click
+      // doesn't put a stray "stop" in the transcript.
       if (!isVolumeMuted) playUISound('off', 'avatar');
       stopAvatarSpeech();
+      if (agentState === 'speaking' || agentState === 'thinking') {
+        sendTextMessage('stop', { suppressSceneUpdate: true });
+      }
       // Go to the previous scene — or, if there's no history, this clears the
       // scene and returns to the home/landing page.
       navigateSceneBack();
