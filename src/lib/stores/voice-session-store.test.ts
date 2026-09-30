@@ -140,15 +140,22 @@ describe('stopAvatarSpeech', () => {
     expect(useVoiceSessionStore.getState()._suppressNextSceneUpdate).toBe(true);
   });
 
-  it('hides the avatar video when there is leftover speech, so it is not seen lip-syncing the muted answer', () => {
+  it('with hideAvatar (Back), hides the avatar video when there is leftover speech', () => {
     useVoiceSessionStore.setState({ agentState: 'speaking' });
-    useVoiceSessionStore.getState().stopAvatarSpeech();
+    useVoiceSessionStore.getState().stopAvatarSpeech({ hideAvatar: true });
 
     expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(true);
   });
 
-  it('does not hide an idle avatar (the next answer would start hidden)', () => {
+  it('without hideAvatar (card taps), never hides the avatar video', () => {
+    useVoiceSessionStore.setState({ agentState: 'speaking' });
     useVoiceSessionStore.getState().stopAvatarSpeech();
+
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(false);
+  });
+
+  it('does not hide an idle avatar (the next answer would start hidden)', () => {
+    useVoiceSessionStore.getState().stopAvatarSpeech({ hideAvatar: true });
 
     expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(false);
   });
@@ -729,10 +736,24 @@ describe('interrupting a turn (Back / card tap) — scenes and avatar mask', () 
     expect(useVoiceSessionStore.getState().sceneHistory.map((s) => s.id)).toEqual(['start', fallbackId]);
   });
 
+  it('never hides the avatar video on a card tap mid-answer', async () => {
+    const sendText = vi.fn().mockResolvedValue(undefined);
+    useVoiceSessionStore.setState({ room: { localParticipant: { sendText } } as any });
+    setAgentState('speaking');
+    setAvatarSpeaking(true);
+
+    useVoiceSessionStore.getState().stopAvatarSpeech(); // what every card/pill tap calls
+    await useVoiceSessionStore.getState().sendTextMessage('Show me the control plane');
+    setAgentState('thinking');
+    setAgentState('speaking');
+
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(false);
+  });
+
   it('keeps the avatar hidden through the leftover speech, even after the agent reports listening', () => {
     setAgentState('speaking');
     setAvatarSpeaking(true);
-    useVoiceSessionStore.getState().stopAvatarSpeech();
+    useVoiceSessionStore.getState().stopAvatarSpeech({ hideAvatar: true });
     expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(true);
 
     setAgentState('listening'); // agent done sending — avatar still lip-syncing its buffer
@@ -747,7 +768,7 @@ describe('interrupting a turn (Back / card tap) — scenes and avatar mask', () 
   it('does not reveal the avatar on a brief gap between sentences', () => {
     setAgentState('speaking');
     setAvatarSpeaking(true);
-    useVoiceSessionStore.getState().stopAvatarSpeech();
+    useVoiceSessionStore.getState().stopAvatarSpeech({ hideAvatar: true });
 
     setAvatarSpeaking(false);
     vi.advanceTimersByTime(300);
@@ -765,7 +786,7 @@ describe('interrupting a turn (Back / card tap) — scenes and avatar mask', () 
 
     setAgentState('speaking');
     setAvatarSpeaking(true);
-    useVoiceSessionStore.getState().stopAvatarSpeech(); // card tap
+    useVoiceSessionStore.getState().stopAvatarSpeech({ hideAvatar: true }); // Back
     await useVoiceSessionStore.getState().sendTextMessage('Show me the control plane');
     expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(true);
 
@@ -781,7 +802,7 @@ describe('interrupting a turn (Back / card tap) — scenes and avatar mask', () 
     useVoiceSessionStore.setState({ avatarAudioElement });
 
     setAgentState('thinking');
-    useVoiceSessionStore.getState().stopAvatarSpeech(); // Back
+    useVoiceSessionStore.getState().stopAvatarSpeech({ hideAvatar: true }); // Back
     setAgentState('speaking'); // the answer the visitor walked away from
 
     expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(true);
@@ -790,7 +811,7 @@ describe('interrupting a turn (Back / card tap) — scenes and avatar mask', () 
 
   it('reveals the avatar after the safety cap if the silence signal never arrives', () => {
     setAgentState('speaking');
-    useVoiceSessionStore.getState().stopAvatarSpeech();
+    useVoiceSessionStore.getState().stopAvatarSpeech({ hideAvatar: true });
 
     vi.advanceTimersByTime(30_000);
 

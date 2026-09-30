@@ -283,7 +283,7 @@ interface VoiceSessionState {
   navigateSceneForward: () => void;
   tellAgent: (message: string) => Promise<{ success: boolean; error?: string } | null>;
   informAgent: (message: string) => Promise<{ success: boolean; error?: string } | null>;
-  stopAvatarSpeech: () => void;
+  stopAvatarSpeech: (opts?: { hideAvatar?: boolean }) => void;
 
   // Session timeout actions
   refreshSession: () => Promise<void>;
@@ -535,16 +535,17 @@ function unmaskAvatar(
   set({ avatarSpeechMasked: false, _maskAwaitingNewTurn: false });
 }
 
-// Mutes/pauses the avatar and agent audio and hides the avatar video while
-// the leftover speech plays out (see maskAvatar). Local only: the agent is
-// not told, so no reply or scene follows. Split out of stopAvatarSpeech() so
-// the leaked-DSL path can silence without suppressing.
+// Mutes/pauses the avatar and agent audio, and with hideAvatar also hides the
+// avatar video while the leftover speech plays out (see maskAvatar). Local
+// only: the agent is not told, so no reply or scene follows. Split out of
+// stopAvatarSpeech() so the leaked-DSL path can silence without suppressing.
 function silenceAvatar(
   get: () => VoiceSessionState,
-  set: (state: Partial<VoiceSessionState>) => void
+  set: (state: Partial<VoiceSessionState>) => void,
+  hideAvatar = false
 ) {
   const { avatarAudioElement, agentAudioElement } = get();
-  maskAvatar(get, set);
+  if (hideAvatar) maskAvatar(get, set);
   if (avatarAudioElement) {
     avatarAudioElement.pause();
     avatarAudioElement.muted = true;
@@ -1516,9 +1517,15 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   // the interrupted turn's scene_viewer call is still in flight, a late scene
   // update can't override whatever's on screen when this is called — callers
   // that immediately follow up with sendTextMessage() reset this normally.
-  stopAvatarSpeech: () => {
+  //
+  // hideAvatar: only for interrupts that send nothing to the agent (Back),
+  // where the avatar would otherwise keep silently lip-syncing the rest of
+  // the answer. Card taps must not pass it — their follow-up message really
+  // interrupts the agent, and hiding the video there reads as the stream
+  // dropping out.
+  stopAvatarSpeech: (opts) => {
     set({ _suppressNextSceneUpdate: true });
-    silenceAvatar(get, set);
+    silenceAvatar(get, set, !!opts?.hideAvatar);
   },
 
   // Session timeout actions

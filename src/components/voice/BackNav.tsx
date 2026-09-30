@@ -58,10 +58,11 @@ export function BackNav({ className }: BackNavProps) {
     if (hasScene) {
       // Silence the avatar before navigating — otherwise it keeps talking
       // about the scene that's about to disappear. Purely local: audio is
-      // muted and the avatar video hidden (no message sent to the agent, so
-      // no spoken reply and no new scene) — see stopAvatarSpeech().
+      // muted and the avatar video hidden until the leftover speech ends (no
+      // message sent to the agent, so no spoken reply and no new scene) —
+      // see stopAvatarSpeech().
       if (!isVolumeMuted) playUISound('off', 'avatar');
-      stopAvatarSpeech();
+      stopAvatarSpeech({ hideAvatar: true });
       // Go to the previous scene — or, if there's no history, this clears the
       // scene and returns to the home/landing page.
       navigateSceneBack();

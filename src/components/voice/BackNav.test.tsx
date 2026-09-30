@@ -49,7 +49,7 @@ describe('BackNav', () => {
       fireEvent.click(screen.getByText('Back'));
 
       expect(mockPlayUISound).toHaveBeenCalledWith('off', 'avatar');
-      expect(mockStopAvatarSpeech).toHaveBeenCalled();
+      expect(mockStopAvatarSpeech).toHaveBeenCalledWith({ hideAvatar: true });
       expect(mockSendTextMessage).not.toHaveBeenCalled();
       expect(mockNavigateSceneBack).toHaveBeenCalled();
     });
@@ -62,7 +62,7 @@ describe('BackNav', () => {
       fireEvent.click(screen.getByText('Back'));
 
       expect(mockPlayUISound).not.toHaveBeenCalled();
-      expect(mockStopAvatarSpeech).toHaveBeenCalled();
+      expect(mockStopAvatarSpeech).toHaveBeenCalledWith({ hideAvatar: true });
       expect(mockNavigateSceneBack).toHaveBeenCalled();
     });
   });
