@@ -6,6 +6,7 @@ import type { AvatarContext } from '@/types';
 
 interface MktoForm {
   onSuccess: (handler: (values: Record<string, unknown>, followUpUrl: string) => boolean | void) => void;
+  onValidate: (handler: (isValid: boolean) => void) => void;
 }
 
 declare global {
@@ -27,6 +28,30 @@ const MARKETO_MUNCHKIN_ID = '199-QDE-291';
 const MARKETO_FORM_ID_AIWORKS = 14476;
 const MARKETO_FORM_ID_AGENTWORKS = 14659;
 const MARKETO_SCRIPT_SRC = '//info.thoughtworks.com/js/forms2/js/forms2.min.js';
+const FORM_NAME = 'Contact Form';
+
+type FormEvent = 'form start' | 'form submit' | 'form error';
+
+function pushFormEvent(event: FormEvent, formId: number, extra: Record<string, unknown> = {}) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (window as any).adobeDataLayer?.push({
+    event,
+    form: { formName: FORM_NAME, formId: String(formId), ...extra },
+  });
+}
+
+/** Marketo flags invalid fields with .mktoInvalid and renders the message in
+ *  .mktoErrorMsg — collect both so the error event says what went wrong. */
+function collectValidationErrors(root: HTMLElement | null) {
+  if (!root) return { errorFields: '', errorMessage: '' };
+  const fields = Array.from(root.querySelectorAll<HTMLInputElement>('.mktoInvalid'))
+    .map((el) => el.name || el.id)
+    .filter(Boolean);
+  const messages = Array.from(root.querySelectorAll('.mktoErrorMsg'))
+    .map((el) => el.textContent?.trim())
+    .filter(Boolean);
+  return { errorFields: fields.join('|'), errorMessage: messages.join('|') };
+}
 
 interface MarketoContactFormProps {
   onSuccess?: () => void;
@@ -39,6 +64,8 @@ interface MarketoContactFormProps {
 export function MarketoContactForm({ onSuccess, context }: MarketoContactFormProps) {
   const formId = (context ?? getQueryContext()) === 'aiworks' ? MARKETO_FORM_ID_AIWORKS : MARKETO_FORM_ID_AGENTWORKS;
   const initialized = useRef(false);
+  const started = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (initialized.current) return;
@@ -61,7 +88,17 @@ export function MarketoContactForm({ onSuccess, context }: MarketoContactFormPro
             },
           });
 
+          form.onValidate((isValid) => {
+            if (isValid) return;
+            // Marketo applies .mktoInvalid / .mktoErrorMsg right after the
+            // validate callback — read them on the next tick.
+            setTimeout(() => {
+              pushFormEvent('form error', formId, collectValidationErrors(containerRef.current));
+            }, 0);
+          });
+
           form.onSuccess(() => {
+            pushFormEvent('form submit', formId);
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (window as any).adobeDataLayer?.push({
               event: 'link click',
@@ -99,8 +136,15 @@ export function MarketoContactForm({ onSuccess, context }: MarketoContactFormPro
     document.body.appendChild(script);
   }, [formId]);
 
+  // First interaction with any field counts as a form start — once per mount.
+  const handleFocus = () => {
+    if (started.current) return;
+    started.current = true;
+    pushFormEvent('form start', formId);
+  };
+
   return (
-    <div className="aiworks-mkto">
+    <div className="aiworks-mkto" ref={containerRef} onFocus={handleFocus}>
       <form id={`mktoForm_${formId}`} />
     </div>
   );
