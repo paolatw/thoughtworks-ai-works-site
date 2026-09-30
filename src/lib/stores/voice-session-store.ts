@@ -1973,6 +1973,15 @@ export function setupRoomEventListeners(
   let avatarWasSpeaking = false;
   room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
     const avatarIdentity = get().avatarParticipant?.identity;
+    if (get().avatarSpeechMasked) {
+      // Diagnostic: shows whether the avatar's speaking signal ever reaches us,
+      // and under which identity (a mismatch would leave the mask up until the cap).
+      logAvatarMask('active speakers', {
+        speakers: speakers.map((p) => p.identity),
+        avatarIdentity,
+        agentIdentity: get().agentParticipant?.identity,
+      });
+    }
     const avatarSpeaking = !!avatarIdentity && speakers.some((p) => p.identity === avatarIdentity);
     if (avatarSpeaking === avatarWasSpeaking) return;
     avatarWasSpeaking = avatarSpeaking;
