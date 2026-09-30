@@ -127,7 +127,10 @@ describe('stopAvatarSpeech', () => {
       avatarAudioElement: null,
       agentAudioElement: null,
       _suppressNextSceneUpdate: false,
-      avatarSpeechFrozen: false,
+      agentState: 'listening',
+      avatarParticipant: null,
+      avatarSpeechMasked: false,
+      _maskAwaitingNewTurn: false,
     });
   });
 
@@ -137,10 +140,17 @@ describe('stopAvatarSpeech', () => {
     expect(useVoiceSessionStore.getState()._suppressNextSceneUpdate).toBe(true);
   });
 
-  it('freezes the avatar video so its lips stop along with the audio', () => {
+  it('hides the avatar video when there is leftover speech, so it is not seen lip-syncing the muted answer', () => {
+    useVoiceSessionStore.setState({ agentState: 'speaking' });
     useVoiceSessionStore.getState().stopAvatarSpeech();
 
-    expect(useVoiceSessionStore.getState().avatarSpeechFrozen).toBe(true);
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(true);
+  });
+
+  it('does not hide an idle avatar (the next answer would start hidden)', () => {
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(false);
   });
 
   it('pauses and mutes whichever audio elements are present', () => {
@@ -591,7 +601,7 @@ describe('avatar video health — TrackMuted/TrackUnmuted and self-heal actions'
   });
 });
 
-describe('interrupting a turn (Back / card tap) — scenes and avatar freeze', () => {
+describe('interrupting a turn (Back / card tap) — scenes and avatar mask', () => {
   let room: ReturnType<typeof createFakeRoom>;
   const user = { identity: 'visitor-1', kind: ParticipantKind.STANDARD };
   const agent = { identity: 'agent-1', kind: ParticipantKind.AGENT, attributes: {} as Record<string, string> };
@@ -605,6 +615,11 @@ describe('interrupting a turn (Back / card tap) — scenes and avatar freeze', (
     );
   const speak = (participant: object, id: string, text: string) =>
     room.emit(RoomEvent.TranscriptionReceived, [{ id, text, final: true }], participant, {});
+  const avatarPeer = { identity: 'avatar-1', isSpeaking: false };
+  const setAvatarSpeaking = (speaking: boolean) => {
+    avatarPeer.isSpeaking = speaking;
+    room.emit(RoomEvent.ActiveSpeakersChanged, speaking ? [avatarPeer] : []);
+  };
   const setAgentState = (state: string) => {
     agent.attributes = { 'lk.agent.state': state };
     room.emit(RoomEvent.ParticipantAttributesChanged, agent.attributes, agent);
@@ -625,7 +640,9 @@ describe('interrupting a turn (Back / card tap) — scenes and avatar freeze', (
       agentState: 'listening',
       avatarAudioElement: null,
       agentAudioElement: null,
-      avatarSpeechFrozen: false,
+      avatarParticipant: avatarPeer as any,
+      avatarSpeechMasked: false,
+      _maskAwaitingNewTurn: false,
       _pendingSceneBaselineId: null,
       _pendingSceneBaselineArmed: false,
       _pendingSceneBaselineQuery: null,
@@ -712,27 +729,71 @@ describe('interrupting a turn (Back / card tap) — scenes and avatar freeze', (
     expect(useVoiceSessionStore.getState().sceneHistory.map((s) => s.id)).toEqual(['start', fallbackId]);
   });
 
-  it('unfreezes the avatar video when the agent state changes', () => {
+  it('keeps the avatar hidden through the leftover speech, even after the agent reports listening', () => {
     setAgentState('speaking');
+    setAvatarSpeaking(true);
     useVoiceSessionStore.getState().stopAvatarSpeech();
-    expect(useVoiceSessionStore.getState().avatarSpeechFrozen).toBe(true);
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(true);
 
-    setAgentState('speaking'); // same state — still the frozen answer
-    expect(useVoiceSessionStore.getState().avatarSpeechFrozen).toBe(true);
+    setAgentState('listening'); // agent done sending — avatar still lip-syncing its buffer
+    vi.advanceTimersByTime(5_000);
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(true);
 
-    setAgentState('listening'); // the old answer finished
-    expect(useVoiceSessionStore.getState().avatarSpeechFrozen).toBe(false);
+    setAvatarSpeaking(false);
+    vi.advanceTimersByTime(700);
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(false);
   });
 
-  it('unfreezes the avatar video when the visitor sends a message', async () => {
-    const sendText = vi.fn().mockResolvedValue(undefined);
-    useVoiceSessionStore.setState({ room: { localParticipant: { sendText } } as any });
+  it('does not reveal the avatar on a brief gap between sentences', () => {
+    setAgentState('speaking');
+    setAvatarSpeaking(true);
     useVoiceSessionStore.getState().stopAvatarSpeech();
 
-    await useVoiceSessionStore.getState().sendTextMessage('Show me the control plane');
+    setAvatarSpeaking(false);
+    vi.advanceTimersByTime(300);
+    setAvatarSpeaking(true);
+    vi.advanceTimersByTime(2_000);
 
-    const state = useVoiceSessionStore.getState();
-    expect(state.avatarSpeechFrozen).toBe(false);
-    expect(state._suppressNextSceneUpdate).toBe(false);
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(true);
+  });
+
+  it('reveals the avatar when the next answer starts after a new user turn, and resumes its audio', async () => {
+    const sendText = vi.fn().mockResolvedValue(undefined);
+    const avatarAudioElement = { pause: vi.fn(), play: vi.fn().mockResolvedValue(undefined), muted: false, paused: false } as any;
+    useVoiceSessionStore.setState({ room: { localParticipant: { sendText } } as any, avatarAudioElement });
+    avatarAudioElement.pause.mockImplementation(() => { avatarAudioElement.paused = true; });
+
+    setAgentState('speaking');
+    setAvatarSpeaking(true);
+    useVoiceSessionStore.getState().stopAvatarSpeech(); // card tap
+    await useVoiceSessionStore.getState().sendTextMessage('Show me the control plane');
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(true);
+
+    setAgentState('thinking');
+    setAgentState('speaking'); // the new answer
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(false);
+    expect(avatarAudioElement.play).toHaveBeenCalled();
+  });
+
+  it('does not resume audio for leftover speech after Back while the agent was thinking', () => {
+    const avatarAudioElement = { pause: vi.fn(), play: vi.fn().mockResolvedValue(undefined), muted: false, paused: false } as any;
+    avatarAudioElement.pause.mockImplementation(() => { avatarAudioElement.paused = true; });
+    useVoiceSessionStore.setState({ avatarAudioElement });
+
+    setAgentState('thinking');
+    useVoiceSessionStore.getState().stopAvatarSpeech(); // Back
+    setAgentState('speaking'); // the answer the visitor walked away from
+
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(true);
+    expect(avatarAudioElement.play).not.toHaveBeenCalled();
+  });
+
+  it('reveals the avatar after the safety cap if the silence signal never arrives', () => {
+    setAgentState('speaking');
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+
+    vi.advanceTimersByTime(30_000);
+
+    expect(useVoiceSessionStore.getState().avatarSpeechMasked).toBe(false);
   });
 });

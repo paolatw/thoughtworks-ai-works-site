@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useRef } from 'react';
-import { useVoiceSessionStore, logFreeze } from '@/lib/stores/voice-session-store';
+import { useCallback, useEffect } from 'react';
+import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
 import { assets } from '@/assets';
 import { alwaysWarn } from '@/lib/observability';
 
@@ -15,13 +15,17 @@ export function BackgroundLayer() {
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const avatarThumbnailUrl = useVoiceSessionStore((s) => s.avatarThumbnailUrl);
   const setAvatarVideoReady = useVoiceSessionStore((s) => s.setAvatarVideoReady);
-  const avatarSpeechFrozen = useVoiceSessionStore((s) => s.avatarSpeechFrozen);
-  const videoElRef = useRef<HTMLVideoElement | null>(null);
+  const avatarSpeechMasked = useVoiceSessionStore((s) => s.avatarSpeechMasked);
 
   const isConnected = sessionState === 'connected';
   const isConnecting = sessionState === 'connecting';
   const showPulse = isConnecting || (isConnected && agentState === 'thinking');
   const showAvatarVideo = avatarEnabled && avatarVisible && !!avatarVideoTrack;
+  // While masked (the visitor cut off an answer — see maskAvatar in the
+  // store), the video fades out to the still background image so the avatar
+  // isn't seen silently lip-syncing the rest of it. The video keeps playing
+  // underneath, so it comes back live, not from a stale frame.
+  const avatarVideoShown = showAvatarVideo && avatarVideoReady && !avatarSpeechMasked;
   const bgImage = avatarThumbnailUrl || assets.backgroundHero;
 
   // Diagnostic only — lets a broken fallback image be told apart from a
@@ -35,9 +39,7 @@ export function BackgroundLayer() {
 
   const videoRef = useCallback(
     (el: HTMLVideoElement | null) => {
-      videoElRef.current = el;
       if (el && avatarVideoTrack) {
-        logFreeze('attach() (LiveKit calls play() inside)', { frozen: useVoiceSessionStore.getState().avatarSpeechFrozen });
         avatarVideoTrack.attach(el);
       }
     },
@@ -46,26 +48,6 @@ export function BackgroundLayer() {
     // when the video track has stalled — see ControlBar.tsx's reattachAvatarVideo.
     [avatarVideoTrack, avatarVideoReattachNonce]
   );
-
-  // Freeze the avatar on its current frame while an answer has been cut off
-  // locally (see stopAvatarSpeech) — otherwise the lips keep moving to the
-  // rest of the (muted) answer. play() on a live track resumes at live, not
-  // where it paused. Pausing fires neither onError nor onPlaying, so the
-  // avatarVideoReady watchdog is unaffected.
-  useEffect(() => {
-    const el = videoElRef.current;
-    if (!el) {
-      if (avatarSpeechFrozen) logFreeze('pause() skipped — no <video> element');
-      return;
-    }
-    if (avatarSpeechFrozen) {
-      el.pause();
-      logFreeze('pause() called', { pausedAfter: el.paused, sameAsInDom: document.querySelector('video') === el });
-    } else if (el.paused) {
-      logFreeze('play() called (unfreeze)');
-      el.play().catch(() => {});
-    }
-  }, [avatarSpeechFrozen, avatarVideoTrack, avatarVideoReattachNonce]);
 
   return (
     <>
@@ -83,7 +65,7 @@ export function BackgroundLayer() {
           backgroundSize: 'var(--avatar-bg-size)',
           minWidth: '100vw',
           minHeight: '100vh',
-          opacity: showAvatarVideo && avatarVideoReady ? 0 : isConnected ? 1 : 0.8,
+          opacity: avatarVideoShown ? 0 : isConnected ? 1 : 0.8,
           filter: `brightness(var(--theme-video-brightness)) saturate(var(--theme-video-saturate))`,
           transition: 'opacity 0.6s ease, filter 0.6s ease',
         }}
@@ -91,7 +73,10 @@ export function BackgroundLayer() {
 
       {/* Avatar video — full viewport, visible through scene gradient AND chat panel */}
       {showAvatarVideo && (
-        <div className="avatar-video-container">
+        <div
+          className="avatar-video-container"
+          style={{ opacity: avatarSpeechMasked ? 0 : 1, transition: 'opacity 0.3s ease' }}
+        >
           <video
             ref={videoRef}
             autoPlay
@@ -100,8 +85,6 @@ export function BackgroundLayer() {
             poster={bgImage}
             className="avatar-video"
             onPlaying={() => setAvatarVideoReady(true)}
-            onPlay={() => logFreeze(`<video> play event${useVoiceSessionStore.getState().avatarSpeechFrozen ? ' WHILE FROZEN' : ''}`)}
-            onPause={() => logFreeze('<video> pause event')}
             onLoadedData={() => setAvatarVideoReady(true)}
             onError={(e) => {
               const el = e.currentTarget;

@@ -155,11 +155,17 @@ interface VoiceSessionState {
   // Bumped to force BackgroundLayer to re-run track.attach() as a cheap,
   // one-shot self-heal before the stalled state is reported.
   avatarVideoReattachNonce: number;
-  // True while the avatar video is frozen on its current frame because the
-  // visitor cut off the answer locally (Back, a card tap, …) — see
-  // stopAvatarSpeech(). BackgroundLayer pauses the <video> while set. Cleared
-  // on the next agent-state change or user turn.
-  avatarSpeechFrozen: boolean;
+  // True while the avatar video is hidden (faded to the still background
+  // image) because the visitor cut off an answer locally (Back, a card tap, …)
+  // — see maskAvatar(). The hosted avatar can't be told to stop from the
+  // browser, so it keeps lip-syncing the rest of the muted answer; hiding it
+  // is the only way to not show that. Lifted once the avatar's audio actually
+  // stops, the next answer starts, or AVATAR_MASK_MAX_MS passes.
+  avatarSpeechMasked: boolean;
+  // Set once a new user turn starts while masked: the next agent 'speaking'
+  // state is then the new answer (not the leftover), so it lifts the mask
+  // and resumes audio.
+  _maskAwaitingNewTurn: boolean;
   avatarAudioTrack: RemoteTrack | null;
   agentAudioTrack: RemoteTrack | null;
   avatarParticipant: RemoteParticipant | null;
@@ -458,33 +464,87 @@ function buildFallbackScene(query: string | null, context: AvatarContext): Scene
   };
 }
 
-// [avatar-freeze] diagnostics — TEMPORARY, to find out why the lips keep
-// moving after Back. Gated behind window.observability (see log()). "+Nms" is
-// time since the last FREEZE.
-let freezeStartedAt: number | null = null;
-export function logFreeze(msg: string, data?: Record<string, unknown>) {
-  const since = freezeStartedAt === null ? '' : ` +${Math.round(performance.now() - freezeStartedAt)}ms`;
-  log(`[avatar-freeze]${since} ${msg}`, data ?? '');
+// Upper bound on how long the avatar stays hidden, in case the "avatar
+// stopped speaking" signal never arrives.
+const AVATAR_MASK_MAX_MS = 30_000;
+// LiveKit's active-speaker signal briefly drops between sentences; the avatar
+// must stay silent this long before the mask lifts, so it doesn't flash back
+// mid-answer.
+const AVATAR_SILENCE_BEFORE_UNMASK_MS = 700;
+
+let maskCapTimer: ReturnType<typeof setTimeout> | null = null;
+let maskSilenceTimer: ReturnType<typeof setTimeout> | null = null;
+let maskStartedAt: number | null = null;
+
+// [avatar-mask] diagnostics, gated behind window.observability (see log()).
+// "+Nms" is time since the mask went up.
+function logAvatarMask(msg: string, data?: Record<string, unknown>) {
+  const since = maskStartedAt === null ? '' : ` +${Math.round(performance.now() - maskStartedAt)}ms`;
+  log(`[avatar-mask]${since} ${msg}`, data ?? '');
 }
 
-// Mutes/pauses the avatar and agent audio and freezes the avatar video on its
-// current frame (muting audio alone left the HeyGen video lip-syncing the rest
-// of the answer — BackgroundLayer pauses it on avatarSpeechFrozen). Local
-// only: the agent is not told, so no reply or scene follows. Split out of
-// stopAvatarSpeech() so the leaked-DSL path can silence without suppressing.
+function clearMaskTimers() {
+  if (maskCapTimer) clearTimeout(maskCapTimer);
+  if (maskSilenceTimer) clearTimeout(maskSilenceTimer);
+  maskCapTimer = null;
+  maskSilenceTimer = null;
+}
+
+// Hides the avatar video while the rest of an interrupted answer plays out.
+// Only when there is leftover speech (speaking, or thinking about to speak) —
+// masking an idle avatar would hide the next answer instead.
+function maskAvatar(
+  get: () => VoiceSessionState,
+  set: (state: Partial<VoiceSessionState>) => void
+) {
+  const { agentState, avatarParticipant, avatarSpeechMasked } = get();
+  const hasLeftoverSpeech =
+    !!avatarParticipant?.isSpeaking || agentState === 'speaking' || agentState === 'thinking';
+  if (!hasLeftoverSpeech) {
+    logAvatarMask('mask skipped — avatar idle', { agentState });
+    return;
+  }
+  if (!avatarSpeechMasked) maskStartedAt = performance.now();
+  logAvatarMask('MASK', { agentState, avatarIsSpeaking: avatarParticipant?.isSpeaking });
+  // A repeat interrupt (e.g. Back after a card tap) cancels the answer we
+  // were waiting for, so go back to waiting for the avatar to fall silent.
+  set({ avatarSpeechMasked: true, _maskAwaitingNewTurn: false });
+  clearMaskTimers();
+  maskCapTimer = setTimeout(() => unmaskAvatar(get, set, 'safety cap'), AVATAR_MASK_MAX_MS);
+}
+
+// A new user turn while masked: the agent will interrupt the leftover and
+// answer — the next 'speaking' state lifts the mask (updateAgentStateFromAttributes).
+function noteUserTurnForMask(
+  get: () => VoiceSessionState,
+  set: (state: Partial<VoiceSessionState>) => void
+) {
+  if (!get().avatarSpeechMasked) return;
+  logAvatarMask('new user turn — waiting for the next answer');
+  set({ _maskAwaitingNewTurn: true });
+}
+
+function unmaskAvatar(
+  get: () => VoiceSessionState,
+  set: (state: Partial<VoiceSessionState>) => void,
+  reason: string
+) {
+  clearMaskTimers();
+  if (!get().avatarSpeechMasked) return;
+  logAvatarMask(`UNMASK (${reason})`);
+  set({ avatarSpeechMasked: false, _maskAwaitingNewTurn: false });
+}
+
+// Mutes/pauses the avatar and agent audio and hides the avatar video while
+// the leftover speech plays out (see maskAvatar). Local only: the agent is
+// not told, so no reply or scene follows. Split out of stopAvatarSpeech() so
+// the leaked-DSL path can silence without suppressing.
 function silenceAvatar(
   get: () => VoiceSessionState,
   set: (state: Partial<VoiceSessionState>) => void
 ) {
-  const { avatarAudioElement, agentAudioElement, agentState, avatarParticipant } = get();
-  freezeStartedAt = performance.now();
-  logFreeze('FREEZE', {
-    agentState,
-    avatarIsSpeaking: avatarParticipant?.isSpeaking,
-    avatarAudioLevel: avatarParticipant?.audioLevel,
-    videoElements: typeof document !== 'undefined' ? document.querySelectorAll('video').length : 0,
-  });
-  set({ avatarSpeechFrozen: true });
+  const { avatarAudioElement, agentAudioElement } = get();
+  maskAvatar(get, set);
   if (avatarAudioElement) {
     avatarAudioElement.pause();
     avatarAudioElement.muted = true;
@@ -544,7 +604,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   avatarVideoTrack: null,
   avatarVideoStalled: false,
   avatarVideoReattachNonce: 0,
-  avatarSpeechFrozen: false,
+  avatarSpeechMasked: false,
+  _maskAwaitingNewTurn: false,
   avatarAudioTrack: null,
   agentAudioTrack: null,
   avatarParticipant: null,
@@ -742,7 +803,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       avatarVideoTrack: null,
       avatarVideoStalled: false,
       avatarVideoReattachNonce: 0,
-      avatarSpeechFrozen: false,
+      avatarSpeechMasked: false,
+      _maskAwaitingNewTurn: false,
       avatarAudioTrack: null,
       agentAudioTrack: null,
       avatarParticipant: null,
@@ -1039,7 +1101,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
         avatarVideoTrack: null,
         avatarVideoStalled: false,
         avatarVideoReattachNonce: 0,
-        avatarSpeechFrozen: false,
+        avatarSpeechMasked: false,
+        _maskAwaitingNewTurn: false,
         avatarAudioTrack: null,
         agentAudioTrack: null,
         avatarParticipant: null,
@@ -1205,7 +1268,6 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     noteUserMessage(trimmed);
 
     const suppressSceneUpdate = !!opts?.suppressSceneUpdate;
-    const wasFrozen = get().avatarSpeechFrozen;
     set({
       _pendingSceneBaselineId: get().currentScene?.id ?? null,
       // A suppressed turn's reply is never expected to bring its own scene, so
@@ -1216,9 +1278,8 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       _userTurn: null,
       _suppressNextSceneUpdate: suppressSceneUpdate,
       _fallbackSceneId: null,
-      avatarSpeechFrozen: false,
     });
-    if (wasFrozen) logFreeze('UNFREEZE (user turn: sendTextMessage)', { text: trimmed });
+    noteUserTurnForMask(get, set);
 
     try {
       await room.localParticipant.sendText(trimmed, { topic: 'lk.chat' });
@@ -1369,15 +1430,14 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
     get().recordActivity();
 
-    if (get().avatarSpeechFrozen) logFreeze('UNFREEZE (user turn: tellAgent)', { text: trimmed });
     set({
       _pendingSceneBaselineId: get().currentScene?.id ?? null,
       _pendingSceneBaselineArmed: true,
       _pendingSceneBaselineQuery: trimmed,
       _suppressNextSceneUpdate: false,
       _fallbackSceneId: null,
-      avatarSpeechFrozen: false,
     });
+    noteUserTurnForMask(get, set);
 
     try {
       // Add to transcripts as user message (visible)
@@ -1743,7 +1803,8 @@ export function setupRoomEventListeners(
         avatarVideoTrack: null,
         avatarVideoStalled: false,
         avatarVideoReattachNonce: 0,
-        avatarSpeechFrozen: false,
+        avatarSpeechMasked: false,
+        _maskAwaitingNewTurn: false,
         avatarAudioTrack: null,
         agentAudioTrack: null,
         avatarParticipant: null,
@@ -1782,7 +1843,8 @@ export function setupRoomEventListeners(
           avatarVideoReady: false,
           avatarVideoStalled: false,
           avatarVideoReattachNonce: 0,
-          avatarSpeechFrozen: false,
+          avatarSpeechMasked: false,
+          _maskAwaitingNewTurn: false,
           avatarParticipant: participant,
         });
       } else if (track.kind === Track.Kind.Audio) {
@@ -1823,7 +1885,7 @@ export function setupRoomEventListeners(
     const publishOnBehalf = participant.attributes?.['lk.publish_on_behalf'];
     if (publishOnBehalf) {
       if (track.kind === Track.Kind.Video) {
-        set({ avatarVideoTrack: null, avatarVideoReady: false, avatarVideoStalled: false, avatarVideoReattachNonce: 0, avatarSpeechFrozen: false });
+        set({ avatarVideoTrack: null, avatarVideoReady: false, avatarVideoStalled: false, avatarVideoReattachNonce: 0, avatarSpeechMasked: false, _maskAwaitingNewTurn: false });
       } else if (track.kind === Track.Kind.Audio) {
         set({ avatarAudioTrack: null, avatarAudioElement: null });
         applyAudioRouting(get);
@@ -1895,7 +1957,8 @@ export function setupRoomEventListeners(
         avatarVideoReady: false,
         avatarVideoStalled: false,
         avatarVideoReattachNonce: 0,
-        avatarSpeechFrozen: false,
+        avatarSpeechMasked: false,
+        _maskAwaitingNewTurn: false,
         avatarAudioTrack: null,
         avatarAudioElement: null,
       });
@@ -1904,22 +1967,21 @@ export function setupRoomEventListeners(
   });
 
   // Participant attribute changes (agent state updates)
-  // [avatar-freeze] diagnostics — when the avatar's audio (and so its lips)
-  // actually starts/stops, as measured by the LiveKit server.
+  // When the avatar's audio (and so its lips) actually starts/stops, as
+  // measured by the LiveKit server — the signal that lifts avatarSpeechMasked
+  // once the leftover of an interrupted answer has played out.
   let avatarWasSpeaking = false;
   room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
     const avatarIdentity = get().avatarParticipant?.identity;
-    const agentIdentity = get().agentParticipant?.identity;
     const avatarSpeaking = !!avatarIdentity && speakers.some((p) => p.identity === avatarIdentity);
-    if (avatarSpeaking !== avatarWasSpeaking) {
-      avatarWasSpeaking = avatarSpeaking;
-      logFreeze(`avatar speaking ${avatarSpeaking ? 'START' : 'STOP'}`, {
-        frozen: get().avatarSpeechFrozen,
-        agentState: get().agentState,
-        agentSpeaking: !!agentIdentity && speakers.some((p) => p.identity === agentIdentity),
-        speakers: speakers.map((p) => p.identity),
-      });
-    }
+    if (avatarSpeaking === avatarWasSpeaking) return;
+    avatarWasSpeaking = avatarSpeaking;
+    if (!get().avatarSpeechMasked) return;
+    logAvatarMask(`avatar speaking ${avatarSpeaking ? 'START' : 'STOP'}`, { agentState: get().agentState });
+    if (maskSilenceTimer) clearTimeout(maskSilenceTimer);
+    maskSilenceTimer = avatarSpeaking
+      ? null
+      : setTimeout(() => unmaskAvatar(get, set, 'avatar fell silent'), AVATAR_SILENCE_BEFORE_UNMASK_MS);
   });
 
   room.on(RoomEvent.ParticipantAttributesChanged, (changedAttributes, participant) => {
@@ -2001,6 +2063,7 @@ export function setupRoomEventListeners(
             _suppressNextSceneUpdate: false,
             _fallbackSceneId: null,
           });
+          noteUserTurnForMask(get, set);
         }
       }
 
@@ -2131,7 +2194,8 @@ export function setupRoomEventListeners(
       avatarVideoTrack: null,
       avatarVideoStalled: false,
       avatarVideoReattachNonce: 0,
-      avatarSpeechFrozen: false,
+      avatarSpeechMasked: false,
+      _maskAwaitingNewTurn: false,
       avatarAudioTrack: null,
       agentAudioTrack: null,
       avatarParticipant: null,
@@ -2266,17 +2330,21 @@ function updateAgentStateFromAttributes(
     const prev = get?.().agentState;
     if (prev !== stateAttr) {
       logStateChange('agentState', prev ?? 'unknown', stateAttr);
-      logFreeze(`agentState ${prev ?? 'unknown'} → ${stateAttr}`, {
-        participant: participant.identity,
-        clearsFreeze: !!get?.().avatarSpeechFrozen,
-      });
+      if (get?.().avatarSpeechMasked) logAvatarMask(`agentState ${prev ?? 'unknown'} → ${stateAttr}`);
     }
-    // Any state change means the answer that was frozen by stopAvatarSpeech()
-    // is over (speaking → listening) or a new turn began — let the video run.
-    set(prev !== stateAttr ? { agentState: stateAttr as AgentState, avatarSpeechFrozen: false } : { agentState: stateAttr as AgentState });
+    set({ agentState: stateAttr as AgentState });
 
-    // Resume playback if it was paused by stopAvatarSpeech() for a card/pill tap.
-    if (stateAttr === 'speaking' && get) {
+    // Never lift the mask on 'listening': the agent reports that as soon as
+    // it has sent the answer, while the avatar is still lip-syncing its
+    // buffered tail. Only the *next* answer (after a new user turn) does.
+    if (stateAttr === 'speaking' && prev !== stateAttr && get?.()._maskAwaitingNewTurn) {
+      unmaskAvatar(get, set, 'next answer started');
+    }
+
+    // Resume playback if it was paused by stopAvatarSpeech() for a card/pill
+    // tap — but not while still masked: that's the leftover of an answer the
+    // visitor walked away from (e.g. Back while the agent was thinking).
+    if (stateAttr === 'speaking' && get && !get().avatarSpeechMasked) {
       const { avatarAudioElement, agentAudioElement } = get();
       if (avatarAudioElement?.paused) avatarAudioElement.play().catch(() => {});
       if (agentAudioElement?.paused) agentAudioElement.play().catch(() => {});
