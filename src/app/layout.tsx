@@ -17,7 +17,7 @@ import { MetadataSync } from '@/components/shared/MetadataSync';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Welcome to Agent/works',
+    default: 'Ask Catherine: Your Agent/works™ AI Guide | Thoughtworks',
     template: '%s | Agent/works',
   },
   description:
