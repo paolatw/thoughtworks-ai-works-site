@@ -47,7 +47,7 @@ On connect, the frontend exchanges the session ID for a short-lived signed JWT (
   │   Knowledge Base  (ai-works-knowledge-base)                            │
   │                                                                        │
   │   tele.yaml  ◄─────── Git push (config auto-registered on deploy)     │
-  │   System prompts ◄──── fetched from Frontend static files at runtime  │
+  │   System prompts ◄──── read from repo prompts/ (paths in tele.yaml)   │
   └───────────────────────────────┬────────────────────────────────────────┘
                                   │  LiveKit  WebRTC
                                   │
