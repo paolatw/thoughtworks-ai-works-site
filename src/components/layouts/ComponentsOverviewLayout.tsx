@@ -49,7 +49,10 @@ export function ComponentsOverviewLayout({ cards, title, subtitle, context }: La
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-[var(--grid-gutter)]">
         {items.map((c, i) => {
-          const clickable = c.type === 'contact' || !!c.query;
+          // The model sometimes drops the trailing `query` field (or emits "—"),
+          // so fall back to the card name — same as DetailNoImageLayout.
+          const message = c.query || c.name;
+          const clickable = c.type === 'contact' || !!message;
           // Agent/works has no component imagery yet — show a placeholder instead of
           // AI/works-branded photos (resolveComponentImages/THUMBS are AI/works-only).
           const isAgentworks = context === 'agentworks';
@@ -61,8 +64,10 @@ export function ComponentsOverviewLayout({ cards, title, subtitle, context }: La
               key={i}
               data-no-chat-close
               onClick={() => {
-                stopAvatarSpeech();
+                // Guard first: a dead click must not mute the avatar or arm
+                // _suppressNextSceneUpdate (only sendTextMessage clears it).
                 if (!clickable) return;
+                stopAvatarSpeech();
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 (window as any).adobeDataLayer?.push({
                   event: 'link click',
@@ -77,7 +82,7 @@ export function ComponentsOverviewLayout({ cards, title, subtitle, context }: La
                   openContactModal(context);
                   return;
                 }
-                sendTextMessage(c.query);
+                sendTextMessage(message);
               }}
               className={`group flex flex-col text-left overflow-hidden hover:underline${clickable ? '' : ' cursor-default'}`}
               style={{ animationDelay: `${i * 60}ms` }}
