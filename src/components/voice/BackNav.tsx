@@ -14,6 +14,11 @@ interface BackNavProps {
   className?: string;
 }
 
+// Sent instead of "stop" so the agent interrupts its answer *without* replying —
+// prompts/speak-llm-system-prompt.md has the matching "reply with nothing" rule
+// (keep the two in sync). Hidden from the transcript; the visitor never typed it.
+export const BACK_INTERRUPT_MESSAGE = '[[back]]';
+
 const DEFAULT_NAV_CLASS =
   'relative z-10 px-[var(--grid-margin)] pt-3 shrink-0';
 
@@ -61,21 +66,23 @@ export function BackNav({ className }: BackNavProps) {
     if (hasScene) {
       // Stop the avatar before navigating — otherwise it keeps talking about
       // the scene that's about to disappear. stopAvatarSpeech() only mutes
-      // locally (the avatar keeps lip-syncing), so mid-answer we also send the
-      // same 'stop' interrupt as ControlBar's Stop button, which really stops
-      // the avatar while its video keeps streaming. suppressSceneUpdate keeps
+      // locally (the avatar keeps lip-syncing), so mid-answer we also send a
+      // text message, which really interrupts the agent (like ControlBar's
+      // Stop button) while the avatar video keeps streaming. Unlike "stop",
+      // BACK_INTERRUPT_MESSAGE is answered with silence (prompt rule), is kept
+      // out of the transcript (hidden), and its audio stays muted in case the
+      // agent says something anyway (silentReply). suppressSceneUpdate keeps
       // the reply's scene (and any late one) from replacing where Back lands.
       //
       // "Mid-answer" includes avatarParticipant.isSpeaking: the agent can
       // already report 'listening' while the avatar is still lip-syncing the
-      // buffered tail of its reply. Skipped when idle so a plain Back click
-      // doesn't put a stray "stop" (and its spoken acknowledgment) out there.
+      // buffered tail of its reply. Skipped when idle — nothing to stop.
       if (!isVolumeMuted) playUISound('off', 'avatar');
       stopAvatarSpeech();
       const avatarTalking =
         agentState === 'speaking' || agentState === 'thinking' || !!avatarParticipant?.isSpeaking;
       if (avatarTalking) {
-        sendTextMessage('stop', { suppressSceneUpdate: true });
+        sendTextMessage(BACK_INTERRUPT_MESSAGE, { suppressSceneUpdate: true, hidden: true, silentReply: true });
       }
       // Go to the previous scene — or, if there's no history, this clears the
       // scene and returns to the home/landing page.

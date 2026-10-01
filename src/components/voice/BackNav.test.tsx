@@ -15,7 +15,7 @@ vi.mock('@/utils/soundGenerator', () => ({
 }));
 
 import { useVoiceSessionStore } from '@/lib/stores/voice-session-store';
-import { BackNav } from './BackNav';
+import { BackNav, BACK_INTERRUPT_MESSAGE } from './BackNav';
 
 function makeStore(overrides: Record<string, any> = {}) {
   return {
@@ -60,7 +60,7 @@ describe('BackNav', () => {
       ['the agent is speaking', { agentState: 'speaking' }],
       ['the agent is thinking', { agentState: 'thinking' }],
       ['the avatar is still lip-syncing after the agent reports listening', { avatarParticipant: { isSpeaking: true } }],
-    ])('interrupts with the Stop button\'s suppressed "stop" when %s', (_label, overrides) => {
+    ])('interrupts with the hidden, silent-reply Back message when %s', (_label, overrides) => {
       vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
         selector(makeStore(overrides)),
       );
@@ -68,7 +68,11 @@ describe('BackNav', () => {
       fireEvent.click(screen.getByText('Back'));
 
       expect(mockStopAvatarSpeech).toHaveBeenCalled();
-      expect(mockSendTextMessage).toHaveBeenCalledWith('stop', { suppressSceneUpdate: true });
+      expect(mockSendTextMessage).toHaveBeenCalledWith(BACK_INTERRUPT_MESSAGE, {
+        suppressSceneUpdate: true,
+        hidden: true,
+        silentReply: true,
+      });
       expect(mockNavigateSceneBack).toHaveBeenCalled();
     });
 

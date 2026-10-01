@@ -702,3 +702,58 @@ describe('interrupting a turn (Back / card tap) — scenes', () => {
 
 
 });
+
+describe('sendTextMessage — hidden, silent-reply control messages (Back)', () => {
+  let room: ReturnType<typeof createFakeRoom>;
+  let sendText: ReturnType<typeof vi.fn>;
+  const agent = { identity: 'agent-1', kind: ParticipantKind.AGENT, attributes: {} as Record<string, string> };
+  const setAgentState = (state: string) => {
+    agent.attributes = { 'lk.agent.state': state };
+    room.emit(RoomEvent.ParticipantAttributesChanged, agent.attributes, agent);
+  };
+  const audio = () => {
+    const el = { muted: false, paused: false, pause: vi.fn(), play: vi.fn().mockResolvedValue(undefined) } as any;
+    el.pause.mockImplementation(() => { el.paused = true; });
+    el.play.mockImplementation(() => { el.paused = false; return Promise.resolve(); });
+    return el;
+  };
+
+  beforeEach(() => {
+    room = createFakeRoom();
+    sendText = vi.fn().mockResolvedValue(undefined);
+    room.localParticipant.sendText = sendText;
+    useVoiceSessionStore.setState({
+      room,
+      transcripts: [],
+      agentState: 'speaking',
+      avatarAudioElement: null,
+      agentAudioElement: null,
+      _silentReplyTurn: false,
+      _suppressNextSceneUpdate: false,
+    });
+    setupRoomEventListeners(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+  });
+
+  it('sends a hidden message to the agent without adding it to the transcript', async () => {
+    await useVoiceSessionStore.getState().sendTextMessage('[[back]]', { hidden: true });
+
+    expect(sendText).toHaveBeenCalledWith('[[back]]', { topic: 'lk.chat' });
+    expect(useVoiceSessionStore.getState().transcripts).toHaveLength(0);
+  });
+
+  it('keeps audio muted for a silent-reply turn, then resumes it for the next real question', async () => {
+    const avatarAudioElement = audio();
+    useVoiceSessionStore.setState({ avatarAudioElement });
+
+    useVoiceSessionStore.getState().stopAvatarSpeech();
+    await useVoiceSessionStore.getState().sendTextMessage('[[back]]', { hidden: true, silentReply: true, suppressSceneUpdate: true });
+    setAgentState('thinking');
+    setAgentState('speaking'); // agent ignored the "reply with nothing" rule
+    expect(avatarAudioElement.play).not.toHaveBeenCalled();
+
+    await useVoiceSessionStore.getState().sendTextMessage('Show me the control plane');
+    setAgentState('thinking');
+    setAgentState('speaking');
+    expect(avatarAudioElement.play).toHaveBeenCalled();
+  });
+});

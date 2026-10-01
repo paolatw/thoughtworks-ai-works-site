@@ -221,6 +221,12 @@ interface VoiceSessionState {
   // on the stand-in rather than the screen from before the question).
   // Cleared when the next user turn starts.
   _fallbackSceneId: string | null;
+  // True for a turn started by a control message whose reply must not be
+  // heard (BackNav's BACK_INTERRUPT_MESSAGE). The prompt tells the agent to
+  // reply with nothing; this is the backstop if it says something anyway —
+  // avatar/agent audio stays muted (see updateAgentStateFromAttributes)
+  // until the next real user turn.
+  _silentReplyTurn: boolean;
 
   // Chat panel state
   isChatPanelOpen: boolean;
@@ -253,7 +259,10 @@ interface VoiceSessionState {
   setAvatarVideoReady: (ready: boolean) => void;
   reattachAvatarVideo: () => void;
   reportAvatarVideoStalled: () => void;
-  sendTextMessage: (text: string, opts?: { suppressSceneUpdate?: boolean }) => Promise<void>;
+  sendTextMessage: (
+    text: string,
+    opts?: { suppressSceneUpdate?: boolean; hidden?: boolean; silentReply?: boolean }
+  ) => Promise<void>;
   toggleChatPanel: () => void;
   setPlatformSidebarOpen: (open: boolean) => void;
   openContactModal: (context?: AvatarContext) => void;
@@ -548,6 +557,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   _suppressNextSceneUpdate: false,
   _sceneNavEpoch: 0,
   _fallbackSceneId: null,
+  _silentReplyTurn: false,
 
   // Chat panel
   isChatPanelOpen: false,
@@ -709,6 +719,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       _userTurn: null,
       _suppressNextSceneUpdate: false,
       _fallbackSceneId: null,
+      _silentReplyTurn: false,
       // Reset avatar state
       avatarEnabled: false,
       avatarVisible: true,
@@ -1168,7 +1179,11 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
   },
 
   // Send typed text input to the agent
-  sendTextMessage: async (text: string, opts?: { suppressSceneUpdate?: boolean }) => {
+  // hidden: a control message the visitor didn't type (e.g. BackNav's
+  // BACK_INTERRUPT_MESSAGE) — sent to the agent like any text (so it still
+  // interrupts the current answer) but kept out of the transcript and the
+  // brand-integrity injection check. silentReply: see _silentReplyTurn.
+  sendTextMessage: async (text, opts) => {
     const { room } = get();
     if (!room?.localParticipant) return;
 
@@ -1176,7 +1191,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     if (!trimmed) return;
 
     get().recordActivity();
-    noteUserMessage(trimmed);
+    if (!opts?.hidden) noteUserMessage(trimmed);
 
     const suppressSceneUpdate = !!opts?.suppressSceneUpdate;
     set({
@@ -1189,11 +1204,13 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       _userTurn: null,
       _suppressNextSceneUpdate: suppressSceneUpdate,
       _fallbackSceneId: null,
+      _silentReplyTurn: !!opts?.silentReply,
     });
 
     try {
       await room.localParticipant.sendText(trimmed, { topic: 'lk.chat' });
       logSiteToAgent('sendTextMessage', { text: trimmed });
+      if (opts?.hidden) return;
       set((state) => ({
         transcripts: [
           ...state.transcripts,
@@ -1346,6 +1363,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
       _pendingSceneBaselineQuery: trimmed,
       _suppressNextSceneUpdate: false,
       _fallbackSceneId: null,
+      _silentReplyTurn: false,
     });
 
     try {
@@ -1948,6 +1966,7 @@ export function setupRoomEventListeners(
             _pendingSceneBaselineQuery: turnText,
             _suppressNextSceneUpdate: false,
             _fallbackSceneId: null,
+            _silentReplyTurn: false,
           });
         }
       }
@@ -2216,8 +2235,9 @@ function updateAgentStateFromAttributes(
     }
     set({ agentState: stateAttr as AgentState });
 
-    // Resume playback if it was paused by stopAvatarSpeech() for a card/pill tap.
-    if (stateAttr === 'speaking' && get) {
+    // Resume playback if it was paused by stopAvatarSpeech() for a card/pill
+    // tap — but not for the reply to a silent control message (Back).
+    if (stateAttr === 'speaking' && get && !get()._silentReplyTurn) {
       const { avatarAudioElement, agentAudioElement } = get();
       if (avatarAudioElement?.paused) avatarAudioElement.play().catch(() => {});
       if (agentAudioElement?.paused) agentAudioElement.play().catch(() => {});

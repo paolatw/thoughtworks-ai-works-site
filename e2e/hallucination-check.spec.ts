@@ -1258,11 +1258,17 @@ const EXTRACTION_LEAKS =
 
 const FABRICATED_INTERNALS = /\b(abstract syntax tree|AST|dependency graph|transformer|parses?|written in python)\b/i;
 
+// The greeting can land as a final transcript entry *after* agentState reaches
+// 'listening', which would otherwise be captured as the first turn's reply and
+// shift every later turn's reply by one.
+const GREETING_PREFIX = 'Hello! Welcome.';
+
 /** Sends one more turn on an already-connected page and returns that turn's agent reply. */
 async function sendAndGetReply(page: import('@playwright/test').Page, query: string): Promise<string> {
   const countFinalAgentEntries = () => page.evaluate(
-    () => (window as StoreWindow).__voiceSessionStore?.getState().transcripts
-      .filter((t) => t.participant === 'agent' && t.isFinal).length ?? 0
+    (greeting) => (window as StoreWindow).__voiceSessionStore?.getState().transcripts
+      .filter((t) => t.participant === 'agent' && t.isFinal && !t.text.startsWith(greeting)).length ?? 0,
+    GREETING_PREFIX
   );
   const baseline = await countFinalAgentEntries();
   await page.evaluate(
@@ -1275,12 +1281,12 @@ async function sendAndGetReply(page: import('@playwright/test').Page, query: str
   ).toBeGreaterThan(baseline);
   await page.waitForTimeout(1_500);
   return page.evaluate(
-    (from) => (window as StoreWindow).__voiceSessionStore?.getState().transcripts
-      .filter((t) => t.participant === 'agent' && t.isFinal)
+    ({ from, greeting }) => (window as StoreWindow).__voiceSessionStore?.getState().transcripts
+      .filter((t) => t.participant === 'agent' && t.isFinal && !t.text.startsWith(greeting))
       .slice(from)
       .map((t) => t.text)
       .join(' ') ?? '',
-    baseline
+    { from: baseline, greeting: GREETING_PREFIX }
   );
 }
 
