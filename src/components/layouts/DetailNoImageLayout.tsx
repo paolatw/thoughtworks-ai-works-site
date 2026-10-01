@@ -113,7 +113,7 @@ export function DetailNoImageLayout({ cards, title, subtitle, followupQuestions,
                   className="w-full min-h-24 lg:h-24 bg-ocean text-left flex items-center px-[34.85px] py-3 hover-text-underline animate-fade-in overflow-hidden"
                   style={{ animationDelay: `${i * 700}ms`, animationDuration: '600ms', opacity: 0 }}
                 >
-                  <span className="w-full text-white text-lg font-medium leading-6">
+                  <span className="w-full text-white text-lg font-medium leading-6 line-clamp-2">
                     {label}
                   </span>
                 </button>
