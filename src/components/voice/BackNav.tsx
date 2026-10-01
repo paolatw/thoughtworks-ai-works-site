@@ -37,6 +37,9 @@ export function BackNav({ className }: BackNavProps) {
   const isMuted = useVoiceSessionStore((s) => s.isMuted);
   const isVolumeMuted = useVoiceSessionStore((s) => s.isVolumeMuted);
   const stopAvatarSpeech = useVoiceSessionStore((s) => s.stopAvatarSpeech);
+  const sendTextMessage = useVoiceSessionStore((s) => s.sendTextMessage);
+  const agentState = useVoiceSessionStore((s) => s.agentState);
+  const avatarParticipant = useVoiceSessionStore((s) => s.avatarParticipant);
 
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [showThankYou, setShowThankYou] = useState(false);
@@ -56,13 +59,24 @@ export function BackNav({ className }: BackNavProps) {
       },
     });
     if (hasScene) {
-      // Silence the avatar before navigating — otherwise it keeps talking
-      // about the scene that's about to disappear. Purely local: audio is
-      // muted and the avatar video hidden until the leftover speech ends (no
-      // message sent to the agent, so no spoken reply and no new scene) —
-      // see stopAvatarSpeech().
+      // Stop the avatar before navigating — otherwise it keeps talking about
+      // the scene that's about to disappear. stopAvatarSpeech() only mutes
+      // locally (the avatar keeps lip-syncing), so mid-answer we also send the
+      // same 'stop' interrupt as ControlBar's Stop button, which really stops
+      // the avatar while its video keeps streaming. suppressSceneUpdate keeps
+      // the reply's scene (and any late one) from replacing where Back lands.
+      //
+      // "Mid-answer" includes avatarParticipant.isSpeaking: the agent can
+      // already report 'listening' while the avatar is still lip-syncing the
+      // buffered tail of its reply. Skipped when idle so a plain Back click
+      // doesn't put a stray "stop" (and its spoken acknowledgment) out there.
       if (!isVolumeMuted) playUISound('off', 'avatar');
-      stopAvatarSpeech({ hideAvatar: true });
+      stopAvatarSpeech();
+      const avatarTalking =
+        agentState === 'speaking' || agentState === 'thinking' || !!avatarParticipant?.isSpeaking;
+      if (avatarTalking) {
+        sendTextMessage('stop', { suppressSceneUpdate: true });
+      }
       // Go to the previous scene — or, if there's no history, this clears the
       // scene and returns to the home/landing page.
       navigateSceneBack();

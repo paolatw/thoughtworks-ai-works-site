@@ -27,6 +27,8 @@ function makeStore(overrides: Record<string, any> = {}) {
     isVolumeMuted: false,
     stopAvatarSpeech: mockStopAvatarSpeech,
     sendTextMessage: mockSendTextMessage,
+    agentState: 'listening',
+    avatarParticipant: null,
     isChatPanelOpen: false,
     ...overrides,
   };
@@ -44,13 +46,29 @@ describe('BackNav', () => {
   });
 
   describe('when a scene is active', () => {
-    it('silences the avatar (sound + stopAvatarSpeech) before navigating back, without messaging the agent', () => {
+    it('silences the avatar (sound + stopAvatarSpeech) before navigating back, without messaging an idle agent', () => {
       render(<BackNav />);
       fireEvent.click(screen.getByText('Back'));
 
       expect(mockPlayUISound).toHaveBeenCalledWith('off', 'avatar');
-      expect(mockStopAvatarSpeech).toHaveBeenCalledWith({ hideAvatar: true });
+      expect(mockStopAvatarSpeech).toHaveBeenCalled();
       expect(mockSendTextMessage).not.toHaveBeenCalled();
+      expect(mockNavigateSceneBack).toHaveBeenCalled();
+    });
+
+    it.each([
+      ['the agent is speaking', { agentState: 'speaking' }],
+      ['the agent is thinking', { agentState: 'thinking' }],
+      ['the avatar is still lip-syncing after the agent reports listening', { avatarParticipant: { isSpeaking: true } }],
+    ])('interrupts with the Stop button\'s suppressed "stop" when %s', (_label, overrides) => {
+      vi.mocked(useVoiceSessionStore).mockImplementation((selector: any) =>
+        selector(makeStore(overrides)),
+      );
+      render(<BackNav />);
+      fireEvent.click(screen.getByText('Back'));
+
+      expect(mockStopAvatarSpeech).toHaveBeenCalled();
+      expect(mockSendTextMessage).toHaveBeenCalledWith('stop', { suppressSceneUpdate: true });
       expect(mockNavigateSceneBack).toHaveBeenCalled();
     });
 
@@ -62,7 +80,7 @@ describe('BackNav', () => {
       fireEvent.click(screen.getByText('Back'));
 
       expect(mockPlayUISound).not.toHaveBeenCalled();
-      expect(mockStopAvatarSpeech).toHaveBeenCalledWith({ hideAvatar: true });
+      expect(mockStopAvatarSpeech).toHaveBeenCalled();
       expect(mockNavigateSceneBack).toHaveBeenCalled();
     });
   });

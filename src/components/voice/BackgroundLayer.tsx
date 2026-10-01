@@ -15,17 +15,11 @@ export function BackgroundLayer() {
   const avatarVisible = useVoiceSessionStore((s) => s.avatarVisible);
   const avatarThumbnailUrl = useVoiceSessionStore((s) => s.avatarThumbnailUrl);
   const setAvatarVideoReady = useVoiceSessionStore((s) => s.setAvatarVideoReady);
-  const avatarSpeechMasked = useVoiceSessionStore((s) => s.avatarSpeechMasked);
 
   const isConnected = sessionState === 'connected';
   const isConnecting = sessionState === 'connecting';
   const showPulse = isConnecting || (isConnected && agentState === 'thinking');
   const showAvatarVideo = avatarEnabled && avatarVisible && !!avatarVideoTrack;
-  // While masked (the visitor cut off an answer — see maskAvatar in the
-  // store), the video fades out to the still background image so the avatar
-  // isn't seen silently lip-syncing the rest of it. The video keeps playing
-  // underneath, so it comes back live, not from a stale frame.
-  const avatarVideoShown = showAvatarVideo && avatarVideoReady && !avatarSpeechMasked;
   const bgImage = avatarThumbnailUrl || assets.backgroundHero;
 
   // Diagnostic only — lets a broken fallback image be told apart from a
@@ -65,7 +59,7 @@ export function BackgroundLayer() {
           backgroundSize: 'var(--avatar-bg-size)',
           minWidth: '100vw',
           minHeight: '100vh',
-          opacity: avatarVideoShown ? 0 : isConnected ? 1 : 0.8,
+          opacity: showAvatarVideo && avatarVideoReady ? 0 : isConnected ? 1 : 0.8,
           filter: `brightness(var(--theme-video-brightness)) saturate(var(--theme-video-saturate))`,
           transition: 'opacity 0.6s ease, filter 0.6s ease',
         }}
@@ -73,10 +67,7 @@ export function BackgroundLayer() {
 
       {/* Avatar video — full viewport, visible through scene gradient AND chat panel */}
       {showAvatarVideo && (
-        <div
-          className="avatar-video-container"
-          style={{ opacity: avatarSpeechMasked ? 0 : 1, transition: 'opacity 0.3s ease' }}
-        >
+        <div className="avatar-video-container">
           <video
             ref={videoRef}
             autoPlay
