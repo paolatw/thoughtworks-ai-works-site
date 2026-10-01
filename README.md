@@ -15,7 +15,7 @@ The Mobeus configuration lives in `tele.yaml` and controls:
 - The LLM (GPT-4o), voice (ElevenLabs), STT (Deepgram), and VAD (Silero)
 - The avatar (LiveAvatar)
 - The knowledge base (`ai-works-knowledge-base`)
-- System prompt file references (`public/prompts/`)
+- System prompt file references (`prompts/`)
 
 ### 2. Scene Rendering (DSL → Layouts)
 The AI agent generates pipe-delimited text wrapped in `===CARDS=== … ===END===` sentinels and sends it over a LiveKit data channel (`ui-engine:scene`). `parseDSL.ts` converts this into a `SceneData` object, which `SceneManager` uses to pick and render one of two certified layouts:
@@ -25,7 +25,7 @@ The AI agent generates pipe-delimited text wrapped in `===CARDS=== … ===END===
 | `components-overview` | Tile grid of clickable component thumbnails |
 | `component-detail` | Hero image + feature pill buttons + follow-up carousel |
 
-The prompt files in `public/prompts/` are the primary content lever — editing them changes what the agent says and renders without any code changes.
+The prompt files in `prompts/` are the primary content lever — editing them changes what the agent says and renders without any code changes.
 
 ### 3. Conversation Persistence (Backend)
 On connect, the frontend exchanges the session ID for a short-lived signed JWT (`GET /session-token`, 12-minute expiry). On disconnect — or page close via `fetch` with `keepalive: true` — it POSTs the session transcript to `POST /conversations` using that token as a `Bearer` header. The signing secret (`SESSION_TOKEN_SECRET`) lives only in GCP Secret Manager and is never embedded in the client bundle.
@@ -101,10 +101,13 @@ On connect, the frontend exchanges the session ID for a short-lived signed JWT (
 ```
 thoughtworks-ai-works-site/
 ├── public/
-│   ├── images/              # Static assets (avatar, icons, logos, component thumbnails)
-│   └── prompts/
-│       ├── show-llm-system-prompt.md   # Visual agent instructions + DSL rules + KB grounding
-│       └── speak-llm-system-prompt.md  # Voice agent instructions
+│   └── images/              # Static assets (avatar, icons, logos, component thumbnails)
+│
+├── prompts/                 # Kept outside public/ so they are not served by the static export
+│   ├── show-llm-system-prompt.md   # Visual agent instructions + DSL rules + KB grounding
+│   └── speak-llm-system-prompt.md  # Voice agent instructions
+│
+├── kb-sources/              # Raw KB source docs (not served); read only by e2e/hallucination-check.spec.ts
 │
 ├── src/
 │   ├── app/

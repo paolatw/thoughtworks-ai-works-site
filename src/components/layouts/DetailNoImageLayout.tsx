@@ -14,7 +14,7 @@ import { isContactArchitectCard } from '@/lib/contactArchitect';
  *
  * Reserved for Agent/works scenes whose answer doesn't point to one specific
  * Agent/works component (see the `layout:detail-no-image` rules in
- * public/prompts/show-llm-system-prompt.md and speak-llm-system-prompt.md).
+ * prompts/show-llm-system-prompt.md and speak-llm-system-prompt.md).
  *
  * Also the substitution target for `component-detail` and
  * `components-overview` scenes once Agent/works is the resolved active

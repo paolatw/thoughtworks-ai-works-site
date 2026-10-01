@@ -1,5 +1,5 @@
 // The "contact an architect" card is its own DSL card type (`contact|<label>`
-// — see public/prompts/show-llm-system-prompt.md §3), not a `feature`/
+// — see prompts/show-llm-system-prompt.md §3), not a `feature`/
 // `component` card carrying a magic `query` value. A card *type* is a
 // structural token the show-LLM already reliably keeps stable (the same way
 // it never garbles `component`/`feature`), whereas a fixed literal buried

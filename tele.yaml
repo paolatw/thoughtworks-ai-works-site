@@ -84,8 +84,8 @@ toolAnnouncement:
 sessionLifecycle:
   webMaxDurationSec: 600
 prompts:
-  speakLlm: public/prompts/speak-llm-system-prompt.md
-  showLlm: public/prompts/show-llm-system-prompt.md
+  speakLlm: prompts/speak-llm-system-prompt.md
+  showLlm: prompts/show-llm-system-prompt.md
 paths:
   siteFunctions: src/site-functions/register.ts
   teleComponents: src/components/tele-components/component-registry.ts

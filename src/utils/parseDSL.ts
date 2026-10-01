@@ -510,7 +510,7 @@ function flushContainer(
 }
 
 // ── Certified Layout Recipes → layout code mapping ───────────────────────────
-// Imported from single source of truth. Also documented in public/prompts/show-llm-system-prompt.md.
+// Imported from single source of truth. Also documented in prompts/show-llm-system-prompt.md.
 import { CERTIFIED_LAYOUT_MAP } from '@/data/certifiedLayoutRecipes';
 
 // ── Main parser ───────────────────────────────────────────────────────────────

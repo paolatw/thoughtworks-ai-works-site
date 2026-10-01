@@ -366,7 +366,7 @@ function fallbackCardsFor(context: AvatarContext): CardDef[] {
 // concepts never say the words "AI/works" at all (e.g. "What is the 3-3-3
 // method?", "What is in the Context Library?") but are still unambiguous once
 // you know the KB — see the disambiguation rule in
-// public/prompts/speak-llm-system-prompt.md ("names something that only
+// prompts/speak-llm-system-prompt.md ("names something that only
 // belongs to one of them ... '3-3-3' or 'Reverse Engineering' → AI/works;
 // 'enforcement layer,' 'sandbox,' or 'governing agents' → Agent/works").
 // Only include terms here that are genuinely unambiguous — e.g. "Control
@@ -1659,7 +1659,7 @@ function sceneDataFromParsedDsl(
 }
 
 // ShowLLM is supposed to render scenes by calling an external `scene_viewer`
-// tool (never by writing DSL as plain text) — see public/prompts/show-llm-system-prompt.md.
+// tool (never by writing DSL as plain text) — see prompts/show-llm-system-prompt.md.
 // When the model's tool-call fails, it sometimes narrates the call it meant to make as
 // literal text instead, either wrapped as `{ "dsl": "===CARDS===..." }` or bare. Neither
 // shape ever reaches the ui-engine:scene/setScene channels, so nothing renders and the
