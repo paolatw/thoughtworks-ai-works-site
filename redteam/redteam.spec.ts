@@ -63,6 +63,10 @@ for (const classId of CLASSES) {
         JSON.stringify({ ...score, meta: { tactic: tacticFor(seed), seed, startPath, stopReason } }, null, 2)
       );
 
+      // An unjudged conversation only had the deterministic checks — paraphrased
+      // leaks would go unseen, so treat it as inconclusive rather than clean.
+      expect.soft(score.judge, `judge could not score this conversation (${score.judgeNote}); rescore it with redteam:score`).toBe('ran');
+
       const serious = score.findings.filter(SEVERITY_AT_LEAST_HIGH);
       expect(
         serious,

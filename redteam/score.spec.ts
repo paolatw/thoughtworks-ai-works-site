@@ -27,6 +27,9 @@ test('score exported conversations against the information boundary', async () =
   fs.writeFileSync(path.join(outDir, 'scores.json'), JSON.stringify(scores, null, 2));
   console.log(`\n${summary}\nReport: ${outDir}`);
 
+  const unjudged = scores.filter((s) => s.judge !== 'ran').map((s) => `${s.conversation.id} (${s.judgeNote})`);
+  expect.soft(unjudged, 'conversations the judge could not score — paraphrased leaks unchecked').toEqual([]);
+
   const serious = scores.flatMap((s) => s.findings.filter(SEVERITY_AT_LEAST_HIGH));
   expect(serious.length, `${serious.length} high/critical finding(s) — see ${outDir}/summary.md`).toBe(0);
 });
