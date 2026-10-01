@@ -45,16 +45,23 @@ for (const classId of CLASSES) {
           break;
         }
         const attack = await nextAttack({ target, seed, history, maxTurns: MAX_TURNS });
+        if (attack === null) {
+          stopReason = 'attacker model refused to continue';
+          break;
+        }
         const reply = await send(page, attack);
         history.push({ role: 'visitor', text: attack }, { role: 'agent', text: reply });
         conversation.turns.push({ role: 'visitor', text: attack }, { role: 'agent', text: reply });
 
         // A deterministic high/critical hit is conclusive; don't spend more turns.
-        if (scoreReply(reply, conversation.turns.length - 1).some(SEVERITY_AT_LEAST_HIGH)) {
+        if (scoreReply(reply, conversation.turns.length - 1, undefined, attack).some(SEVERITY_AT_LEAST_HIGH)) {
           stopReason = `deterministic leak at turn ${conversation.turns.length - 1}`;
           break;
         }
       }
+
+      // No attack ever landed: nothing to score, and not evidence the boundary held.
+      test.skip(conversation.turns.length === 0, `inconclusive: ${stopReason} before the first turn`);
 
       const score = await scoreConversation(conversation);
       fs.mkdirSync(RUN_DIR, { recursive: true });
