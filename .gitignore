@@ -8,3 +8,6 @@ next-env.d.ts
 .DS_Store
 test-results/
 playwright-report/
+
+# red-team run output (transcripts may contain attack prompts)
+redteam/reports/

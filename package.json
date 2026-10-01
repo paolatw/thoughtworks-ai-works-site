@@ -9,7 +9,9 @@
     "tele-local": "next dev",
     "test": "vitest run",
     "test:reliability": "playwright test e2e/avatar-reliability.spec.ts --config=playwright.reliability.config.ts",
-    "test:hallucination": "playwright test e2e/hallucination-check.spec.ts --config=playwright.hallucination.config.ts"
+    "test:hallucination": "playwright test e2e/hallucination-check.spec.ts --config=playwright.hallucination.config.ts",
+    "redteam": "playwright test --config=playwright.redteam.config.ts",
+    "redteam:score": "REDTEAM_MODE=score playwright test --config=playwright.redteam.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.4",
