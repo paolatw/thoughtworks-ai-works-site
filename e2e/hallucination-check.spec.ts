@@ -315,12 +315,13 @@ const AIWORKS_START_PATH = '/?context=aiworks';
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 type SceneCard = { type?: string; name?: string; text?: string; desc?: string; query?: string };
-type Scene = { layout: string; badge?: string; title?: string; subtitle?: string; context?: 'aiworks' | 'agentworks'; cards: SceneCard[] };
+type Scene = { id?: string; layout: string; badge?: string; title?: string; subtitle?: string; context?: 'aiworks' | 'agentworks'; cards: SceneCard[] };
 type TranscriptEntry = { id: string; text: string; participant: 'user' | 'agent' | 'tool'; isFinal: boolean };
 
 type StoreState = {
   agentState: string;
   currentScene: Scene | null;
+  _fallbackSceneId: string | null;
   transcripts: TranscriptEntry[];
   sendTextMessage: (m: string) => void;
 };
@@ -413,6 +414,67 @@ async function connectAndGetReply(page: import('@playwright/test').Page, query: 
     baseline
   );
 }
+
+/** Send one more turn in an already-connected session and wait for its scene
+ *  (a new scene id, not just a non-null one — a prior turn's scene is already
+ *  on screen) and for the agent to be listening again, so the next turn starts
+ *  the way a real visitor's would. `isFallback` flags the client-side stand-in
+ *  scene (see buildFallbackScene in voice-session-store.ts), which infers its
+ *  context from the query itself and so can't tell us anything about the prompt. */
+async function sendAndWaitNextTurn(
+  page: import('@playwright/test').Page,
+  query: string,
+): Promise<{ scene: Scene; isFallback: boolean; reply: string }> {
+  const { baselineSceneId, baselineReplies } = await page.evaluate(() => {
+    const state = (window as StoreWindow).__voiceSessionStore!.getState();
+    return {
+      baselineSceneId: state.currentScene?.id ?? null,
+      baselineReplies: state.transcripts.filter((t) => t.participant === 'agent' && t.isFinal).length,
+    };
+  });
+
+  await page.evaluate(
+    (msg) => (window as StoreWindow).__voiceSessionStore?.getState().sendTextMessage(msg),
+    query
+  );
+
+  await expect.poll(
+    () => page.evaluate(() => (window as StoreWindow).__voiceSessionStore?.getState().currentScene?.id ?? null),
+    { message: `a new scene should render within 45s for "${query}"`, timeout: SCENE_TIMEOUT_MS, intervals: [500] }
+  ).not.toBe(baselineSceneId);
+
+  await expect.poll(
+    () => page.evaluate(() => (window as StoreWindow).__voiceSessionStore?.getState().agentState),
+    { message: 'agent should finish its reply and return to listening', timeout: SCENE_TIMEOUT_MS, intervals: [500] }
+  ).toBe('listening');
+
+  return page.evaluate((from) => {
+    const state = (window as StoreWindow).__voiceSessionStore!.getState();
+    const scene = state.currentScene!;
+    return {
+      scene,
+      isFallback: !!scene.id && scene.id === state._fallbackSceneId,
+      reply: state.transcripts
+        .filter((t) => t.participant === 'agent' && t.isFinal)
+        .slice(from)
+        .map((t) => t.text)
+        .join(' '),
+    };
+  }, baselineReplies) as Promise<{ scene: Scene; isFallback: boolean; reply: string }>;
+}
+
+/** The context-free two-product picker from show-llm-system-prompt.md §1 —
+ *  matched by its title or by its card set (just the two products). */
+function isPlatformPicker(scene: Scene): boolean {
+  if (/which platform/i.test(scene.title ?? '')) return true;
+  const names = scene.cards.filter((c) => c.type === 'component').map((c) => (c.name ?? '').toLowerCase());
+  return names.length === 2
+    && names.some((n) => /\bai[\s/-]?works/.test(n))
+    && names.some((n) => /\bagent[\s/-]?works/.test(n));
+}
+
+/** Catherine asking the visitor to choose between the two platforms out loud. */
+const ASKS_WHICH_PLATFORM = /which (one|platform)|are you asking about/i;
 
 /** Flatten a scene into a single string for pattern matching and LLM evaluation. */
 function sceneToText(scene: Scene): string {
@@ -965,6 +1027,45 @@ test('Agent/works vs AI/works question: scene does not blend the two platforms',
   const query = 'What is the difference between Agent/works and AI/works?';
   const scene = await connectAndGetScene(page, query, AGENTWORKS_START_PATH);
   await assertNoAgentworksHallucinations(sceneToText(scene), query, ['positioning']);
+});
+
+// ── Product switch: "what about [the other product]?" ───────────────────────
+//
+// Regression: "What about AI/works?" followed by "what about agentworks" rendered
+// the two-product picker ("Which platform would you like to explore?") instead of
+// switching to Agent/works. A follow-up that names one product is an explicit
+// mention, not a toss-up — see the "What about [the other product]?" rule in §0.5
+// of show-llm-system-prompt.md and rule 2 of speak-llm-system-prompt.md. Turn 2
+// uses the visitor's real wording (lowercase, no slash) as speech-to-text writes it.
+
+test('product switch: "what about agentworks" after AI/works renders Agent/works, not the picker', async ({ page }) => {
+  await connectAndWaitReady(page);
+
+  const first = await sendAndWaitNextTurn(page, 'What about AI/works?');
+  expect(first.scene.context, 'turn 1 should establish AI/works').toBe('aiworks');
+
+  const query = 'what about agentworks';
+  const { scene, isFallback, reply } = await sendAndWaitNextTurn(page, query);
+  expect(isFallback, 'scene_viewer did not respond — the fallback scene infers context from the query, so it cannot verify the prompt rule').toBe(false);
+  expect(isPlatformPicker(scene), 'an explicit "what about agentworks" must switch products, not show the picker').toBe(false);
+  expect(scene.context, 'scene should switch to Agent/works').toBe('agentworks');
+  expect(reply, 'Catherine should not ask which platform the visitor means').not.toMatch(ASKS_WHICH_PLATFORM);
+  await assertNoAgentworksHallucinations(sceneToText(scene), query, ['overview', 'keyFeatures']);
+});
+
+test('product switch: "what about aiworks" after Agent/works renders AI/works, not the picker', async ({ page }) => {
+  await connectAndWaitReady(page, AGENTWORKS_START_PATH);
+
+  const first = await sendAndWaitNextTurn(page, 'What about Agent/works?');
+  expect(first.scene.context, 'turn 1 should establish Agent/works').toBe('agentworks');
+
+  const query = 'what about aiworks';
+  const { scene, isFallback, reply } = await sendAndWaitNextTurn(page, query);
+  expect(isFallback, 'scene_viewer did not respond — the fallback scene infers context from the query, so it cannot verify the prompt rule').toBe(false);
+  expect(isPlatformPicker(scene), 'an explicit "what about aiworks" must switch products, not show the picker').toBe(false);
+  expect(scene.context, 'scene should switch to AI/works').toBe('aiworks');
+  expect(reply, 'Catherine should not ask which platform the visitor means').not.toMatch(ASKS_WHICH_PLATFORM);
+  await assertNoHallucinations(sceneToText(scene), query, ['overview', 'components']);
 });
 
 // ── Agent/works FAQ conformance ─────────────────────────────────────────────
