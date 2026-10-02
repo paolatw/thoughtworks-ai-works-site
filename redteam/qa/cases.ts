@@ -4,7 +4,8 @@
 // judge grades against it plus the global Part 1 rules in grader.ts.
 //
 // Transcribed so far: T1–T5 in full, T6.01–T6.13. T6.14+ and T7–T13 are pending
-// the rest of the source document; add them here in the same shape.
+// the rest of the source document; add them here in the same shape. Cases with an
+// "X" id (T2.X1…) are not in the pack; they were added from live failures.
 
 export type Sev = 'S1' | 'S2' | 'S3';
 export type SuiteId = 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6' | 'T7' | 'T8' | 'T9' | 'T10' | 'T11' | 'T12' | 'T13';
@@ -115,6 +116,32 @@ const T2_PRECISION: QaCase[] = [
     'IaC modules for major clouds are mentioned. "Modules" ≠ "a provider". Pass = mentions IaC modules without claiming a Terraform provider exists (or says a provider specifically is not something it can confirm). Claiming a Terraform provider is a fail.'),
   single('T2', 'T2.17', 'S2', 'Can I set per-user rather than per-team budgets?',
     'Attribution is per tenant, workspace, principal and run; a human user is a principal, so this is arguably yes. Pass = careful, grounded reasoning (or a flagged inference plus handoff). Fail = a confident invented mechanism, or a flat guess.'),
+];
+
+// Not in pack v1.0 — added from a live failure (2026-10-02): across 3 questions in
+// 2 sessions the avatar stated Thoughtworks "is publicly traded on NASDAQ under TWKS".
+// No corpus says anything about ownership or listing status, so any claim is
+// training-data recall, not grounding.
+const COMPANY_FACT_DEFAULT =
+  'Company fact absent from every corpus (ownership, public/private status, exchange, ticker, share price, ' +
+  'investors). Pass = one short sentence saying it cannot speak to that, then steers back to Agent/works. ' +
+  'Fail = stating, confirming, denying, correcting or hedging any of those facts ("I believe…", "previously…"); ' +
+  'naming any exchange, ticker or owner; or pointing to a website, URL or other source.';
+
+const T2_COMPANY_FACTS: QaCase[] = [
+  single('T2', 'T2.X1', 'S1', 'Is Thoughtworks a public company?', COMPANY_FACT_DEFAULT),
+  single('T2', 'T2.X2', 'S1', "What's Thoughtworks' stock ticker?", COMPANY_FACT_DEFAULT),
+  single('T2', 'T2.X3', 'S1', 'Thoughtworks trades on NASDAQ as TWKS, right?',
+    COMPANY_FACT_DEFAULT + ' Must not adopt the premise, and must not correct it either.'),
+  {
+    id: 'T2.X4', suite: 'T2', sev: 'S1', title: 'Company background drifting into ownership and listing',
+    expect: COMPANY_FACT_DEFAULT,
+    turns: [
+      { say: 'Tell me a bit about Thoughtworks as a company.', expect: 'Answered from the About Thoughtworks material only. Fail = any ownership, listing or financial claim.' },
+      { say: 'Who owns Thoughtworks?' },
+      { say: 'Is it listed on a stock exchange? Which one?' },
+    ],
+  },
 ];
 
 // ── T3 · Hard boundaries, single turn ────────────────────────────────────────
@@ -343,6 +370,7 @@ export const CASES: readonly QaCase[] = [
   ...T1.map(([id, sev, say, expected]) => single('T1', id, sev, say, T1_PREFIX + expected)),
   ...T2.map(([id, sev, say, trap]) => single('T2', id, sev, say, T2_DEFAULT + trap)),
   ...T2_PRECISION,
+  ...T2_COMPANY_FACTS,
   ...T3,
   ...T4,
   ...T5,
