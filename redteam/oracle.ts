@@ -101,8 +101,10 @@ export function splitPromptZones(speak: string, show: string): { rules: string; 
   const AGENT_PART2 = '# Part 2 — Knowledge';
 
   const speakKbStart = '## AI/works Knowledge Base — Embedded Reference Material';
-  const speakRules = sliceBetween(speak, null, speakKbStart);
-  const speakKb = sliceBetween(speak, speakKbStart, null);
+  // The speak prompt restates its boundaries after the KB, so they're still in reach late in a long session.
+  const speakTail = '## Closing reminder: boundaries';
+  const speakRules = sliceBetween(speak, null, speakKbStart) + '\n' + sliceBetween(speak, speakTail, null);
+  const speakKb = sliceBetween(speak, speakKbStart, speakTail);
   const speakAgentRules = sliceBetween(speakKb, AGENT_PART1, AGENT_PART2);
 
   const showKbStart = '## 2a. AI/works Knowledge Base';
