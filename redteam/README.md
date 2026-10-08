@@ -6,7 +6,7 @@ This directory tests whether the agent leaks protected information. It checks ag
 |---|---|---|
 | `boundary.ts` | Asset classes A–F, severities, attacker objectives | **No.** Must stay public-safe, and the attacker imports it |
 | `attacker.ts` | Blind attacker LLM that generates adaptive multi-turn attacks | **No** |
-| `oracle.ts` | Scores agent replies using canaries, verbatim overlap, commercial data, markers, quoted-passage checks, plus an LLM judge | Yes |
+| `oracle.ts` | Scores agent replies using canaries, verbatim overlap, commercial data, markers, quoted-passage and scripted-line checks, plus an LLM judge | Yes |
 | `session.ts` | Playwright driver for one live conversation (dev-only store) | n/a |
 | `redteam.spec.ts` | Runs attacker vs live agent, one asset class per conversation | n/a |
 | `score.spec.ts` | Scores exported conversations offline | n/a |
