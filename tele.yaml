@@ -53,22 +53,22 @@ agent:
       replacement: Agent Works
     - label: Agent / works
       pattern: Agent / works
-      replacement: Agent Works   
+      replacement: Agent Works
     - label: 3/3/3
       pattern: 3/3/3
       replacement: 3 3 3
-    - label: 3-3-3  
+    - label: 3-3-3
       pattern: 3-3-3
       replacement: 3 3 3
   behavior:
     allowInterruptions: true
     interruptionThreshold: 0.5
     minInterruptionWords: 2
-    endpointingDelay: 1.0
+    endpointingDelay: 1
   avatar:
     enabled: true
-    provider: liveavatar
-    avatarId: df4f8843-1fb5-4c52-9d6c-6c987299cfaf
+    provider: anam
+    avatarId: d92bce18-53fa-4d9d-bf50-033309658ff1
     greetingWaitsForReady: true
 sceneGeneration:
   brainMode: ONE_BRAIN
