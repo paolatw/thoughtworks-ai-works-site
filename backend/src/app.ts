@@ -8,6 +8,7 @@ const app = express();
 
 const DEFAULT_ORIGINS = [
   'https://thoughtworks.com',
+  'https://www.thoughtworks.com',
   'https://cdnstage.thoughtworks.com',
   'https://8us57fgq.sites.mobeus.ai',
   'https://4uffedvx.sites.mobeus.ai',
