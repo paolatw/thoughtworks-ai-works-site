@@ -31,6 +31,8 @@ export function BackgroundLayer() {
     img.src = bgImage;
   }, [bgImage]);
 
+  // Shared by the avatar <video> and its backdrop <video> — both render the
+  // same track.
   const videoRef = useCallback(
     (el: HTMLVideoElement | null) => {
       if (el && avatarVideoTrack) {
@@ -65,9 +67,29 @@ export function BackgroundLayer() {
         }}
       />
 
-      {/* Avatar video — full viewport, visible through scene gradient AND chat panel */}
+      {/* Avatar video — laid over the hero image's avatar (same face position
+          and size), visible through the glass chat panel. Size/position live in
+          globals.css (.avatar-video) — don't add inline sizing here, it would
+          override it. Hidden until the first frame so the hero fallback above
+          stays up instead of the container's flat backdrop. */}
       {showAvatarVideo && (
-        <div className="avatar-video-container">
+        <div
+          className="avatar-video-container"
+          style={{ opacity: avatarVideoReady ? 1 : 0, transition: 'opacity 0.6s ease' }}
+        >
+          {/* Page backdrop drawn from the stream's own background — see
+              .avatar-video-backdrop in globals.css for why it isn't a colour. */}
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            aria-hidden
+            className="avatar-video avatar-video-backdrop"
+            style={{
+              filter: `brightness(var(--theme-video-brightness)) saturate(var(--theme-video-saturate))`,
+            }}
+          />
           <video
             ref={videoRef}
             autoPlay
@@ -89,9 +111,6 @@ export function BackgroundLayer() {
               alwaysWarn('<video> playback stalled (no data for expected interval)');
             }}
             style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
               filter: `brightness(var(--theme-video-brightness)) saturate(var(--theme-video-saturate))`,
             }}
           />
