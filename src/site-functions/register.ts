@@ -19,6 +19,7 @@
  */
 
 import setTheme from './setTheme';
+import openContactForm from './openContactForm';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -59,6 +60,15 @@ export const siteFunctionManifest: Record<string, SiteFunctionEntry> = {
       required: ['theme'],
     },
     defaults: { theme: 'system' },
+  },
+  openContactForm: {
+    fn: openContactForm,
+    description:
+      'Open the Thoughtworks contact form so the visitor can share their details with the team. Call this when the visitor directly asks to contact, talk to, or get in touch with Thoughtworks, the team, an architect, sales, or a person.',
+    schema: {
+      type: 'object',
+      properties: {},
+    },
   },
 };
 

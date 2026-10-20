@@ -17,6 +17,7 @@ import { parseDSL, type ParsedDSL } from '@/utils/parseDSL';
 import { resolveContextFromSearch } from '@/lib/urlContext';
 import { resolveAgentNavigation } from '@/lib/safeUrl';
 import { sanitizeScene } from '@/lib/sceneSchema';
+import { isContactOnlyScene } from '@/lib/contactArchitect';
 import { setInformTeleRoom, informTele } from '@/utils/informTele';
 import {
   sanitizeBrandSpelling,
@@ -266,6 +267,7 @@ interface VoiceSessionState {
   toggleChatPanel: () => void;
   setPlatformSidebarOpen: (open: boolean) => void;
   openContactModal: (context?: AvatarContext) => void;
+  handleContactRequest: () => void;
   closeContactModal: () => void;
   setOverlayExpanded: (expanded: boolean) => void;
   setOverlayVisible: (visible: boolean) => void;
@@ -1253,6 +1255,37 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
     set({ contactModalOpen: true, contactModalContext: context ?? null, isChatPanelOpen: false });
     document.body.classList.remove('chat-squeezed');
   },
+
+  // The visitor asked to be put in touch — via Catherine's openContactForm site
+  // function, or a contact-only scene from scene_viewer. The form IS this turn's
+  // answer, so the screen behind it stays on the scene the turn started on: a
+  // scene that already landed for this turn is rolled back, and any late
+  // scene_viewer reply or fallback scene is dropped until the next user turn.
+  handleContactRequest: () => {
+    const { currentScene, sceneHistory, activeContext, _pendingSceneBaselineId } = get();
+    let scene: Partial<VoiceSessionState> = {};
+    if (currentScene && currentScene.id !== _pendingSceneBaselineId) {
+      const previous = sceneHistory[sceneHistory.length - 1];
+      if (_pendingSceneBaselineId === null) {
+        scene = { currentScene: null };
+      } else if (previous?.id === _pendingSceneBaselineId) {
+        scene = {
+          currentScene: previous,
+          sceneHistory: sceneHistory.slice(0, -1),
+          activeContext: previous.context ?? activeContext,
+        };
+      }
+    }
+    const nextScene = 'currentScene' in scene ? scene.currentScene : currentScene;
+    set({
+      ...scene,
+      skeletonLayout: null,
+      sceneActive: !!nextScene,
+      _suppressNextSceneUpdate: true,
+      _pendingSceneBaselineArmed: false,
+    });
+    get().openContactModal(get().activeContext ?? undefined);
+  },
   closeContactModal: () => set({ contactModalOpen: false }),
 
   // Overlay controls (legacy)
@@ -2165,6 +2198,11 @@ export function setupRoomEventListeners(
           });
         }
 
+        if (isContactOnlyScene(sceneData.cards)) {
+          get().handleContactRequest();
+          return;
+        }
+
         set((state) => ({
           currentScene: sceneData,
           skeletonLayout: null,
@@ -2308,6 +2346,13 @@ export function registerRpcHandlers(
         footerRight: payload.footerRight,
         timestamp: new Date(),
       });
+
+      if (isContactOnlyScene(sceneData.cards)) {
+        get().handleContactRequest();
+        const response = { success: true };
+        logAgentToSite('setScene', payload, response);
+        return JSON.stringify(response);
+      }
 
       set((state) => ({
         currentScene: sceneData,

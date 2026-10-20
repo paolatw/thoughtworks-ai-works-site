@@ -31,3 +31,12 @@ export function isContactArchitectCard(
   const haystack = [card.text, card.name, card.query].filter(Boolean).join(' ');
   return CONTACT_INTENT_RE.test(haystack);
 }
+
+// A scene made of nothing but the contact card is the show-LLM's answer to a
+// direct "put me in touch" request (prompts/show-llm-system-prompt.md §2 rule
+// 8(b)), so the client opens the contact form instead of rendering the scene.
+export function isContactOnlyScene(
+  cards?: ReadonlyArray<Parameters<typeof isContactArchitectCard>[0]> | null,
+): boolean {
+  return !!cards && cards.length > 0 && cards.every((card) => isContactArchitectCard(card));
+}

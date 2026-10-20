@@ -186,6 +186,153 @@ describe('openContactModal', () => {
   });
 });
 
+describe('handleContactRequest — a direct "put me in touch" request', () => {
+  let room: ReturnType<typeof createFakeRoom>;
+  const user = { identity: 'visitor-1', kind: ParticipantKind.STANDARD };
+  const agent = { identity: 'agent-1', kind: ParticipantKind.AGENT };
+  const sendScene = (message: Record<string, unknown>) =>
+    room.emit(RoomEvent.DataReceived, encode({ type: 'scene', ...message }), undefined, undefined, 'ui-engine:scene');
+  const speak = (participant: object, id: string, text: string) =>
+    room.emit(RoomEvent.TranscriptionReceived, [{ id, text, final: true }], participant, {});
+  const contactOnlyDsl = ['===CARDS===', 'layout:detail-no-image', 'contact|Contact a Thoughtworks architect', '===END==='].join('\n');
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    room = createFakeRoom();
+    useVoiceSessionStore.setState({
+      room: null,
+      currentScene: null,
+      sceneHistory: [],
+      sceneFuture: [],
+      sceneActive: false,
+      skeletonLayout: null,
+      activeContext: 'agentworks',
+      transcripts: [],
+      contactModalOpen: false,
+      contactModalContext: null,
+      isChatPanelOpen: false,
+      _pendingSceneBaselineId: null,
+      _pendingSceneBaselineArmed: false,
+      _pendingSceneBaselineQuery: null,
+      _userTurn: null,
+      _suppressNextSceneUpdate: false,
+      _sceneNavEpoch: 0,
+      _fallbackSceneId: null,
+    });
+    setupRoomEventListeners(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+    registerRpcHandlers(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+    return () => vi.useRealTimers();
+  });
+
+  it('opens the contact form for the active product', () => {
+    useVoiceSessionStore.getState().handleContactRequest();
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.contactModalOpen).toBe(true);
+    expect(state.contactModalContext).toBe('agentworks');
+  });
+
+  it("keeps the scene the turn started on and drops scene_viewer's late reply", () => {
+    useVoiceSessionStore.setState({ currentScene: scene({ id: 'start' }), sceneActive: true });
+
+    speak(user, 'u1', 'I want to contact Thoughtworks');
+    useVoiceSessionStore.getState().handleContactRequest();
+    sendScene({ id: 'three-cards', title: 'About Thoughtworks', cards: [] });
+
+    expect(useVoiceSessionStore.getState().currentScene?.id).toBe('start');
+  });
+
+  it('rolls back a scene that already landed for this turn', () => {
+    useVoiceSessionStore.setState({ currentScene: scene({ id: 'start', context: 'aiworks' }), sceneActive: true });
+
+    speak(user, 'u1', 'I want to contact Thoughtworks');
+    sendScene({ id: 'three-cards', title: 'About Thoughtworks', context: 'agentworks', cards: [] });
+    useVoiceSessionStore.getState().handleContactRequest();
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.currentScene?.id).toBe('start');
+    expect(state.sceneHistory).toEqual([]);
+    expect(state.sceneFuture).toEqual([]);
+    expect(state.activeContext).toBe('aiworks');
+    expect(state.contactModalContext).toBe('aiworks');
+  });
+
+  it('returns to the home page when the turn started there', () => {
+    speak(user, 'u1', 'I want to contact Thoughtworks');
+    sendScene({ id: 'three-cards', title: 'About Thoughtworks', cards: [] });
+    useVoiceSessionStore.getState().handleContactRequest();
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.currentScene).toBeNull();
+    expect(state.sceneActive).toBe(false);
+  });
+
+  it('clears a pending skeleton', () => {
+    speak(user, 'u1', 'I want to contact Thoughtworks');
+    room.emit(RoomEvent.DataReceived, encode({ type: 'skeleton', layout: 'detail-no-image' }), undefined, undefined, 'ui-engine:scene');
+    useVoiceSessionStore.getState().handleContactRequest();
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.skeletonLayout).toBeNull();
+    expect(state.sceneActive).toBe(false);
+  });
+
+  it('does not apply a fallback scene once the agent finishes speaking', () => {
+    useVoiceSessionStore.setState({ currentScene: scene({ id: 'start' }), sceneActive: true });
+
+    speak(user, 'u1', 'I want to contact Thoughtworks');
+    useVoiceSessionStore.getState().handleContactRequest();
+    speak(agent, 'a1', "Of course — I've opened a contact form for you.");
+    vi.advanceTimersByTime(5_000);
+
+    expect(useVoiceSessionStore.getState().currentScene?.id).toBe('start');
+  });
+
+  it('opens the form for a contact-only DSL scene instead of rendering it', () => {
+    useVoiceSessionStore.setState({ currentScene: scene({ id: 'start' }), sceneActive: true });
+
+    speak(user, 'u1', 'How do I contact you?');
+    sendScene({ id: 'contact-only', dsl: contactOnlyDsl });
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.contactModalOpen).toBe(true);
+    expect(state.currentScene?.id).toBe('start');
+  });
+
+  it('opens the form for a contact-only setScene RPC instead of rendering it', async () => {
+    useVoiceSessionStore.setState({ currentScene: scene({ id: 'start' }), sceneActive: true });
+
+    speak(user, 'u1', 'How do I contact you?');
+    const response = await room.rpcHandlers.setScene({
+      payload: JSON.stringify({ id: 'contact-only', cards: [{ type: 'contact', text: 'Contact a Thoughtworks architect' }] }),
+    });
+
+    const state = useVoiceSessionStore.getState();
+    expect(JSON.parse(response)).toEqual({ success: true });
+    expect(state.contactModalOpen).toBe(true);
+    expect(state.currentScene?.id).toBe('start');
+  });
+
+  it('still renders a scene that pairs the contact card with other cards', () => {
+    const dsl = [
+      '===CARDS===',
+      'layout:detail-no-image',
+      'title:Memory and Context',
+      'feature|Agents retain relevant information across tasks|How do agents retain information?',
+      'contact|Connect with a Thoughtworks architect',
+      '===END===',
+    ].join('\n');
+
+    speak(user, 'u1', 'How is persistence configured per agent?');
+    sendScene({ id: 'gap', dsl });
+
+    const state = useVoiceSessionStore.getState();
+    expect(state.contactModalOpen).toBe(false);
+    expect(state.currentScene?.id).toBe('gap');
+  });
+});
+
 describe('ui-engine:scene DataReceived — context propagation', () => {
   let room: ReturnType<typeof createFakeRoom>;
 
