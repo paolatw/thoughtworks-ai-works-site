@@ -64,7 +64,7 @@ export const siteFunctionManifest: Record<string, SiteFunctionEntry> = {
   openContactForm: {
     fn: openContactForm,
     description:
-      'Open the Thoughtworks contact form so the visitor can share their details with the team. Call this when the visitor directly asks to contact, talk to, or get in touch with Thoughtworks, the team, an architect, sales, or a person.',
+      'Open the Thoughtworks contact form so the visitor can share their details with the team. Call this whenever the visitor asks to contact, reach, get in touch with, or talk to someone (Thoughtworks, the team, an architect, sales, or a person), even if the company name is misheard, unfamiliar, or missing.',
     schema: {
       type: 'object',
       properties: {},
