@@ -16,6 +16,22 @@ const PRODUCT_NAME_BY_CONTEXT = {
   agentworks: 'Agent/works',
 } as const;
 
+// Safari freezes a page into its back/forward cache (Back/Forward) and cancels
+// any image load still in flight at that moment — without retrying on restore.
+// Ending a session re-renders the landing screen with brand-new <img> elements
+// (logos, footer), and that happens right as the page freezes, so they come back
+// as broken alt-text boxes. A cancelled/failed image reports complete === true
+// with naturalWidth === 0; re-assigning its src makes the browser fetch it again.
+export function reloadBrokenImages(root: ParentNode = document) {
+  root.querySelectorAll('img').forEach((img) => {
+    const src = img.getAttribute('src');
+    if (src && img.complete && img.naturalWidth === 0) {
+      img.removeAttribute('src');
+      img.setAttribute('src', src);
+    }
+  });
+}
+
 export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -212,6 +228,25 @@ export function VoiceSessionProvider({ children }: VoiceSessionProviderProps) {
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
   }, [disconnect]);
+
+  // Restore from the back/forward cache: re-fetch images whose load was cancelled
+  // while the page froze (see reloadBrokenImages). Run once immediately and once
+  // shortly after, to catch images React commits just after the page thaws.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      reloadBrokenImages();
+      timer = setTimeout(reloadBrokenImages, 1000);
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   return <>{children}</>;
 }
