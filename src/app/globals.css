@@ -172,10 +172,6 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
   --avatar-header-clear: 66px;
   --avatar-bg-pos: right var(--avatar-header-clear);
   --avatar-bg-size: 231% auto;
-  /* On-screen length of one background-hero.png pixel (1920×1080), mirroring
-     --avatar-bg-size: 231% auto here, cover from 768px. .avatar-video is laid
-     out in these units so the live avatar tracks the hero avatar's scale. */
-  --avatar-hero-px: calc(100vw * 2.31 / 1920);
   /* Matches background-hero.png's actual top-edge color, so the header-height
      offset gap (pushing the image down to clear the header) blends into the
      image instead of showing a visibly different flat color. Re-sample this
@@ -190,7 +186,6 @@ button:not(:disabled), a, [role="button"]:not(:disabled) { cursor: pointer; }
     --grid-gutter: 24px;
     --avatar-header-clear: 80px; /* h-20 = 80px header on tablet */
     --avatar-bg-size: cover;
-    --avatar-hero-px: max(100vw / 1920, 100vh / 1080); /* = cover */
     --text-mobile-cap: calc((100% + var(--grid-gutter)) / var(--grid-columns) * 4 - var(--grid-gutter));
   }
 }
@@ -525,56 +520,13 @@ html:has(.scene-content), body:has(.scene-content) { height: 100dvh; overflow: h
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  /* Last-resort colour under .avatar-video-backdrop, which normally covers it. */
+  /* Fills the gap left by .avatar-video's object-position offset (see below) —
+     that offset guarantees correct, scale-independent header clearance, but
+     leaves the top --avatar-header-clear px of the box uncovered by video. */
   background-color: var(--avatar-bg-fallback-color);
-  overflow: hidden; /* the video overhangs the right edge */
 }
 
-/* Live avatar placed exactly over the first-load hero avatar (same face
-   position and size), so the stream takes over where the hero image was.
-   The provider frame can't be trusted to place the persona — Anam streams a
-   tight, centred 1152×768 crop — so the frame is positioned in hero-image
-   pixels (× --avatar-hero-px), tracking --avatar-bg-size/--avatar-bg-pos at
-   every breakpoint. Numbers come from matching face landmarks: Anam's frame
-   scaled ×0.723 puts its face on the hero's (hero face box 240px at
-   1692,306; Anam face box 332px at 585,346). Re-solve if the avatar changes. */
-.avatar-video {
-  position: absolute;
-  top: calc(var(--avatar-header-clear) + 55 * var(--avatar-hero-px));
-  right: calc(-182 * var(--avatar-hero-px)); /* overhangs the hero's right edge */
-  width: calc(833 * var(--avatar-hero-px));
-  height: calc(555 * var(--avatar-hero-px));
-  max-width: none; /* preflight's video { max-width: 100% } would clamp it on narrow viewports */
-  object-fit: cover;
-  /* The frame ends at the chest (the hero shows a full torso) and its teal is
-     a shade off --avatar-bg-fallback-color — feather the top, left and bottom
-     edges into the backdrop. The right edge is always off-screen. */
-  -webkit-mask-image:
-    linear-gradient(to bottom, transparent, #000 6%, #000 72%, transparent),
-    linear-gradient(to right, transparent, #000 22%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to bottom, transparent, #000 6%, #000 72%, transparent),
-    linear-gradient(to right, transparent, #000 22%);
-  mask-composite: intersect;
-}
-
-/* Page backdrop drawn from the stream itself, so the avatar's feathered edges
-   dissolve into exactly its own background colour. A fixed CSS colour can't
-   do this: the same frame comes out several levels apart between the GPU
-   compositor and pixel readback (YUV range/matrix handling) and across
-   browsers — measured (25,60,77) via canvas vs (25,67,86) on screen in GPU
-   Chrome, which showed as a box around the persona. A second <video> of the
-   same track takes the identical decode path. Same box as .avatar-video,
-   magnified ×40 about a point on the frame's left edge (pure background —
-   the hair starts ~24% across), so only frame x≈4–10%, y≈38–47% reaches the
-   screen at any viewport. Bilinear upscaling keeps it smooth; no blur needed. */
-.avatar-video-backdrop {
-  -webkit-mask-image: none;
-  mask-image: none;
-  transform: scale(40);
-  transform-origin: 8% 40%;
-}
+.avatar-video { object-position: var(--avatar-bg-pos); }
 
 /* ── Connecting Pulse (ripple effect while connecting) ── */
 @keyframes connecting-pulse {
