@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { RoomEvent, ParticipantKind } from 'livekit-client';
+import { RoomEvent, ParticipantKind, ConnectionState } from 'livekit-client';
 import {
   useVoiceSessionStore,
   setupRoomEventListeners,
   registerRpcHandlers,
+  registerUnloadGuard,
 } from './voice-session-store';
 import { getPendingInjectionAttemptWord, _resetForTests as _resetBrandIntegrityForTests } from '@/lib/brandIntegrity';
 import type { SceneData } from '@/types';
@@ -902,5 +903,115 @@ describe('sendTextMessage — hidden, silent-reply control messages (Back)', () 
     setAgentState('thinking');
     setAgentState('speaking');
     expect(avatarAudioElement.play).toHaveBeenCalled();
+  });
+});
+
+describe('leaving the page (Back / tab close) and bfcache restore', () => {
+  let room: ReturnType<typeof createFakeRoom>;
+  const stopTrack = vi.fn();
+  const fetchMock = vi.fn(() => Promise.resolve({} as Response));
+
+  function connectedStore(overrides: Record<string, unknown> = {}) {
+    room = createFakeRoom();
+    room.disconnect = vi.fn(() => Promise.resolve());
+    room.state = ConnectionState.Connected;
+    room.localParticipant.getTrackPublications = () => [{ track: { stop: stopTrack } }];
+    useVoiceSessionStore.setState({
+      room,
+      sessionState: 'connected',
+      conversationId: 'conv-1',
+      _conversationToken: 'tok',
+      transcripts: [],
+      avatarAudioElement: null,
+      agentAudioElement: null,
+      _preWarm: null,
+      _intentionalDisconnect: false,
+      _reconnectAttempts: 0,
+      _reconnectScheduled: false,
+      error: null,
+      ...overrides,
+    } as any);
+    setupRoomEventListeners(room, useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+    registerUnloadGuard(useVoiceSessionStore.setState, useVoiceSessionStore.getState);
+  }
+
+  function pageshow(persisted: boolean) {
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+  }
+
+  beforeEach(() => {
+    stopTrack.mockClear();
+    fetchMock.mockClear();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.stubEnv('NEXT_PUBLIC_CONVERSATION_API_URL', 'https://conv.test');
+  });
+
+  it('pagehide ends the session on purpose before the page can freeze', () => {
+    connectedStore();
+    window.dispatchEvent(new Event('pagehide'));
+
+    // Synchronous: this is all that runs before the bfcache freezes the page.
+    const s = useVoiceSessionStore.getState();
+    expect(s._intentionalDisconnect).toBe(true);
+    expect(s.sessionState).toBe('disconnecting');
+    expect(stopTrack).toHaveBeenCalledTimes(1);
+    expect(room.disconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it('a drop while the page is freezing is not reported as a failure (no popup, no auto-retry)', () => {
+    connectedStore();
+    window.dispatchEvent(new Event('pagehide'));
+
+    room.emit(RoomEvent.Disconnected, undefined);
+
+    const s = useVoiceSessionStore.getState();
+    expect(s.sessionState).not.toBe('error');
+    expect(s._reconnectScheduled).toBe(false);
+    expect(s._reconnectAttempts).toBe(0);
+  });
+
+  it('persists the conversation exactly once, with keepalive', () => {
+    connectedStore();
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((fetchMock.mock.calls[0] as any)[1].keepalive).toBe(true);
+  });
+
+  it('does nothing on pagehide when there is no live room', () => {
+    connectedStore({ room: null });
+    window.dispatchEvent(new Event('pagehide'));
+
+    expect(useVoiceSessionStore.getState()._intentionalDisconnect).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('a page restored from the bfcache still showing an error returns to idle', () => {
+    connectedStore({ room: null, sessionState: 'error', error: 'Connection lost unexpectedly', _reconnectAttempts: 1, _reconnectScheduled: true });
+    pageshow(true);
+
+    const s = useVoiceSessionStore.getState();
+    expect(s.sessionState).toBe('idle');
+    expect(s.error).toBeNull();
+    expect(s._reconnectAttempts).toBe(0);
+    expect(s._reconnectScheduled).toBe(false);
+  });
+
+  it('a restored page whose room is dead returns to idle and tears the room down', () => {
+    connectedStore();
+    room.state = ConnectionState.Disconnected;
+    pageshow(true);
+
+    expect(useVoiceSessionStore.getState().sessionState).not.toBe('connected');
+    expect(room.disconnect).toHaveBeenCalled();
+  });
+
+  it('ignores a normal (non-bfcache) pageshow and leaves a healthy session alone', () => {
+    connectedStore();
+    pageshow(false);
+    pageshow(true); // restored but room still live and state connected
+
+    expect(useVoiceSessionStore.getState().sessionState).toBe('connected');
+    expect(room.disconnect).not.toHaveBeenCalled();
   });
 });

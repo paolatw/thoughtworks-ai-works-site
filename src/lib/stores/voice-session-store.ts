@@ -827,7 +827,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
         // Start timeout check interval
         startTimeoutCheck(set, get);
-        registerUnloadGuard(get);
+        registerUnloadGuard(set, get);
 
         return;
       }
@@ -942,7 +942,7 @@ export const useVoiceSessionStore = create<VoiceSessionState>((set, get) => ({
 
       // Start timeout check interval
       startTimeoutCheck(set, get);
-      registerUnloadGuard(get);
+      registerUnloadGuard(set, get);
 
       // Note: No PATCH /api/sessions/{id} needed — agent shutdown callback handles persistence
 
@@ -2555,32 +2555,60 @@ function buildConversationPayload(
 }
 
 // ── Unload guard ─────────────────────────────────────────────────────────────
-// Persists conversation data when the user closes the tab or navigates away
-// without explicitly clicking "end conversation". Uses fetch with keepalive:true
-// which the browser queues and sends even during page unload — the modern,
-// body-safe alternative to sendBeacon (sendBeacon + Blob drops the body in
-// some browsers). The guard is removed when disconnect() is called explicitly
-// so the same session is never written twice.
+// Runs when the page is hidden for navigation — tab close, or Back/Forward, which
+// Safari serves from the back/forward cache (bfcache) and fires only `pagehide`
+// for (not `beforeunload`, which is what VoiceSessionProvider hooks).
+//
+// Without this, a live session gets frozen into the bfcache: Safari ends the mic
+// capture and the connection drops while nothing has marked it intentional, so
+// the Disconnected listeners read it as a failure — "service unavailable" popup,
+// then _scheduleReconnect dispatches a brand-new agent and, once its controls are
+// ready, asks for the mic again (a second permission prompt). So here we end the
+// session on purpose, synchronously, before the page freezes:
+//   1. persist the conversation via fetch keepalive:true (queued even during
+//      unload — the body-safe alternative to sendBeacon);
+//   2. clear _conversationToken so disconnect() doesn't write the same session
+//      a second time;
+//   3. stop local capture now — LiveKit re-acquires an ended mic track with
+//      getUserMedia when a mobile page becomes visible again, which would
+//      re-prompt for the mic on restore;
+//   4. disconnect(), whose synchronous prelude sets _intentionalDisconnect and
+//      'disconnecting' before the first await, so any drop during the freeze is
+//      treated as intentional. The guard is removed by disconnect() itself.
 
 let _pagehideHandler: (() => void) | null = null;
 
-function registerUnloadGuard(get: () => VoiceSessionState) {
+export function registerUnloadGuard(
+  set: (state: Partial<VoiceSessionState>) => void,
+  get: () => VoiceSessionState,
+) {
   removeUnloadGuard();
   _pagehideHandler = () => {
-    const { conversationId, transcripts, sessionStartTime, sessionState, _conversationToken } = get();
-    const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
-    if (!apiUrl || !conversationId || !_conversationToken || sessionState !== 'connected') return;
+    const { room, conversationId, transcripts, sessionStartTime, sessionState, _conversationToken, disconnect } = get();
+    if (!room) return;
 
-    const payload = buildConversationPayload(conversationId, sessionStartTime, transcripts);
-    fetch(`${apiUrl}/conversations`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${_conversationToken}`,
-      },
-      body: JSON.stringify(payload),
-      keepalive: true,
-    }).catch(() => {});
+    const apiUrl = process.env.NEXT_PUBLIC_CONVERSATION_API_URL;
+    if (apiUrl && conversationId && _conversationToken && sessionState === 'connected') {
+      const payload = buildConversationPayload(conversationId, sessionStartTime, transcripts);
+      fetch(`${apiUrl}/conversations`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${_conversationToken}`,
+        },
+        body: JSON.stringify(payload),
+        keepalive: true,
+      }).catch(() => {});
+    }
+    set({ _conversationToken: null });
+
+    try {
+      room.localParticipant?.getTrackPublications().forEach((pub) => pub.track?.stop());
+    } catch {
+      // best-effort — disconnect() below stops them as well
+    }
+
+    void disconnect();
   };
   window.addEventListener('pagehide', _pagehideHandler);
 }
@@ -2590,6 +2618,32 @@ function removeUnloadGuard() {
     window.removeEventListener('pagehide', _pagehideHandler);
     _pagehideHandler = null;
   }
+}
+
+// ── bfcache restore safety net ───────────────────────────────────────────────
+// The pagehide guard above ends the session before the page freezes, so a page
+// restored from the bfcache normally comes back idle. If it comes back still
+// showing an error or a dead room (pagehide never ran, or the freeze cut the
+// teardown short), return to the idle landing screen instead of leaving the
+// "service unavailable" popup and its auto-retry — the user left, so there is
+// nothing to reconnect to.
+function handlePageShow(event: PageTransitionEvent) {
+  if (!event.persisted) return;
+  const { room, sessionState, disconnect } = useVoiceSessionStore.getState();
+  const roomDead = !!room && room.state === ConnectionState.Disconnected;
+  if (sessionState !== 'error' && !roomDead) return;
+
+  useVoiceSessionStore.setState({
+    sessionState: 'idle',
+    error: null,
+    _reconnectAttempts: 0,
+    _reconnectScheduled: false,
+  });
+  if (room) void disconnect();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pageshow', handlePageShow);
 }
 
 // ── E2E test utility ────────────────────────────────────────────────────────
