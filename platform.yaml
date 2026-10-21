@@ -67,8 +67,8 @@ agent:
     endpointingDelay: 1
   avatar:
     enabled: true
-    provider: anam
-    avatarId: d92bce18-53fa-4d9d-bf50-033309658ff1
+    provider: liveavatar
+    avatarId: df4f8843-1fb5-4c52-9d6c-6c987299cfaf
     greetingWaitsForReady: true
 sceneGeneration:
   brainMode: ONE_BRAIN
