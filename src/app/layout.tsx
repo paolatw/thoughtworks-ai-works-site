@@ -55,9 +55,23 @@ export default function RootLayout({
             once the script initializes. */}
         <script dangerouslySetInnerHTML={{ __html: 'window.adobeDataLayer = window.adobeDataLayer || [];' }} />
 
+        {/* Adobe Launch: the production library only on the prod host, the
+            development library everywhere else (preprod, localhost, previews),
+            so unknown hosts can never write to prod reports. Hostname is
+            detected at runtime (no build-time env vars on Mobeus builds). */}
         <Script
-          src="//assets.adobedtm.com/84cc8abb68ee/66379ea41ec7/launch-05a268c45e15.min.js"
+          id="adobe-launch-loader"
           strategy="afterInteractive"
+          dangerouslySetInnerHTML={{ __html: `(function(){
+  var h = window.location.hostname;
+  var isProd = (h === '4uffedvx.sites.mobeus.ai' || h === 'www.thoughtworks.com');
+  var s = document.createElement('script');
+  s.src = isProd
+    ? 'https://assets.adobedtm.com/84cc8abb68ee/66379ea41ec7/launch-05a268c45e15.min.js'
+    : 'https://assets.adobedtm.com/84cc8abb68ee/66379ea41ec7/launch-ec0b0a4e4971-development.min.js';
+  s.async = true;
+  document.head.appendChild(s);
+})();` }}
         />
 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
