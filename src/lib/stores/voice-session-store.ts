@@ -2577,12 +2577,16 @@ function buildConversationPayload(
 //      treated as intentional. The guard is removed by disconnect() itself.
 
 let _pagehideHandler: (() => void) | null = null;
+// Set when the guard ended a live session, so a bfcache restore knows the
+// session was torn down on purpose and must come back as a fresh landing page.
+let _endedByPagehide = false;
 
 export function registerUnloadGuard(
   set: (state: Partial<VoiceSessionState>) => void,
   get: () => VoiceSessionState,
 ) {
   removeUnloadGuard();
+  _endedByPagehide = false;
   _pagehideHandler = () => {
     const { room, conversationId, transcripts, sessionStartTime, sessionState, _conversationToken, disconnect } = get();
     if (!room) return;
@@ -2601,6 +2605,7 @@ export function registerUnloadGuard(
       }).catch(() => {});
     }
     set({ _conversationToken: null });
+    _endedByPagehide = true;
 
     try {
       room.localParticipant?.getTrackPublications().forEach((pub) => pub.track?.stop());
@@ -2621,25 +2626,38 @@ function removeUnloadGuard() {
 }
 
 // ── bfcache restore safety net ───────────────────────────────────────────────
-// The pagehide guard above ends the session before the page freezes, so a page
-// restored from the bfcache normally comes back idle. If it comes back still
-// showing an error or a dead room (pagehide never ran, or the freeze cut the
-// teardown short), return to the idle landing screen instead of leaving the
-// "service unavailable" popup and its auto-retry — the user left, so there is
-// nothing to reconnect to.
+// The pagehide guard above ends the session before the page freezes, but the
+// restored page is the frozen JS heap: disconnect()'s cleanup (after
+// `await room.disconnect()`) may never have run, and disconnect() deliberately
+// preserves currentScene so the last scene stays visible after a normal end.
+// Left alone, Back → Forward lands on the old scene with a dead avatar and no
+// way back to the landing page. So on a bfcache restore of a session we ended
+// (or one showing an error / dead room) the user left, nothing is resumable:
+// return to the idle landing screen exactly as a fresh load would.
 function handlePageShow(event: PageTransitionEvent) {
   if (!event.persisted) return;
+  const endedByPagehide = _endedByPagehide;
+  _endedByPagehide = false;
   const { room, sessionState, disconnect } = useVoiceSessionStore.getState();
   const roomDead = !!room && room.state === ConnectionState.Disconnected;
-  if (sessionState !== 'error' && !roomDead) return;
+  if (!endedByPagehide && sessionState !== 'error' && !roomDead) return;
 
-  useVoiceSessionStore.setState({
+  // disconnect() first: its synchronous prelude sets 'disconnecting', which the
+  // reset below must overwrite (not the other way round) or a hung
+  // room.disconnect() would leave the UI stuck in that state.
+  if (room) void disconnect();
+  useVoiceSessionStore.setState((s) => ({
     sessionState: 'idle',
     error: null,
     _reconnectAttempts: 0,
     _reconnectScheduled: false,
-  });
-  if (room) void disconnect();
+    currentScene: null,
+    sceneHistory: [],
+    sceneFuture: [],
+    sceneActive: false,
+    skeletonLayout: null,
+    _sceneNavEpoch: s._sceneNavEpoch + 1,
+  }));
 }
 
 if (typeof window !== 'undefined') {

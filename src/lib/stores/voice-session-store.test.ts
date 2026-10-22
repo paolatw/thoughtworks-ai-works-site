@@ -1006,6 +1006,31 @@ describe('leaving the page (Back / tab close) and bfcache restore', () => {
     expect(room.disconnect).toHaveBeenCalled();
   });
 
+  it('a bfcache restore after pagehide returns to a fresh landing page, not the old scene', () => {
+    const scene = { id: 'scene-1', layout: 'components-overview', cards: [] } as any;
+    connectedStore({ currentScene: scene, sceneHistory: [scene], sceneActive: true });
+    // Never resolves: Safari froze the page before disconnect()'s cleanup ran.
+    room.disconnect = vi.fn(() => new Promise<void>(() => {}));
+    window.dispatchEvent(new Event('pagehide'));
+    expect(useVoiceSessionStore.getState().sessionState).toBe('disconnecting');
+
+    pageshow(true);
+
+    const s = useVoiceSessionStore.getState();
+    expect(s.sessionState).toBe('idle');
+    expect(s.currentScene).toBeNull();
+    expect(s.sceneHistory).toEqual([]);
+    expect(s.sceneActive).toBe(false);
+  });
+
+  it('a bfcache restore without a prior pagehide keeps the scene of a healthy session', () => {
+    const scene = { id: 'scene-1', layout: 'components-overview', cards: [] } as any;
+    connectedStore({ currentScene: scene, sceneActive: true });
+    pageshow(true);
+
+    expect(useVoiceSessionStore.getState().currentScene).toBe(scene);
+  });
+
   it('ignores a normal (non-bfcache) pageshow and leaves a healthy session alone', () => {
     connectedStore();
     pageshow(false);
